@@ -1,16 +1,30 @@
 import type { ApiResponse } from '@/types/api';
 
 // En dev : 'http://localhost:5001' | En prod Vercel (rewrite) : '' (relatif)
-export const API_BASE = import.meta.env.VITE_API_URL !== undefined 
-  ? import.meta.env.VITE_API_URL 
+export const API_BASE = import.meta.env.VITE_API_URL !== undefined
+  ? import.meta.env.VITE_API_URL
   : (import.meta.env.DEV ? 'http://localhost:5001' : '');
 
-  
-export function getImageUrl(path?: string | null): string {
+export interface ImageTransformOptions {
+  width?: number;
+}
+
+export function getImageUrl(path?: string | null, options: ImageTransformOptions = {}): string {
   if (!path) return '/images/default.jpg';
+  if (path.includes('res.cloudinary.com') && path.includes('/image/upload/')) {
+    const widthPart = options.width ? `,c_limit,w_${options.width}` : '';
+    return path.replace('/image/upload/', `/image/upload/f_auto,q_auto${widthPart}/`);
+  }
   if (path.startsWith('http://') || path.startsWith('https://')) return path;
   if (path.startsWith('/uploads/')) return `${API_BASE}${path}`;
   return path.startsWith('/') ? path : `/${path}`;
+}
+
+export function getCloudinarySrcSet(path?: string | null, widths: number[] = [400, 800, 1200]): string | undefined {
+  if (!path || !path.includes('res.cloudinary.com') || !path.includes('/image/upload/')) {
+    return undefined;
+  }
+  return widths.map((w) => `${getImageUrl(path, { width: w })} ${w}w`).join(', ');
 }
 
 export async function apiRequest<T>(

@@ -6,6 +6,7 @@ import { Clock,
   ArrowRight,
   Calendar,
   CalendarPlus,
+  Download,
   Archive,
   MapPin,
   Newspaper,
@@ -17,6 +18,8 @@ import { Clock,
   FileText
 } from 'lucide-react';
 import { apiRequest, getImageUrl } from '@/lib/api';
+import { usePageMeta } from '@/hooks/usePageMeta';
+import { buildGoogleCalendarUrl, downloadEventIcs } from '@/lib/calendar';
 import type { NewsItem, EventItem, ClubItem, FiliereItem } from '@/types/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -87,26 +90,6 @@ function formatDateBadge(dateStr?: string | null) {
   };
 }
 
-function getGoogleCalendarUrl(ev: EventItem): string {
-  const [hours, minutes] = (ev.time || '10:00').split(':').map((s) => s.padStart(2, '0'));
-  const d = parseSafeDate(ev.date, ev.time) || new Date(ev.date);
-  if (isNaN(d.getTime())) return '#';
-
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-
-  const startStr = `${year}${month}${day}T${hours || '10'}${minutes || '00'}00`;
-  const endHours = String(Math.min(23, Number(hours || 10) + 2)).padStart(2, '0');
-  const endStr = `${year}${month}${day}T${endHours}${minutes || '00'}00`;
-
-  const title = encodeURIComponent(`[ADEI ENSA Fès] ${ev.title}`);
-  const details = encodeURIComponent(`${ev.description}\n\nOrganisateur: ${ev.organizer || 'ADEI ENSA Fès'}`);
-  const location = encodeURIComponent(ev.location || 'ENSA Fès');
-
-  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${startStr}/${endStr}&details=${details}&location=${location}`;
-}
-
 function getEventCountdown(dateStr?: string | null, timeStr?: string | null): string | null {
   const target = parseSafeDate(dateStr, timeStr);
   if (!target) return null;
@@ -127,6 +110,11 @@ function getEventCountdown(dateStr?: string | null, timeStr?: string | null): st
 }
 
 export function HomePage() {
+  usePageMeta({
+    title: 'Accueil · Vie étudiante ENSA Fès',
+    description:
+      'Portail officiel de l’Association des Étudiants Ingénieurs (ADEI) de l’ENSA Fès : actualités, événements, clubs, filières et boîte à idées.'
+  });
   const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
 
@@ -228,12 +216,21 @@ export function HomePage() {
           {/* Big Featured Article Tile (7 cols) */}
           <motion.div
             whileHover={{ y: -3 }}
+            role="button"
+            tabIndex={featuredNews ? 0 : undefined}
             onClick={() => featuredNews && setSelectedNews(featuredNews)}
+            onKeyDown={(e) => {
+              if (featuredNews && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault();
+                setSelectedNews(featuredNews);
+              }
+            }}
             className="group relative flex min-h-[320px] cursor-pointer flex-col justify-end overflow-hidden rounded-3xl border border-zinc-200/80 bg-zinc-900 p-7 text-white shadow-lg lg:col-span-7 dark:border-zinc-800"
           >
             <img
-              src={featuredNews?.image ? getImageUrl(featuredNews.image) : '/images/hero-news.png'}
+              src={featuredNews?.image ? getImageUrl(featuredNews.image, { width: 960 }) : '/images/hero-news.png'}
               alt={featuredNews?.title || 'Actualités ADEI'}
+              decoding="async"
               className="absolute inset-0 h-full w-full object-cover opacity-55 transition duration-500 group-hover:scale-105"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent" />
@@ -410,10 +407,18 @@ export function HomePage() {
                 to="/clubs"
                 className="flex items-center gap-3.5 rounded-2xl border border-zinc-200/80 bg-white p-4 transition hover:border-red-500/50 dark:border-zinc-800 dark:bg-zinc-900"
               >
-                <img src={getImageUrl(club.image)} alt={club.club} className="h-12 w-12 rounded-xl object-cover" />
+                <img
+                  src={getImageUrl(club.image, { width: 120 })}
+                  alt={`Logo ${club.club}`}
+                  width={48}
+                  height={48}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-12 w-12 rounded-xl object-cover"
+                />
                 <div className="min-w-0">
                   <p className="truncate font-bold">{club.club}</p>
-                  <p className="truncate text-xs text-zinc-500">{club.president}</p>
+                  <p className="truncate text-xs text-zinc-600 dark:text-zinc-400">{club.president}</p>
                 </div>
               </Link>
             ))}
@@ -470,14 +475,22 @@ export function HomePage() {
             
             <div className="flex flex-wrap items-center gap-2.5 pt-2">
               <a
-                href={getGoogleCalendarUrl(selectedEvent)}
+                href={buildGoogleCalendarUrl(selectedEvent)}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
               >
-                <CalendarPlus className="h-4 w-4 text-red-600" />
+                <CalendarPlus className="h-4 w-4 text-red-600" aria-hidden="true" />
                 Ajouter à Google Agenda
               </a>
+              <button
+                type="button"
+                onClick={() => downloadEventIcs(selectedEvent)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
+              >
+                <Download className="h-4 w-4 text-red-600" aria-hidden="true" />
+                Calendrier (.ics)
+              </button>
               {selectedEvent.link && (
                 <a
                   href={selectedEvent.link}
