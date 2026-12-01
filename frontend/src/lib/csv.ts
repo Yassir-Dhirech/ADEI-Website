@@ -1,3 +1,5 @@
+import type { EventAttendeeItem } from '@/types/api';
+
 /**
  * Utilitaire sécurisé d'export CSV conforme RFC 4180 avec protection contre l'injection de formules
  * (CSV / Formula Injection).
@@ -42,4 +44,18 @@ export function exportToCsv(
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+}
+
+export function exportEventRegistrationsCsv(eventTitle: string, registrations: EventAttendeeItem[]): void {
+  const headers = ['Nom & Prénom', 'Email', 'Téléphone', 'Filière / Niveau', 'Type', "Date d'inscription"];
+  const rows = registrations.map((reg) => [
+    reg.user?.username || reg.guestName || (reg.userId ? `Utilisateur #${reg.userId}` : 'Invité'),
+    reg.user?.email || reg.guestEmail || '',
+    reg.user?.phone || reg.guestPhone || '',
+    reg.user?.filiere ? `${reg.user.filiere} ${reg.user.classe ? `(${reg.user.classe})` : ''}` : (reg.guestFiliere || ''),
+    reg.userId ? 'Compte ENSA vérifié' : 'Invité manuel',
+    new Date(reg.createdAt).toLocaleString('fr-FR')
+  ]);
+
+  exportToCsv(`inscrits-${eventTitle.replace(/[^a-zA-Z0-9]/g, '_')}`, headers, rows);
 }

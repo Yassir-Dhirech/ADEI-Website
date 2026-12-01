@@ -23,11 +23,11 @@ flowchart TD
         ServerlessFunc["adei_api Serverless Function\n(server/api/index.ts -> Express Engine)\nNode.js 20 + TypeScript"]
         Middlewares["Middlewares\nCORS | RateLimit | Trust Proxy req.ip | Zod .strict() | Auth Cookie"]
         DomainServices["Domain Services Layer\nAuth | Users | Clubs | Events | Drive | AuditLog | OTP HMAC"]
-        SequelizeORM["Sequelize ORM 6\n15 Versioned Migrations (SequelizeMeta)"]
+        SequelizeORM["Sequelize ORM 6\n17 Versioned Migrations (SequelizeMeta)"]
     end
 
     subgraph CloudPersistence["Cloud Persistence & Services"]
-        NeonDB[("Neon Serverless PostgreSQL 16\nPooled Connection (Runtime Queries)\nDirect Connection (DDL Migrations)\nPartial Unique Indexes & Audit Logs")]
+        NeonDB[("Neon Serverless PostgreSQL 16\nPooled Connection (Runtime Queries)\nDirect Connection (DDL Migrations)\nPartial Unique Indexes, Rate Limits & Audit Logs")]
         CloudinaryStorage["Cloudinary Object Storage\nMedia Assets (Logos, Banners, Photos)"]
     end
 
@@ -483,7 +483,7 @@ Built with **Vite 8**, **React 19**, **TypeScript**, **Tailwind CSS v4**, **shad
 
 #### Client Core (`frontend/src/lib` & `context`)
 * **`frontend/src/lib/api.ts`:** Typed HTTP client function `apiRequest<T>()`. Configures `credentials: 'include'` for automatic `httpOnly` cookie transfer, parses the standardized `{ success, data, meta, error }` response envelope, and provides `getImageUrl()`.
-* **`frontend/src/lib/csv.ts`:** Centralized RFC 4180 CSV serializer and formula injection defense. Escapes delimiter commas, quotation marks, and prefixes cells starting with `=`, `+`, `-`, `@`, `\t` with `'` to prevent DDE code execution in Microsoft Excel.
+* **`frontend/src/lib/csv.ts`:** Centralized RFC 4180 CSV serializer (`exportToCsv`, `exportEventRegistrationsCsv`) and formula injection defense. Escapes delimiter commas, quotation marks, and prefixes cells starting with `=`, `+`, `-`, `@`, `\t` with `'` to prevent DDE code execution in Microsoft Excel.
 * **`frontend/src/context/AuthContext.tsx`:** Manages global authentication session by fetching `/api/users/me` on startup. Zero local storage token leaks.
 * **`frontend/src/context/ThemeContext.tsx`:** Manages light/dark themes with system preference synchronization and persistent class toggles.
 
@@ -494,8 +494,7 @@ Built with **Vite 8**, **React 19**, **TypeScript**, **Tailwind CSS v4**, **shad
 #### Redesigned Public & Student Pages (`frontend/src/pages/`)
 * **`HomePage.tsx`:** Spotlight hero with gradient backdrop, asymmetric Bento grid, live animated counters, chronological timeline events, and Boîte à Idées CTA.
 * **`LoginPage.tsx`:** Cinematic split-screen with radial halo glow, show/hide password toggle, and Sonner toast error handling.
-* **`RegisterPage.tsx`:** Student onboarding with academic hierarchy selectors (cycle, year, filière) and mandatory CNDP privacy consent.
-* **`VerifyOtpPage.tsx` & `ResetPasswordPage.tsx`:** Secure 6-digit OTP entry with real-time attempt tracking and password recovery.
+* **`RegisterPage.tsx`:** Multi-step student onboarding with academic hierarchy selectors (cycle, year, filière), integrated Step 3 6-digit OTP verification, and mandatory CNDP Law 09-08 personal data consent.
 * **`NewsPage.tsx` (Unified Feed):** Consolidates news and events under a single intuitive route (`/news`), featuring a polymorphic toggle (`Tout`, `Actualités`, `Événements`), category pills, search bar, and full detail modals. Includes external guest event RSVP with CNDP Law 09-08 consent.
 * **`ClubsPage.tsx`:** Student club directory with interactive activity and achievement tags, search filtering, president contacts, and detail popup dialogs.
 * **`ClubPresidentPage.tsx`:** Restricted portal for verified club presidents to oversee club events, inspect attendee counts, and safely export CSV rosters.
@@ -923,6 +922,12 @@ Use these exact terms in Google, YouTube, or documentation searches to master th
 
 * **`Auto-Audit du Visualiseur & Échappement des Métacaractères SQL`** :
   * **Ce que c'est :** Dans le tableau de bord [frontend/src/pages/admin/AdminAuditLogsPage.tsx](file:///c:/Users/asus/Desktop/projects/ADEI-Website/frontend/src/pages/admin/AdminAuditLogsPage.tsx), la consultation du journal déclenche elle-même un log `AUDIT_LOGS_VIEW`. De plus, le moteur de recherche échappe les caractères génériques SQL (`%` et `_`) et plafonne strictement les résultats à 100 enregistrements pour prévenir tout déni de service.
+
+* **`Rate Limiting Distribué sur PostgreSQL (PostgresRateLimitStore)`** :
+  * **Ce que c'est :** En architecture Serverless, les compteurs en mémoire se réinitialisent entre cold starts et requêtes parallèles. Le store personnalisé [server/middleware/rateLimiter.ts](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/middleware/rateLimiter.ts) persiste chaque quota dans la table `rate_limits` via une requête SQL atomique `INSERT ... ON CONFLICT ("key") DO UPDATE` (avec repli en mémoire en cas d'indisponibilité), couvrant `/login`, `/send-otp`, `/register`, `/feedbacks` et `/events/:id/register-guest`.
+
+* **`Isolation Relationnelle des Clubs & Organisateurs (Sans Correspondance de Texte Libre)`** :
+  * **Ce que c'est :** L'autorisation d'accès au tableau de bord président et aux listes d'émargement ne dépend jamais de recherches floues de sous-chaînes (`includes()`) sur des champs texte comme `user.classe` ou `event.organizer`. L'accès repose exclusivement sur des liens relationnels explicites dans `club_members`, `event.clubId`, `event.submittedBy` et `event_organizers`.
 
 
 

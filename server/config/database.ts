@@ -5,6 +5,7 @@ import env from './env';
 
 const isSslEnabled =
   process.env.DB_SSL === 'true' ||
+  Boolean(env.DATABASE_URL && !env.DB.host.includes('localhost') && !env.DB.host.includes('127.0.0.1')) ||
   (env.isProduction && !env.DB.host.includes('localhost') && !env.DB.host.includes('postgres'));
 
 const dialectOptions =
@@ -12,8 +13,8 @@ const dialectOptions =
     ? { ssl: { require: true, rejectUnauthorized: false } }
     : {};
 
-const sequelize = process.env.DATABASE_URL
-  ? new Sequelize(process.env.DATABASE_URL, {
+const sequelize = env.DATABASE_URL
+  ? new Sequelize(env.DATABASE_URL, {
       dialect: 'postgres',
       dialectModule: pg,
       logging: false,

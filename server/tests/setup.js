@@ -11,9 +11,15 @@ function assertTestDatabase() {
       `🚨 SÉCURITÉ : Les tests doivent tourner avec NODE_ENV=test (reçu : "${process.env.NODE_ENV}").`
     );
   }
-  if (env.DB.name !== 'adei_test') {
+  const resolvedDbName = sequelize.getDatabaseName();
+  if (env.DB.name !== 'adei_test' || resolvedDbName !== 'adei_test') {
     throw new Error(
-      `🚨 SÉCURITÉ : Refus d'effacer la base "${env.DB.name}". Les tests ne sont autorisés QUE sur "adei_test" !`
+      `🚨 SÉCURITÉ : Refus d'effacer la base "${resolvedDbName}" (config "${env.DB.name}"). Les tests ne sont autorisés QUE sur "adei_test" !`
+    );
+  }
+  if (env.DATABASE_URL && !env.DATABASE_URL.endsWith('/adei_test') && !env.DATABASE_URL.includes('/adei_test?')) {
+    throw new Error(
+      '🚨 SÉCURITÉ : Une URL distante non dédiée à "adei_test" a été détectée en environnement de test.'
     );
   }
 }

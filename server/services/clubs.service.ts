@@ -310,42 +310,68 @@ export async function deleteClub(id: string | number): Promise<boolean> {
 }
 
 /**
- * Retrouve le club associé à un utilisateur président ou gestionnaire
+ * Retrouve le club associé à un utilisateur président ou gestionnaire.
+ * S'appuie exclusivement sur une adhésion active dans club_members
+ * (aucune correspondance approximative sur user.classe ni auto-promotion via requested_role).
  */
 export async function findClubForUser(userId: number): Promise<Club | null> {
-  const currentYear = getCurrentAcademicYear();
+  const user = await User.findByPk(userId, { attributes: ['id', 'status', 'is_president'] });
+  if (!user || user.status !== 'active') {
+    return null;
+  }
 
-  // 1. Recherche par adhésion active dans club_members
   const membership = await ClubMember.findOne({
     where: {
       userId,
       role: { [Op.in]: ['president', 'manager'] },
       status: 'active'
-    }
+    },
+    order: [['updatedAt', 'DESC']]
   });
 
-  if (membership) {
-    return Club.findByPk(membership.clubId);
-  }
-
-  // 2. Recherche par profil utilisateur (is_president ou mention du club dans classe)
-  const user = await User.findByPk(userId);
-  if (!user || (!user.is_president && user.requested_role !== 'president')) {
+  if (!membership) {
     return null;
   }
 
-  const allClubs = await Club.findAll();
-  for (const c of allClubs) {
-    if (user.classe && user.classe.toLowerCase().includes(c.club.toLowerCase())) {
-      await ClubMember.findOrCreate({
-        where: { userId: user.id, clubId: c.id, academicYear: currentYear },
-        defaults: { role: 'president', status: 'active', academicYear: currentYear, userId: user.id, clubId: c.id }
-      });
-      return c;
-    }
+  // Un président révoqué (is_president = false) conserve uniquement l'accès s'il est manager explicite
+  if (membership.role === 'president' && !user.is_president) {
+    return null;
   }
 
-  return null;
+  return Club.findByPk(membership.clubId);
+}
+
+/**
+ * Lie un président fraîchement approuvé à son club si son champ classe se termine par "(Nom exact du club)".
+ * N'est exécuté que lors d'une approbation explicite par un administrateur ADEI.
+ */
+export async function assignRequestedClubIfExact(user: User): Promise<void> {
+  if (!user.is_president || user.status !== 'active' || !user.classe) {
+    return;
+  }
+
+  const existing = await ClubMember.findOne({
+    where: {
+      userId: user.id,
+      role: { [Op.in]: ['president', 'manager'] },
+      status: 'active'
+    }
+  });
+  if (existing) {
+    return;
+  }
+
+  const normalizedClasse = user.classe.trim().toLowerCase();
+  const allClubs = await Club.findAll();
+  // Trier du nom le plus long au plus court pour éviter tout conflit de suffixe
+  allClubs.sort((a, b) => b.club.length - a.club.length);
+  const exactClub = allClubs.find((c) => {
+    const exactSuffix = `(${c.club.trim().toLowerCase()})`;
+    return normalizedClasse.endsWith(exactSuffix);
+  });
+  if (exactClub) {
+    await handlePresidentAssignment(exactClub, user.id);
+  }
 }
 
 /**

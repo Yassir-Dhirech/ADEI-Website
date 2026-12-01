@@ -71,8 +71,6 @@ export const getRegistrations = async (req: Request, res: Response) => {
         if (userClub) {
           if (event.clubId === userClub.id) {
             isAuthorized = true;
-          } else if (event.organizer && event.organizer.toLowerCase().includes(userClub.club.toLowerCase())) {
-            isAuthorized = true;
           } else {
             const coOrg = await EventOrganizer.findOne({
               where: { eventId: event.id, clubId: userClub.id }
@@ -153,7 +151,7 @@ export const create = async (req: Request, res: Response) => {
       const user = await User.findByPk(userId);
       userClub = await findClubForUser(userId);
 
-      const isPresident = user?.is_president || user?.requested_role === 'president' || userClub !== null;
+      const isPresident = Boolean(user && user.status === 'active' && (user.is_president || userClub !== null));
       if (!isPresident) {
         return sendError(res, 403, 'FORBIDDEN', 'Seuls les présidents de club ou les administrateurs peuvent proposer des événements');
       }
@@ -164,6 +162,9 @@ export const create = async (req: Request, res: Response) => {
       if (userClub) {
         body.clubId = userClub.id;
         if (!body.organizer) body.organizer = userClub.club;
+      } else {
+        // Empêcher un président sans club rattaché de s'approprier le clubId d'un autre club
+        body.clubId = null;
       }
     } else {
       if (!body.status) body.status = 'approved';

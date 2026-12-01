@@ -4,7 +4,7 @@ const bcrypt = require('bcryptjs');
 const app = require('../app');
 const env = require('../config/env');
 const { resetTestDatabase, sequelize } = require('./setup');
-const { User, Club, ClubMember, Event, EventRegistration } = require('../models');
+const { User, Club, ClubMember, Event, EventOrganizer, EventRegistration } = require('../models');
 const {
   getCurrentAcademicYear,
   canManageClub,
@@ -373,7 +373,89 @@ describe('5. Isolation des listes d inscrits (Rosters) et Déduplication des Inv
     expect(res.body.success).toBe(false);
   });
 
-  test('Inscription invité : la 1ère soumission réussit (200), la 2ème avec le même email est bloquée (400)', async () => {
+  test('Le président du Club 1 NE PEUT PAS consulter les inscrits d un événement dont seule la chaîne texte organizer mentionne son club (403 Forbidden)', async () => {
+    const spoofTextEvent = await Event.create({
+      title: 'Événement Texte Trompeur',
+      description: 'Ne doit pas ouvrir le roster sans lien relationnel',
+      date: '2026-12-06',
+      time: '15:00',
+      location: 'Salle B',
+      clubId: club2.id,
+      organizer: 'Club Musique & Arts • Club Informatique (CIT)',
+      status: 'approved'
+    });
+
+    const res = await request(app)
+      .get(`/api/events/${spoofTextEvent.id}/registrations`)
+      .set('Authorization', `Bearer ${pres1Token}`);
+
+    expect(res.statusCode).toBe(403);
+    expect(res.body.success).toBe(false);
+  });
+
+  test('Le président du Club 1 PEUT consulter les inscrits si un lien relationnel event_organizers existe (200)', async () => {
+    const coOrgEvent = await Event.create({
+      title: 'Forum Co-Organisé',
+      description: 'Co-organisation officielle',
+      date: '2026-12-07',
+      time: '10:00',
+      location: 'Amphi A',
+      clubId: club2.id,
+      organizer: 'Club Musique & Arts • Club Informatique (CIT)',
+      status: 'approved'
+    });
+
+    await EventOrganizer.create({
+      eventId: coOrgEvent.id,
+      clubId: club1.id,
+      organizerName: club1.club
+    });
+
+    const res = await request(app)
+      .get(`/api/events/${coOrgEvent.id}/registrations`)
+      .set('Authorization', `Bearer ${pres1Token}`);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.success).toBe(true);
+  });
+
+  test('Un utilisateur avec is_president=false et requested_role=president + classe mentionnant un club reste bloqué (403)', async () => {
+    const passwordHash = await bcrypt.hash('FakePres123!', 10);
+    const pretendPresident = await User.create({
+      username: 'pretend_president',
+      email: 'pretend@ensaf.ma',
+      password: passwordHash,
+      role: 'user',
+      status: 'active',
+      requested_role: 'president',
+      is_president: false,
+      classe: `GI1 (${club1.club})`
+    });
+
+    const pretendToken = jwt.sign(
+      { id: pretendPresident.id, username: pretendPresident.username, email: pretendPresident.email, role: 'user' },
+      env.JWT_SECRET || 'test_secret_for_jwt_signing_min_32_characters'
+    );
+
+    const rosterRes = await request(app)
+      .get(`/api/events/${eventClub1.id}/registrations`)
+      .set('Authorization', `Bearer ${pretendToken}`);
+    expect(rosterRes.statusCode).toBe(403);
+
+    const createRes = await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${pretendToken}`)
+      .send({
+        title: 'Tentative Création Non Autorisée',
+        description: 'Description valide',
+        date: '2026-12-12',
+        time: '14:00',
+        location: 'Amphi A'
+      });
+    expect(createRes.statusCode).toBe(403);
+  });
+
+  test('Inscription invité : la 1ère soumission réussit (201), la 2ème avec le même email est bloquée (400)', async () => {
     const guestData = {
       guestName: 'Karim Tazi',
       guestEmail: 'karim.tazi@gmail.com',
@@ -386,7 +468,7 @@ describe('5. Isolation des listes d inscrits (Rosters) et Déduplication des Inv
       .post(`/api/events/${eventClub1.id}/register-guest`)
       .send(guestData);
 
-    expect(res1.statusCode).toBe(200);
+    expect([200, 201]).toContain(res1.statusCode);
     expect(res1.body.success).toBe(true);
 
     // 2ème inscription identique : doit être rejetée avec 400

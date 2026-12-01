@@ -1,5 +1,7 @@
 import { registerSchema, eventGuestRegisterSchema } from '../validators/schemas';
 import { hashOtp } from '../services/otp.service';
+import sequelize from '../config/database';
+import { PostgresRateLimitStore } from '../middleware/rateLimiter';
 
 describe('Contrôles de Sécurité — Validation des Inscriptions et Protection des Rôles', () => {
   const validRegistrationPayload = {
@@ -119,6 +121,44 @@ describe('Contrôles de Sécurité — Validation des Inscriptions et Protection
       expect(/^[a-f0-9]{64}$/.test(hash1)).toBe(true);
       expect(hash1).toBe(hash2);
       expect(hash1).not.toBe(hash3);
+    });
+  });
+
+  describe('Rate Limiting distribué PostgreSQL (PostgresRateLimitStore)', () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    test('utilise un upsert SQL atomique PostgreSQL pour compter les requêtes', async () => {
+      const store = new PostgresRateLimitStore('rl:test:');
+      store.init({ windowMs: 60_000 } as never);
+
+      jest.spyOn(sequelize, 'getDialect').mockReturnValue('postgres');
+      const futureDate = new Date(Date.now() + 60_000);
+      const querySpy = jest
+        .spyOn(sequelize, 'query')
+        .mockResolvedValue([{ hits: 3, resetAt: futureDate }] as never);
+
+      const res = await store.increment('127.0.0.1');
+      expect(res.totalHits).toBe(3);
+      expect(res.resetTime).toEqual(futureDate);
+      expect(querySpy).toHaveBeenCalledTimes(1);
+      expect(String(querySpy.mock.calls[0][0])).toContain('ON CONFLICT ("key") DO UPDATE');
+    });
+
+    test('bascule proprement sur le compteur mémoire de secours si la requête SQL échoue', async () => {
+      const store = new PostgresRateLimitStore('rl:fallback:');
+      store.init({ windowMs: 60_000 } as never);
+
+      jest.spyOn(sequelize, 'getDialect').mockReturnValue('postgres');
+      jest.spyOn(sequelize, 'query').mockRejectedValue(new Error('DB temporarily unavailable'));
+      const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+      const first = await store.increment('10.0.0.1');
+      const second = await store.increment('10.0.0.1');
+      expect(first.totalHits).toBe(1);
+      expect(second.totalHits).toBe(2);
+      expect(warnSpy).toHaveBeenCalled();
     });
   });
 });

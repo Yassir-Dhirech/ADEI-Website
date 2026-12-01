@@ -1,25 +1,18 @@
 import { Router } from 'express';
-import rateLimit from 'express-rate-limit';
 import * as feedbacksController from '../controllers/feedbacks.controller';
 import { authMiddleware, adminMiddleware } from '../middleware/auth';
 import { asyncWrapper } from '../middleware/errorHandler';
 import { validate } from '../middleware/validate';
+import { createLimiter } from '../middleware/rateLimiter';
 import { feedbackCreateSchema } from '../validators/schemas';
 
 const router = Router();
 
-const feedbackLimiter = rateLimit({
+const feedbackLimiter = createLimiter({
+  prefix: 'rl:feedback:',
   windowMs: 15 * 60 * 1000,
   max: 15,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    success: false,
-    data: null,
-    message: 'Trop de feedbacks envoyés, veuillez réessayer plus tard.',
-    code: 'RATE_LIMITED',
-    error: { code: 'RATE_LIMITED', message: 'Trop de feedbacks envoyés, veuillez réessayer plus tard.' }
-  }
+  message: 'Trop de feedbacks envoyés, veuillez réessayer plus tard.'
 });
 
 router.get('/public', asyncWrapper(feedbacksController.getPublic));
