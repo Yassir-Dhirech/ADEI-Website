@@ -64,6 +64,51 @@ export interface EventItem {
   registrationsCount?: number;
   isRegistered?: boolean;
   registrations?: EventAttendeeItem[];
+  photos?: EventPhotoItem[];
+}
+
+export interface EventPhotoItem {
+  id: number;
+  eventId: number;
+  imageUrl: string;
+  caption?: string | null;
+  createdAt: string;
+}
+
+export interface ClubApplicationItem {
+  id: number;
+  userId: number;
+  clubId: number;
+  role: 'president' | 'manager' | 'member';
+  academicYear: string;
+  status: 'pending' | 'active' | 'rejected' | 'left';
+  pole?: string | null;
+  motivation?: string | null;
+  createdAt: string;
+  club?: { id: number; club: string; image?: string; president?: string } | null;
+  user?: {
+    id: number;
+    username: string;
+    email: string;
+    phone?: string | null;
+    filiere?: string | null;
+    classe?: string | null;
+  } | null;
+}
+
+export interface DriveLinkReportItem {
+  id: number;
+  filiereId: number;
+  level: string;
+  label: string;
+  url: string;
+  semester?: string | null;
+  module?: string | null;
+  reason?: string | null;
+  status: 'open' | 'resolved' | 'dismissed';
+  createdAt: string;
+  filiere?: { id: number; name: string; abbreviation: string } | null;
+  reporter?: { id: number; username: string; email: string } | null;
 }
 
 export interface EventAttendeeItem {
@@ -111,6 +156,8 @@ export interface ClubItem {
 export interface DriveLink {
   label: string;
   url: string;
+  semester?: string;
+  module?: string;
 }
 
 export interface FiliereItem {
@@ -178,6 +225,9 @@ export interface FeedbackItem {
   message: string;
   read?: boolean;
   isPublished?: boolean;
+  status?: 'received' | 'in_progress' | 'answered';
+  adminResponse?: string | null;
+  answeredAt?: string | null;
   createdAt: string;
 }
 

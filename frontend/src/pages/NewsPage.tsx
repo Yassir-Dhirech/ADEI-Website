@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigate, useParams, useSearchParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import {
@@ -9,6 +9,7 @@ import {
   Calendar,
   CalendarDays,
   CalendarPlus,
+  Download,
   Clock,
   MapPin,
   ArrowRight,
@@ -22,7 +23,9 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
-import { apiRequest, getImageUrl } from '@/lib/api';
+import { apiRequest, getCloudinarySrcSet, getImageUrl } from '@/lib/api';
+import { buildGoogleCalendarUrl, downloadEventIcs } from '@/lib/calendar';
+import { usePageMeta } from '@/hooks/usePageMeta';
 import type { EventItem, NewsItem } from '@/types/api';
 import { PageHero, Modal, CardSkeletonGrid } from '@/components/ui';
 import { Badge } from '@/components/ui/badge';
@@ -124,38 +127,70 @@ function formatDateBadge(dateStr?: string | null) {
   };
 }
 
-function getGoogleCalendarUrl(ev: EventItem): string {
-  const [hours, minutes] = (ev.time || '10:00').split(':').map((s) => s.padStart(2, '0'));
-  const d = parseSafeDate(ev.date, ev.time) || new Date(ev.date);
-  if (isNaN(d.getTime())) return '#';
-
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-
-  const startStr = `${year}${month}${day}T${hours || '10'}${minutes || '00'}00`;
-  const endHours = String(Math.min(23, Number(hours || 10) + 2)).padStart(2, '0');
-  const endStr = `${year}${month}${day}T${endHours}${minutes || '00'}00`;
-
-  const title = encodeURIComponent(`[ADEI ENSA Fès] ${ev.title}`);
-  const details = encodeURIComponent(`${ev.description}\n\nOrganisateur: ${ev.organizer || 'ADEI ENSA Fès'}`);
-  const location = encodeURIComponent(ev.location || 'ENSA Fès');
-
-  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${startStr}/${endStr}&details=${details}&location=${location}`;
-}
-
 export function NewsPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { id: routeId } = useParams<{ id?: string }>();
+  const isEventDeepLink = location.pathname.startsWith('/events/') && Boolean(routeId);
+  const isNewsDeepLink = location.pathname.startsWith('/news/') && Boolean(routeId);
 
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get('tab');
-  const activeTab: FeedTab = rawTab === 'news' || rawTab === 'events' ? rawTab : 'all';
+  const activeTab: FeedTab = isEventDeepLink
+    ? 'events'
+    : (rawTab === 'news' || rawTab === 'events' ? rawTab : 'all');
 
   const [search, setSearch] = useState('');
   const [timeFilter, setTimeFilter] = useState<'all' | 'upcoming' | 'past'>('all');
   const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
+
+  usePageMeta({
+    title: selectedEvent
+      ? selectedEvent.title
+      : selectedNews
+        ? selectedNews.title
+        : activeTab === 'events'
+          ? 'Événements Campus'
+          : 'Actualités & Événements',
+    description: selectedEvent
+      ? selectedEvent.description.slice(0, 155)
+      : selectedNews
+        ? selectedNews.content.slice(0, 155)
+        : "Toute l'actualité de l'ADEI ENSA Fès : conférences, forums, vie associative et inscriptions campus.",
+    path: location.pathname + location.search,
+    image: selectedEvent?.image
+      ? getImageUrl(selectedEvent.image, { width: 1200 })
+      : selectedNews?.image
+        ? getImageUrl(selectedNews.image, { width: 1200 })
+        : undefined
+  });
+
+  const deepNewsQuery = useQuery({
+    queryKey: ['news', 'detail', routeId],
+    queryFn: () => apiRequest<NewsItem>(`/news/${routeId}`),
+    enabled: isNewsDeepLink
+  });
+
+  const deepEventQuery = useQuery({
+    queryKey: ['events', 'detail', routeId],
+    queryFn: () => apiRequest<EventItem>(`/events/${routeId}`),
+    enabled: isEventDeepLink
+  });
+
+  useEffect(() => {
+    if (isNewsDeepLink && deepNewsQuery.data?.data) {
+      setSelectedNews(deepNewsQuery.data.data);
+    }
+  }, [isNewsDeepLink, deepNewsQuery.data]);
+
+  useEffect(() => {
+    if (isEventDeepLink && deepEventQuery.data?.data) {
+      setSelectedEvent(deepEventQuery.data.data);
+    }
+  }, [isEventDeepLink, deepEventQuery.data]);
 
   // Formulaire d'inscription manuelle invité
   const [guestName, setGuestName] = useState('');
@@ -446,7 +481,11 @@ export function NewsPage() {
                   >
                     <div className="relative h-48 overflow-hidden bg-zinc-900">
                       <img
-                        src={ev.image ? getImageUrl(ev.image) : '/images/default.jpg'}
+                        src={ev.image ? getImageUrl(ev.image, { width: 800 }) : '/images/default.jpg'}
+                        srcSet={getCloudinarySrcSet(ev.image)}
+                        sizes="(max-width: 768px) 100vw, 33vw"
+                        loading="lazy"
+                        decoding="async"
                         alt={ev.title}
                         className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                       />
@@ -535,7 +574,11 @@ export function NewsPage() {
                 >
                   <div className="relative h-48 overflow-hidden bg-zinc-100 dark:bg-zinc-800">
                     <img
-                      src={news.image ? getImageUrl(news.image) : '/images/default.jpg'}
+                      src={news.image ? getImageUrl(news.image, { width: 800 }) : '/images/default.jpg'}
+                      srcSet={getCloudinarySrcSet(news.image)}
+                      sizes="(max-width: 768px) 100vw, 33vw"
+                      loading="lazy"
+                      decoding="async"
                       alt={news.title}
                       className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                     />
@@ -587,13 +630,21 @@ export function NewsPage() {
       )}
 
       {/* News Detail Modal */}
-      <Modal open={Boolean(selectedNews)} onClose={() => setSelectedNews(null)} title={selectedNews?.title || ''}>
+      <Modal
+        open={Boolean(selectedNews)}
+        onClose={() => {
+          setSelectedNews(null);
+          if (isNewsDeepLink) navigate('/news', { replace: true });
+        }}
+        title={selectedNews?.title || ''}
+      >
         {selectedNews && (
           <div className="space-y-5">
             {selectedNews.image && (
               <img
-                src={getImageUrl(selectedNews.image)}
+                src={getImageUrl(selectedNews.image, { width: 1200 })}
                 alt={selectedNews.title}
+                decoding="async"
                 className="max-h-72 w-full rounded-xl object-cover"
               />
             )}
@@ -639,13 +690,21 @@ export function NewsPage() {
       </Modal>
 
       {/* Event Detail Modal */}
-      <Modal open={Boolean(selectedEvent)} onClose={() => setSelectedEvent(null)} title={selectedEvent?.title || ''}>
+      <Modal
+        open={Boolean(selectedEvent)}
+        onClose={() => {
+          setSelectedEvent(null);
+          if (isEventDeepLink) navigate('/news?tab=events', { replace: true });
+        }}
+        title={selectedEvent?.title || ''}
+      >
         {selectedEvent && (
           <div className="space-y-5">
             {selectedEvent.image && (
               <img
-                src={getImageUrl(selectedEvent.image)}
+                src={getImageUrl(selectedEvent.image, { width: 1200 })}
                 alt={selectedEvent.title}
+                decoding="async"
                 className="max-h-72 w-full rounded-xl object-cover"
               />
             )}
@@ -868,14 +927,22 @@ export function NewsPage() {
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <a
-                href={getGoogleCalendarUrl(selectedEvent)}
+                href={buildGoogleCalendarUrl(selectedEvent)}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
               >
-                <CalendarPlus className="h-4 w-4 text-red-600" />
+                <CalendarPlus className="h-4 w-4 text-red-600" aria-hidden="true" />
                 Ajouter à Google Agenda
               </a>
+              <button
+                type="button"
+                onClick={() => downloadEventIcs(selectedEvent)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
+              >
+                <Download className="h-4 w-4 text-red-600" aria-hidden="true" />
+                Calendrier (.ics)
+              </button>
               {selectedEvent.link && (
                 <a
                   href={selectedEvent.link}

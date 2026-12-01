@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { apiRequest, getImageUrl } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
+import { usePageMeta } from '@/hooks/usePageMeta';
 import type { AdeiMemberItem, PartnerItem } from '@/types/api';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
@@ -46,6 +47,11 @@ function classifyMember(m: AdeiMemberItem): 'presidency' | 'executive' | 'team' 
 }
 
 export function AdeiPage() {
+  usePageMeta({
+    title: 'Bureau & Partenaires ADEI',
+    description:
+      'Découvrez les membres du bureau exécutif de l’ADEI ENSA Fès, ses pôles étudiants et nos partenaires institutionnels et entreprises.'
+  });
   const { user } = useAuth();
   const membersQuery = useQuery({
     queryKey: ['adei-members'],

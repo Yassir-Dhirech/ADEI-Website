@@ -1,5 +1,5 @@
-import { useEffect, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useEffect, useId, useRef, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
+import { motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -54,10 +54,10 @@ export function Badge({
   ...props
 }: HTMLAttributes<HTMLSpanElement> & { tone?: 'red' | 'zinc' | 'green' | 'amber' }) {
   const tones = {
-    red: 'bg-red-500/10 text-red-600 ring-1 ring-red-500/20 dark:text-red-400',
-    zinc: 'bg-zinc-500/10 text-zinc-600 ring-1 ring-zinc-500/20 dark:text-zinc-300',
-    green: 'bg-emerald-500/10 text-emerald-600 ring-1 ring-emerald-500/20 dark:text-emerald-400',
-    amber: 'bg-amber-500/10 text-amber-600 ring-1 ring-amber-500/20 dark:text-amber-400'
+    red: 'bg-red-500/10 text-red-700 ring-1 ring-red-500/20 dark:text-red-300',
+    zinc: 'bg-zinc-500/10 text-zinc-700 ring-1 ring-zinc-500/20 dark:text-zinc-300',
+    green: 'bg-emerald-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300',
+    amber: 'bg-amber-500/10 text-amber-700 ring-1 ring-amber-500/20 dark:text-amber-300'
   };
   return (
     <span
@@ -91,6 +91,8 @@ export function PageHero({
         src={image}
         alt=""
         aria-hidden="true"
+        fetchPriority="low"
+        decoding="async"
         className="absolute inset-0 h-full w-full object-cover opacity-30 mix-blend-luminosity"
       />
       <div className="absolute inset-0 bg-gradient-to-br from-red-950/90 via-zinc-950/85 to-zinc-950/95" />
@@ -101,7 +103,7 @@ export function PageHero({
           </span>
         )}
         <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl">{title}</h1>
-        <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-zinc-300 sm:text-base">{subtitle}</p>
+        <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-zinc-200 sm:text-base">{subtitle}</p>
         {actions && <div className="mt-7 flex flex-wrap items-center justify-center gap-3">{actions}</div>}
       </div>
     </motion.section>
@@ -119,52 +121,73 @@ export function Modal({
   title: string;
   children: ReactNode;
 }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const pressedOutsideRef = useRef(false);
+
   useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.body.style.overflow = '';
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open, onClose]);
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (open) {
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [open]);
+
+  const isPointerOutside = (e: React.PointerEvent<HTMLDialogElement>, dialog: HTMLDialogElement) => {
+    const r = dialog.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
 
   return (
-    <AnimatePresence>
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      {...({ closedby: 'any' } as Record<string, string>)}
+      onClose={() => {
+        if (dialogRef.current) {
+          dialogRef.current.returnValue = '';
+        }
+        onClose();
+      }}
+      onPointerDown={(e) => {
+        const dialog = dialogRef.current;
+        if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
+        pressedOutsideRef.current = isPointerOutside(e, dialog);
+      }}
+      onPointerUp={(e) => {
+        const dialog = dialogRef.current;
+        if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
+        if (pressedOutsideRef.current && isPointerOutside(e, dialog)) {
+          onClose();
+        }
+        pressedOutsideRef.current = false;
+      }}
+      className="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-6 text-zinc-900 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+    >
       {open && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={onClose}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
-        >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 12 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 12 }}
-            onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900"
-          >
-            <div className="mb-4 flex items-start justify-between gap-4 border-b border-zinc-200 pb-3 dark:border-zinc-800">
-              <h2 className="text-xl font-bold">{title}</h2>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Fermer"
-                className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            {children}
-          </motion.div>
-        </motion.div>
+        <>
+          <div className="mb-4 flex items-start justify-between gap-4 border-b border-zinc-200 pb-3 dark:border-zinc-800">
+            <h1 id={titleId} className="text-xl font-bold">
+              {title}
+            </h1>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Fermer la fenêtre"
+              className="inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+          {children}
+        </>
       )}
-    </AnimatePresence>
+    </dialog>
   );
 }
 
