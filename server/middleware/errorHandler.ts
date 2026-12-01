@@ -1,5 +1,6 @@
 import multer from 'multer';
 import { Request, Response, NextFunction, RequestHandler } from 'express';
+import { reportServerError } from '../utils/monitoring';
 
 interface HttpError extends Error {
   type?: string;
@@ -12,6 +13,8 @@ export const handleApiError = (error: Error, context = '') => {
     stack: error.stack,
     name: error.name
   });
+
+  void reportServerError(error, context);
 
   return {
     success: false,

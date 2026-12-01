@@ -3,6 +3,7 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 
 import env from './config/env';
+import sequelize from './config/database';
 import { UPLOAD_DIR } from './config/upload';
 import { errorMiddleware, notFoundMiddleware } from './middleware/errorHandler';
 
@@ -18,6 +19,10 @@ import eventsRoutes from './routes/events.routes';
 import adeiRolesRoutes from './routes/adeiRoles.routes';
 import academicRoutes from './routes/academic.routes';
 import auditRoutes from './routes/audit.routes';
+import ogRoutes from './routes/og.routes';
+import searchRoutes from './routes/search.routes';
+import cronRoutes from './routes/cron.routes';
+import * as cronController from './controllers/cron.controller';
 
 const app = express();
 
@@ -71,21 +76,37 @@ if (env.configErrors && env.configErrors.length > 0) {
 app.get('/', (_req, res) => {
   res.status(200).json({
     status: 'ok',
-    message: 'API ADEI ENSA Fès (Production)',
+    name: 'ADEI ENSA Fès API',
     environment: env.NODE_ENV,
     timestamp: new Date().toISOString()
   });
 });
 
-app.get('/health', (_req, res) => {
-  res.status(200).json({
-    status: 'ok',
-    message: 'API ADEI is running',
-    timestamp: new Date().toISOString()
-  });
+app.get('/health', async (_req, res) => {
+  try {
+    await sequelize.authenticate();
+    return res.status(200).json({
+      status: 'ok',
+      database: 'connected',
+      message: 'API ADEI is running',
+      timestamp: new Date().toISOString()
+    });
+  } catch {
+    return res.status(503).json({
+      status: 'error',
+      database: 'disconnected',
+      message: 'Database unavailable',
+      timestamp: new Date().toISOString()
+    });
+  }
 });
 
 app.use('/api', authRoutes);
+app.use('/api/og', ogRoutes);
+app.use('/api/search', searchRoutes);
+app.use('/api/cron', cronRoutes);
+app.get('/api/unsubscribe', cronController.unsubscribeDigest);
+app.post('/api/unsubscribe', cronController.unsubscribeDigest);
 app.use('/api/news', newsRoutes);
 app.use('/api/events', eventsRoutes);
 app.use('/api/clubs', clubsRoutes);
@@ -97,25 +118,6 @@ app.use('/api/partners', partnersRoutes);
 app.use('/api/adei-roles', adeiRolesRoutes);
 app.use('/api/academic', academicRoutes);
 app.use('/api/audit', auditRoutes);
-
-app.get('/', (_req, res) => {
-  res.json({
-    name: 'ADEI ENSA Fès API',
-    status: 'operational',
-    environment: env.NODE_ENV,
-    endpoints: {
-      health: 'GET /health',
-      news: 'GET /api/news',
-      events: 'GET /api/events',
-      clubs: 'GET /api/clubs',
-      filieres: 'GET /api/filieres',
-      adeiMembers: 'GET /api/adei-members',
-      partners: 'GET /api/partners',
-      adeiRoles: 'GET /api/adei-roles',
-      academic: 'GET /api/academic'
-    }
-  });
-});
 
 app.use(errorMiddleware);
 app.use('*', notFoundMiddleware);

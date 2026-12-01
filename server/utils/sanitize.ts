@@ -29,3 +29,10 @@ export const pickFields = (body: Record<string, unknown>, type: SanitizeEntity):
   }
   return result;
 };
+
+/**
+ * Échappe les caractères joker LIKE/ILIKE SQL (%, _, \).
+ */
+export function escapeLikePattern(value: string): string {
+  return value.trim().replace(/[\\%_]/g, '\\$&');
+}

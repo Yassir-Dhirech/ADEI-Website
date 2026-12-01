@@ -1,17 +1,97 @@
 import nodemailer from 'nodemailer';
+import jwt from 'jsonwebtoken';
+import env from '../config/env';
 
-const transporter = nodemailer.createTransport({
-  service: 'gmail',
-  auth: {
-    user: process.env.SMTP_USER || 'adei.ensafes@gmail.com',
-    pass: process.env.SMTP_PASS
+export function escapeEmailHtml(text: string): string {
+  return String(text || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function createMailTransporter() {
+  if (process.env.SMTP_HOST) {
+    return nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: Number(process.env.SMTP_PORT || 587),
+      secure: Number(process.env.SMTP_PORT) === 465,
+      auth: {
+        user: process.env.SMTP_USER,
+        pass: (process.env.SMTP_PASS || '').replace(/\s+/g, '')
+      }
+    });
   }
-});
+
+  return nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+      user: process.env.SMTP_USER || 'adei.ensafes@gmail.com',
+      pass: (process.env.SMTP_PASS || '').replace(/\s+/g, '')
+    }
+  });
+}
+
+const transporter = createMailTransporter();
 
 const ADMIN_EMAIL = process.env.ADEI_ADMIN_EMAIL || process.env.SMTP_USER || 'adei.ensafes@gmail.com';
-const PORTAL_URL = process.env.FRONTEND_URL || 'https://adei-ensaf.ma';
+export const PORTAL_URL = (process.env.FRONTEND_URL || 'https://adei-ensa.vercel.app').replace(/\/$/, '');
 
-function getEmailTemplate(title: string, bodyContent: string, actionButton?: { label: string; url: string }) {
+export function buildDigestUnsubscribeToken(email: string): string {
+  return jwt.sign(
+    { email: email.trim().toLowerCase(), purpose: 'digest-unsubscribe' },
+    env.JWT_SECRET || 'adei_digest_unsubscribe_secret_key',
+    { expiresIn: '180d' }
+  );
+}
+
+export function verifyDigestUnsubscribeToken(token: string): string | null {
+  try {
+    const decoded = jwt.verify(
+      token,
+      env.JWT_SECRET || 'adei_digest_unsubscribe_secret_key'
+    ) as { email?: string; purpose?: string };
+    if (decoded?.purpose !== 'digest-unsubscribe' || !decoded.email) {
+      return null;
+    }
+    return decoded.email.trim().toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+export async function sendInstitutionalEmail(params: {
+  to: string;
+  subject: string;
+  title: string;
+  bodyContent: string;
+  actionButton?: { label: string; url: string };
+  footerHtml?: string;
+}): Promise<boolean> {
+  if (!process.env.SMTP_PASS || !process.env.SMTP_USER) {
+    return false;
+  }
+  try {
+    await transporter.sendMail({
+      from: process.env.SMTP_FROM || `"ADEI ENSA Fès" <${process.env.SMTP_USER}>`,
+      to: params.to,
+      subject: params.subject,
+      html: getEmailTemplate(params.title, params.bodyContent, params.actionButton, params.footerHtml)
+    });
+    return true;
+  } catch (err) {
+    console.error('[sendInstitutionalEmail error]:', err instanceof Error ? err.message : err);
+    return false;
+  }
+}
+
+export function getEmailTemplate(
+  title: string,
+  bodyContent: string,
+  actionButton?: { label: string; url: string },
+  footerExtraHtml?: string
+) {
   return `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 540px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);">
       <!-- En-tête officiel -->
@@ -23,7 +103,7 @@ function getEmailTemplate(title: string, bodyContent: string, actionButton?: { l
           ADEI ENSA FÈS
         </h1>
         <p style="margin: 4px 0 0; font-size: 11px; color: #64748b;">
-          Portail Numérique Officiel — Modération
+          Portail Numérique Officiel
         </p>
       </div>
 
@@ -54,6 +134,7 @@ function getEmailTemplate(title: string, bodyContent: string, actionButton?: { l
       <div style="background-color: #f8fafc; padding: 20px 24px; text-align: center; border-top: 1px solid #e2e8f0; font-size: 11px; color: #94a3b8; line-height: 1.5;">
         <p style="margin: 0;">Association des Étudiants Ingénieurs — ENSA de Fès</p>
         <p style="margin: 4px 0 0;">Ce message a été généré automatiquement par le portail de l'ADEI.</p>
+        ${footerExtraHtml || ''}
       </div>
     </div>
   `;

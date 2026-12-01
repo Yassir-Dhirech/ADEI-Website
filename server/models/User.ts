@@ -16,6 +16,7 @@ export interface UserAttributes {
   is_representant: boolean;
   is_membre_adei: boolean;
   is_bureau_adei: boolean;
+  digestSubscribed: boolean;
   lastPasswordChange: Date | null;
   createdAt?: Date;
   updatedAt?: Date;
@@ -34,6 +35,7 @@ export type UserCreationAttributes = Optional<
   | 'is_representant'
   | 'is_membre_adei'
   | 'is_bureau_adei'
+  | 'digestSubscribed'
   | 'lastPasswordChange'
 >;
 
@@ -52,6 +54,7 @@ export class User extends Model<UserAttributes, UserCreationAttributes> implemen
   declare is_representant: boolean;
   declare is_membre_adei: boolean;
   declare is_bureau_adei: boolean;
+  declare digestSubscribed: boolean;
   declare lastPasswordChange: Date | null;
   declare readonly createdAt: Date;
   declare readonly updatedAt: Date;
@@ -93,6 +96,7 @@ User.init({
   is_representant: { type: DataTypes.BOOLEAN, defaultValue: false },
   is_membre_adei: { type: DataTypes.BOOLEAN, defaultValue: false },
   is_bureau_adei: { type: DataTypes.BOOLEAN, defaultValue: false },
+  digestSubscribed: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
   lastPasswordChange: { type: DataTypes.DATE, allowNull: true, defaultValue: null }
 }, {
   sequelize,

@@ -1,5 +1,6 @@
 import { Op } from 'sequelize';
 import { AuditLog, User } from '../models';
+import { escapeLikePattern } from '../utils/sanitize';
 
 export interface LogActionParams {
   userId?: number | null;
@@ -110,8 +111,7 @@ export async function getAuditLogs(query: GetAuditLogsQuery = {}) {
   if (query.userId) whereClause.userId = query.userId;
 
   if (query.search && query.search.trim()) {
-    // Échappement des caractères joker SQL % et _
-    const escapedSearch = query.search.trim().replace(/[%_]/g, '\\$&');
+    const escapedSearch = escapeLikePattern(query.search);
     whereClause[Op.or as unknown as string] = [
       { action: { [Op.iLike]: `%${escapedSearch}%` } },
       { resourceType: { [Op.iLike]: `%${escapedSearch}%` } },

@@ -1,0 +1,54 @@
+name: ADEI Scheduled Email Jobs
+
+on:
+  schedule:
+    # Rappels 24h : toutes les heures à la minute 15 UTC
+    - cron: '15 * * * *'
+    # Digest hebdomadaire : tous les lundis à 08:00 UTC (09:00 Maroc)
+    - cron: '0 8 * * 1'
+  workflow_dispatch:
+    inputs:
+      job:
+        description: 'Job to run manually (event-reminders or weekly-digest)'
+        required: true
+        default: 'event-reminders'
+        type: choice
+        options:
+          - event-reminders
+          - weekly-digest
+
+jobs:
+  trigger-cron:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check CRON_SECRET availability
+        id: check
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "CRON_SECRET secret is not configured yet; skipping scheduled call."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Trigger 24h Event Reminders
+        if: steps.check.outputs.configured == 'true' && (github.event_name == 'schedule' || github.event.inputs.job == 'event-reminders')
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          API_BASE_URL: ${{ secrets.API_BASE_URL || 'https://adei-api-phi.vercel.app' }}
+        run: |
+          curl -fsSL -X POST \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${API_BASE_URL}/api/cron/event-reminders"
+
+      - name: Trigger Weekly Digest (Mondays)
+        if: steps.check.outputs.configured == 'true' && ((github.event_name == 'schedule' && github.event.schedule == '0 8 * * 1') || (github.event_name == 'workflow_dispatch' && github.event.inputs.job == 'weekly-digest'))
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          API_BASE_URL: ${{ secrets.API_BASE_URL || 'https://adei-api-phi.vercel.app' }}
+        run: |
+          curl -fsSL -X POST \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${API_BASE_URL}/api/cron/weekly-digest"

@@ -1,6 +1,28 @@
 {
   "rewrites": [
     {
+      "source": "/news/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "User-Agent",
+          "value": "(?i).*(whatsapp|facebookexternalhit|facebot|twitterbot|linkedinbot|discordbot|telegrambot|slackbot|pinterest|applebot|embedly).*"
+        }
+      ],
+      "destination": "https://adei-api-phi.vercel.app/api/og/news/:id"
+    },
+    {
+      "source": "/events/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "User-Agent",
+          "value": "(?i).*(whatsapp|facebookexternalhit|facebot|twitterbot|linkedinbot|discordbot|telegrambot|slackbot|pinterest|applebot|embedly).*"
+        }
+      ],
+      "destination": "https://adei-api-phi.vercel.app/api/og/events/:id"
+    },
+    {
       "source": "/api/:path*",
       "destination": "https://adei-api-phi.vercel.app/api/:path*"
     },

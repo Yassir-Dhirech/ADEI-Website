@@ -9,13 +9,14 @@ export interface EventRegistrationAttributes {
   guestEmail?: string | null;
   guestPhone?: string | null;
   guestFiliere?: string | null;
+  reminderSentAt?: Date | null;
   createdAt?: Date;
   updatedAt?: Date;
 }
 
 export type EventRegistrationCreationAttributes = Optional<
   EventRegistrationAttributes,
-  'id' | 'userId' | 'guestName' | 'guestEmail' | 'guestPhone' | 'guestFiliere'
+  'id' | 'userId' | 'guestName' | 'guestEmail' | 'guestPhone' | 'guestFiliere' | 'reminderSentAt'
 >;
 
 export class EventRegistration
@@ -28,6 +29,7 @@ export class EventRegistration
   declare guestEmail: string | null;
   declare guestPhone: string | null;
   declare guestFiliere: string | null;
+  declare reminderSentAt: Date | null;
   declare readonly createdAt: Date;
   declare readonly updatedAt: Date;
 }
@@ -64,6 +66,11 @@ EventRegistration.init(
     guestFiliere: {
       type: DataTypes.STRING(100),
       allowNull: true
+    },
+    reminderSentAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      defaultValue: null
     }
   },
   {
