@@ -62,8 +62,12 @@ export const remove = async (req: Request, res: Response) => {
 
 import {
   notifyAdminClubUpdateSubmission,
-  notifyPresidentClubUpdateDecision
+  notifyPresidentClubUpdateDecision,
+  escapeEmailHtml,
+  PORTAL_URL,
+  sendInstitutionalEmail
 } from '../services/notification.service';
+import { canManageClub } from '../services/permissions.service';
 
 export const getMyClub = async (req: Request, res: Response) => {
   try {
@@ -194,5 +198,119 @@ export const rejectUpdate = async (req: Request, res: Response) => {
     });
   } catch {
     return sendError(res, 500, 'SERVER_ERROR', 'Erreur lors du rejet des modifications');
+  }
+};
+
+export const joinClub = async (req: Request, res: Response) => {
+  try {
+    const userId = req.user!.id || req.user!.userId!;
+    const clubId = String(req.params.id);
+    const { motivation, pole } = req.body;
+
+    const result = await clubsService.applyToClub(clubId, userId, { motivation, pole });
+    if (!result.ok) {
+      return sendError(res, result.status || 400, result.status === 409 ? 'CONFLICT' : 'BAD_REQUEST', result.message || 'Erreur');
+    }
+
+    if (result.club?.email) {
+      void sendInstitutionalEmail({
+        to: result.club.email,
+        subject: `[ADEI Clubs] Nouvelle candidature pour ${result.club.club}`,
+        title: 'Nouvelle demande d’adhésion reçue',
+        bodyContent: `
+          <p>L'étudiant(e) <strong>${escapeEmailHtml(req.user?.username || 'Étudiant')}</strong> souhaite rejoindre votre club <strong>${escapeEmailHtml(result.club.club)}</strong>.</p>
+          ${pole ? `<p>Pôle visé : <strong>${escapeEmailHtml(pole)}</strong></p>` : ''}
+          <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin: 14px 0;">
+            <p style="margin: 0; font-size: 13px;">${escapeEmailHtml(motivation)}</p>
+          </div>
+        `,
+        actionButton: { label: 'Gérer les candidatures', url: `${PORTAL_URL}/president/dashboard` }
+      });
+    }
+
+    return sendSuccess(res, result.application, {
+      status: 201,
+      message: "Votre candidature a été transmise au président du club !"
+    });
+  } catch {
+    return sendError(res, 500, 'SERVER_ERROR', "Erreur lors de l'envoi de votre candidature");
+  }
+};
+
+export const getMyApplications = async (req: Request, res: Response) => {
+  try {
+    const userId = req.user!.id || req.user!.userId!;
+    const data = await clubsService.listMyClubApplications(userId);
+    return sendSuccess(res, data);
+  } catch {
+    return sendError(res, 500, 'SERVER_ERROR', 'Erreur lors de la récupération de vos candidatures');
+  }
+};
+
+export const getApplications = async (req: Request, res: Response) => {
+  try {
+    const clubId = String(req.params.id);
+    const allowed = await canManageClub(req.user, clubId);
+    if (!allowed) {
+      return sendError(res, 403, 'FORBIDDEN', "Vous n'êtes pas autorisé à consulter les candidatures de ce club");
+    }
+
+    const result = await clubsService.listClubApplications(clubId);
+    if (!result.ok) {
+      return sendError(res, result.status || 404, 'NOT_FOUND', result.message || 'Club non trouvé');
+    }
+
+    return sendSuccess(res, result.applications);
+  } catch {
+    return sendError(res, 500, 'SERVER_ERROR', 'Erreur lors de la récupération des candidatures');
+  }
+};
+
+export const reviewApplication = async (req: Request, res: Response) => {
+  try {
+    const clubId = String(req.params.id);
+    const memberId = String(req.params.memberId);
+    const allowed = await canManageClub(req.user, clubId);
+    if (!allowed) {
+      return sendError(res, 403, 'FORBIDDEN', "Vous n'êtes pas autorisé à gérer les candidatures de ce club");
+    }
+
+    const { status, role } = req.body;
+    const result = await clubsService.reviewClubApplication(clubId, memberId, { status, role });
+    if (!result.ok) {
+      return sendError(res, result.status || 400, result.status === 404 ? 'NOT_FOUND' : 'BAD_REQUEST', result.message || 'Erreur');
+    }
+
+    const reviewerId = req.user?.id || req.user?.userId;
+    await logAction({
+      userId: reviewerId ? Number(reviewerId) : null,
+      actorEmail: req.user?.email || null,
+      actorRole: req.user?.role || 'user',
+      action: 'CLUB_APPLICATION_REVIEW',
+      resourceType: 'club_member',
+      resourceId: memberId,
+      details: { clubId, decision: status, assignedRole: role || 'member' },
+      ipAddress: req.ip || null,
+      userAgent: req.headers['user-agent'] || null
+    });
+
+    const applicant = (result.application as unknown as { user?: { username: string; email: string } })?.user;
+    if (applicant?.email && result.club) {
+      void sendInstitutionalEmail({
+        to: applicant.email,
+        subject: `[ADEI Clubs] Réponse à votre candidature — ${result.club.club}`,
+        title: status === 'active' ? 'Candidature acceptée' : 'Décision sur votre candidature',
+        bodyContent: status === 'active'
+          ? `<p>Bonjour <strong>${escapeEmailHtml(applicant.username)}</strong>, votre demande d'adhésion au club <strong>${escapeEmailHtml(result.club.club)}</strong> a été acceptée !</p>`
+          : `<p>Bonjour <strong>${escapeEmailHtml(applicant.username)}</strong>, votre demande d'adhésion au club <strong>${escapeEmailHtml(result.club.club)}</strong> n'a pas été retenue pour ce mandat.</p>`,
+        actionButton: { label: 'Découvrir les clubs', url: `${PORTAL_URL}/clubs` }
+      });
+    }
+
+    return sendSuccess(res, result.application, {
+      message: status === 'active' ? 'Candidat accepté dans le club !' : 'Candidature refusée.'
+    });
+  } catch {
+    return sendError(res, 500, 'SERVER_ERROR', 'Erreur lors du traitement de la candidature');
   }
 };

@@ -1,5 +1,5 @@
 import { Op } from 'sequelize';
-import { Event, Club, User, EventRegistration, EventOrganizer } from '../models';
+import { Event, Club, User, EventRegistration, EventOrganizer, EventPhoto } from '../models';
 import { getCachedData, setCachedData, clearCache } from '../utils/cache';
 import { pickFields } from '../utils/sanitize';
 import { parsePagination, buildPaginationMeta, PaginationMeta } from '../utils/pagination';
@@ -432,4 +432,47 @@ export async function updateEventStatus(
 
   const submitterUser = event.submittedBy ? await User.findByPk(event.submittedBy) : null;
   return { ok: true, event, submitterUser };
+}
+
+export async function listEventPhotos(eventId: string | number): Promise<EventPhoto[]> {
+  return EventPhoto.findAll({
+    where: { eventId: Number(eventId) },
+    order: [['createdAt', 'DESC']]
+  });
+}
+
+export async function addEventPhotos(
+  eventId: string | number,
+  uploadedBy: number,
+  files: Express.Multer.File[],
+  caption?: string
+): Promise<EventPhoto[]> {
+  const imageFiles = files.filter((f) => f.mimetype.startsWith('image/'));
+  const created: EventPhoto[] = [];
+
+  for (const file of imageFiles) {
+    const saved = await storageService.saveFile(file, 'event-galleries');
+    const photo = await EventPhoto.create({
+      eventId: Number(eventId),
+      imageUrl: saved.url,
+      caption: caption ? caption.trim().slice(0, 500) : null,
+      uploadedBy
+    });
+    created.push(photo);
+  }
+
+  return created;
+}
+
+export async function deleteEventPhoto(eventId: string | number, photoId: string | number): Promise<boolean> {
+  const photo = await EventPhoto.findOne({
+    where: { id: Number(photoId), eventId: Number(eventId) }
+  });
+  if (!photo) return false;
+
+  if (photo.imageUrl) {
+    await storageService.deleteFile(photo.imageUrl);
+  }
+  await photo.destroy();
+  return true;
 }

@@ -123,6 +123,36 @@ export const feedbackCreateSchema = z.object({
   message: z.string().trim().min(2, 'Message requis')
 });
 
+export const feedbackStatusUpdateSchema = z.object({
+  status: z.enum(['received', 'in_progress', 'answered']),
+  adminResponse: z.string().trim().max(2000, 'Réponse trop longue (max 2000 caractères)').optional().nullable(),
+  isPublished: z.coerce.boolean().optional()
+});
+
+// Club recruitment & broken Drive reporting
+export const clubJoinSchema = z.object({
+  motivation: z.string().trim().min(10, 'Veuillez écrire une motivation (min. 10 caractères)').max(1000, 'Motivation trop longue (max 1000 caractères)'),
+  pole: optionalStr
+});
+
+export const clubApplicationDecisionSchema = z.object({
+  status: z.enum(['active', 'rejected']),
+  role: z.enum(['member', 'manager']).optional()
+});
+
+export const driveReportCreateSchema = z.object({
+  level: z.string().trim().min(1, 'Niveau requis').max(30),
+  label: z.string().trim().min(1, 'Libellé du lien requis').max(255),
+  url: z.string().trim().url('URL du lien Drive invalide').max(1000),
+  semester: optionalStr,
+  module: optionalStr,
+  reason: z.string().trim().max(500, 'Commentaire trop long (max 500 caractères)').optional().nullable()
+});
+
+export const driveReportStatusSchema = z.object({
+  status: z.enum(['resolved', 'dismissed'])
+});
+
 // Partners, ADEI Members, Filières, Roles
 export const partnerCreateSchema = z.object({
   name: z.string().trim().min(2, 'Nom requis'),
@@ -151,7 +181,23 @@ const filiereBaseSchema = z.object({
   type: z.enum(['filiere', 'prepa']).default('filiere'),
   documentation: optionalUrl,
   drive: optionalUrl,
-  drives: z.union([z.record(z.string(), z.array(z.object({ label: z.string().trim(), url: z.string().trim() }))), z.string()]).optional().nullable(),
+  drives: z
+    .union([
+      z.record(
+        z.string(),
+        z.array(
+          z.object({
+            label: z.string().trim(),
+            url: z.string().trim(),
+            semester: optionalStr,
+            module: optionalStr
+          })
+        )
+      ),
+      z.string()
+    ])
+    .optional()
+    .nullable(),
   description: optionalStr,
   isActive: z.coerce.boolean().optional(),
   order_display: z.coerce.number().int().optional(),

@@ -4,15 +4,32 @@ import { upload, validateUploadedFiles } from '../config/upload';
 import { authMiddleware, adminMiddleware } from '../middleware/auth';
 import { asyncWrapper } from '../middleware/errorHandler';
 import { validate } from '../middleware/validate';
-import { clubCreateSchema, clubUpdateSchema } from '../validators/schemas';
+import { createLimiter } from '../middleware/rateLimiter';
+import {
+  clubApplicationDecisionSchema,
+  clubCreateSchema,
+  clubJoinSchema,
+  clubUpdateSchema
+} from '../validators/schemas';
 
 const router = Router();
+
+const joinClubLimiter = createLimiter({
+  prefix: 'rl:club_join:',
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  message: 'Trop de candidatures envoyées, veuillez patienter quelques minutes.'
+});
 
 // Routes publiques
 router.get('/', asyncWrapper(clubsController.getAll));
 
-// Espace Président de club (authentifié)
+// Candidatures étudiantes & espace Président de club
 router.get('/my-club', authMiddleware, asyncWrapper(clubsController.getMyClub));
+router.get('/my-applications', authMiddleware, asyncWrapper(clubsController.getMyApplications));
+router.post('/:id/join', authMiddleware, joinClubLimiter, validate(clubJoinSchema), asyncWrapper(clubsController.joinClub));
+router.get('/:id/applications', authMiddleware, asyncWrapper(clubsController.getApplications));
+router.patch('/:id/applications/:memberId', authMiddleware, validate(clubApplicationDecisionSchema), asyncWrapper(clubsController.reviewApplication));
 router.put('/:id/propose-update', authMiddleware, upload.single('image'), validateUploadedFiles, asyncWrapper(clubsController.proposeUpdate));
 
 // Modération ADEI Admin

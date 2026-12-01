@@ -1,6 +1,13 @@
 import { DataTypes, Model } from 'sequelize';
 import sequelize from '../config/database';
 
+export interface FiliereDriveItem {
+  label: string;
+  url: string;
+  semester?: string;
+  module?: string;
+}
+
 export class Filiere extends Model {
   declare id: number;
   declare name: string;
@@ -8,7 +15,7 @@ export class Filiere extends Model {
   declare type: 'filiere' | 'prepa';
   declare documentation: string | null;
   declare drive: string | null;
-  declare drives: Record<string, Array<{ label: string; url: string }>> | null;
+  declare drives: Record<string, FiliereDriveItem[]> | null;
   declare description: string | null;
   declare isActive: boolean;
   declare order_display: number;

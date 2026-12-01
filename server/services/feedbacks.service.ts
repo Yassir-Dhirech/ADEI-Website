@@ -1,5 +1,7 @@
 import jwt from 'jsonwebtoken';
+import { Op } from 'sequelize';
 import { Feedback, User, FeedbackLike } from '../models';
+import type { FeedbackStatus } from '../models/Feedback';
 import { pickFields } from '../utils/sanitize';
 import { JWT_SECRET } from '../middleware/auth';
 import { parsePagination, buildPaginationMeta, PaginationMeta } from '../utils/pagination';
@@ -7,11 +9,16 @@ import { AuthUserPayload } from '../types/express';
 
 export async function listPublicFeedbacks(query: Record<string, unknown> = {}): Promise<{ data: Feedback[]; meta: PaginationMeta; fallback: boolean }> {
   const { page, limit, offset } = parsePagination(query);
+  const whereClause: Record<string, unknown> = { isPublished: true };
+  if (typeof query.status === 'string' && ['received', 'in_progress', 'answered'].includes(query.status)) {
+    whereClause.status = query.status;
+  }
+
   try {
     const { rows, count } = await Feedback.findAndCountAll({
-      where: { isPublished: true },
+      where: whereClause,
       order: [['createdAt', 'DESC']],
-      attributes: ['id', 'name', 'type', 'message', 'createdAt', 'userId'],
+      attributes: ['id', 'name', 'type', 'message', 'status', 'adminResponse', 'answeredAt', 'createdAt', 'userId'],
       include: [{
         model: User,
         as: 'user',
@@ -32,6 +39,21 @@ export async function listPublicFeedbacks(query: Record<string, unknown> = {}): 
     });
     return { data: rows, meta: buildPaginationMeta(count, page, limit), fallback: true };
   }
+}
+
+/**
+ * Retourne les feedbacks publiés traités ("Vous avez demandé, nous l'avons fait").
+ */
+export async function listAchievements(limit = 20): Promise<Feedback[]> {
+  return Feedback.findAll({
+    where: {
+      isPublished: true,
+      status: { [Op.in]: ['in_progress', 'answered'] }
+    },
+    attributes: ['id', 'name', 'type', 'message', 'status', 'adminResponse', 'answeredAt', 'createdAt'],
+    order: [['answeredAt', 'DESC'], ['updatedAt', 'DESC']],
+    limit: Math.min(50, Math.max(1, limit))
+  });
 }
 
 export async function listAllFeedbacks(query: Record<string, unknown> = {}): Promise<{ data: Feedback[]; meta: PaginationMeta }> {
@@ -94,6 +116,29 @@ export async function setPublished(id: string | number, isPublished?: unknown): 
   if (!feedback) return null;
   const nextStatus = typeof isPublished === 'boolean' ? isPublished : !feedback.isPublished;
   await feedback.update({ isPublished: nextStatus });
+  return feedback;
+}
+
+export async function updateFeedbackStatus(
+  id: string | number,
+  input: { status: FeedbackStatus; adminResponse?: string | null; isPublished?: boolean }
+): Promise<Feedback | null> {
+  const feedback = await Feedback.findByPk(id);
+  if (!feedback) return null;
+
+  const updates: Record<string, unknown> = {
+    status: input.status,
+    read: true,
+    answeredAt: input.status === 'answered' ? (feedback.answeredAt || new Date()) : null
+  };
+  if (input.adminResponse !== undefined) {
+    updates.adminResponse = input.adminResponse ? input.adminResponse.trim() : null;
+  }
+  if (typeof input.isPublished === 'boolean') {
+    updates.isPublished = input.isPublished;
+  }
+
+  await feedback.update(updates);
   return feedback;
 }
 

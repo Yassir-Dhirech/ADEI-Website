@@ -8,6 +8,16 @@ export const getPublic = async (req: Request, res: Response) => {
   return sendSuccess(res, data, { meta: { ...meta } });
 };
 
+export const getAchievements = async (req: Request, res: Response) => {
+  try {
+    const limit = req.query.limit ? parseInt(String(req.query.limit), 10) : 20;
+    const data = await feedbacksService.listAchievements(limit);
+    return sendSuccess(res, data, { meta: { total: data.length } });
+  } catch {
+    return sendError(res, 500, 'SERVER_ERROR', 'Erreur lors de la récupération des réalisations ADEI');
+  }
+};
+
 export const getAll = async (req: Request, res: Response) => {
   try {
     const { data, meta } = await feedbacksService.listAllFeedbacks(req.query as Record<string, unknown>);
@@ -48,6 +58,36 @@ export const publish = async (req: Request, res: Response) => {
     return sendSuccess(res, feedback);
   } catch {
     return sendError(res, 500, 'SERVER_ERROR', 'Erreur lors de la modération du feedback');
+  }
+};
+
+export const updateStatus = async (req: Request, res: Response) => {
+  try {
+    const feedbackId = String(req.params.id);
+    const { status, adminResponse, isPublished } = req.body;
+    const feedback = await feedbacksService.updateFeedbackStatus(feedbackId, {
+      status,
+      adminResponse,
+      isPublished
+    });
+    if (!feedback) return sendError(res, 404, 'NOT_FOUND', 'Feedback non trouvé');
+
+    const adminId = req.user?.id || req.user?.userId;
+    await logAction({
+      userId: adminId ? Number(adminId) : null,
+      actorEmail: req.user?.email || null,
+      actorRole: req.user?.role || 'admin',
+      action: 'FEEDBACK_STATUS_UPDATE',
+      resourceType: 'feedback',
+      resourceId: feedbackId,
+      details: { status, isPublished: feedback.isPublished },
+      ipAddress: req.ip || null,
+      userAgent: req.headers['user-agent'] || null
+    });
+
+    return sendSuccess(res, feedback, { message: 'Statut du feedback mis à jour avec succès' });
+  } catch {
+    return sendError(res, 500, 'SERVER_ERROR', 'Erreur lors de la mise à jour du statut du feedback');
   }
 };
 

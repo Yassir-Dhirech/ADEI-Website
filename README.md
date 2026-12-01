@@ -29,7 +29,7 @@ Official full-stack platform for **ADEI** (*Association des Étudiants Ingénieu
         ├── (Database Connection Pooling / Direct DDL)
         ▼
 [ Neon Serverless PostgreSQL 16 ]
-   ├── 17 Versioned Migrations (SequelizeMeta)
+   ├── 19 Versioned Migrations (SequelizeMeta)
    ├── Partial Unique Indexes (Student & Guest Registrations)
    ├── Distributed Rate-Limit Counters (rate_limits)
    └── Immutable Audit Trail (audit_logs table with actor snapshots)
@@ -90,7 +90,7 @@ npm --prefix frontend install
 ```
 
 ### 4. Database Migrations & Initial Administrator
-Run all 17 versioned migrations to build the schema:
+Run all 19 versioned migrations to build the schema:
 ```bash
 npm --prefix server run migrate
 ```

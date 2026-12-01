@@ -7,6 +7,12 @@ export const getAll = async (req: Request, res: Response) => {
   return sendSuccess(res, data, { meta: { ...meta } });
 };
 
+export const getOne = async (req: Request, res: Response) => {
+  const news = await newsService.getNewsById(String(req.params.id));
+  if (!news) return sendError(res, 404, 'NOT_FOUND', 'Actualité non trouvée');
+  return sendSuccess(res, news);
+};
+
 export const create = async (req: Request, res: Response) => {
   try {
     const news = await newsService.createNews(req.body, req.files);

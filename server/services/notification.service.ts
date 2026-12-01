@@ -69,7 +69,7 @@ export async function sendInstitutionalEmail(params: {
   actionButton?: { label: string; url: string };
   footerHtml?: string;
 }): Promise<boolean> {
-  if (!process.env.SMTP_PASS || !process.env.SMTP_USER) {
+  if (env.isTest || !process.env.SMTP_PASS || !process.env.SMTP_USER) {
     return false;
   }
   try {

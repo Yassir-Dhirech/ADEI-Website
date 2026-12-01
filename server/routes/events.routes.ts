@@ -24,16 +24,22 @@ const eventUpload = upload.fields([
 // Route publique (événements validés uniquement, avec reconnaissance optionnelle de l'utilisateur connecté)
 router.get('/', optionalAuthMiddleware, asyncWrapper(eventsController.getAll));
 
+// Espace Président & Modération ADEI Admin (placés avant /:id)
+router.get('/my-events', authMiddleware, asyncWrapper(eventsController.getMyEvents));
+router.get('/moderation', authMiddleware, adminMiddleware, asyncWrapper(eventsController.getModerationEvents));
+
+// Détail & Galerie photo d'événement
+router.get('/:id', optionalAuthMiddleware, asyncWrapper(eventsController.getOne));
+router.get('/:id/photos', optionalAuthMiddleware, asyncWrapper(eventsController.getPhotos));
+router.post('/:id/photos', authMiddleware, upload.array('photos', 10), validateUploadedFiles, asyncWrapper(eventsController.uploadPhotos));
+router.delete('/:id/photos/:photoId', authMiddleware, asyncWrapper(eventsController.deletePhoto));
+
 // Inscription étudiante (1 clic connecté ou formulaire invité public) & Consultation des inscrits (Admin / Organisateur)
 router.post('/:id/register', authMiddleware, asyncWrapper(eventsController.toggleRegistration));
 router.post('/:id/register-guest', guestRegisterLimiter, validate(eventGuestRegisterSchema), asyncWrapper(eventsController.registerGuest));
 router.get('/:id/registrations', authMiddleware, asyncWrapper(eventsController.getRegistrations));
 
-// Espace Président : consulter ses propres événements soumis
-router.get('/my-events', authMiddleware, asyncWrapper(eventsController.getMyEvents));
-
-// Modération ADEI Admin : liste d'attente et décision
-router.get('/moderation', authMiddleware, adminMiddleware, asyncWrapper(eventsController.getModerationEvents));
+// Modération statut ADEI Admin
 router.patch('/:id/status', authMiddleware, adminMiddleware, asyncWrapper(eventsController.updateStatus));
 
 // Création et mise à jour (Présidents avec modération ou Admin avec publication directe)

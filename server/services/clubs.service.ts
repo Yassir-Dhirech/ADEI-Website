@@ -449,3 +449,130 @@ export async function rejectClubUpdate(
   const presidentUser = submitterId ? await User.findByPk(submitterId) : null;
   return { ok: true, club, presidentUser };
 }
+
+/**
+ * Soumission d'une candidature étudiante pour rejoindre un club.
+ */
+export async function applyToClub(
+  clubId: string | number,
+  userId: number,
+  input: { motivation: string; pole?: string | null }
+): Promise<{ ok: boolean; status?: number; message?: string; application?: ClubMember; club?: Club }> {
+  const club = await Club.findByPk(clubId);
+  if (!club) return { ok: false, status: 404, message: 'Club non trouvé' };
+
+  const user = await User.findByPk(userId);
+  if (!user || user.status !== 'active') {
+    return { ok: false, status: 403, message: 'Votre compte étudiant doit être actif pour postuler.' };
+  }
+
+  const academicYear = getCurrentAcademicYear();
+  const existing = await ClubMember.findOne({
+    where: {
+      userId,
+      clubId: club.id,
+      academicYear
+    }
+  });
+
+  if (existing) {
+    if (existing.status === 'active') {
+      return { ok: false, status: 409, message: 'Vous êtes déjà membre actif de ce club pour cette année.' };
+    }
+    if (existing.status === 'pending') {
+      return { ok: false, status: 409, message: "Votre demande d'adhésion est déjà en cours d'examen." };
+    }
+    await existing.update({
+      status: 'pending',
+      role: 'member',
+      motivation: input.motivation.trim(),
+      pole: input.pole ? input.pole.trim() : null
+    });
+    return { ok: true, application: existing, club };
+  }
+
+  const application = await ClubMember.create({
+    userId,
+    clubId: club.id,
+    role: 'member',
+    academicYear,
+    status: 'pending',
+    motivation: input.motivation.trim(),
+    pole: input.pole ? input.pole.trim() : null
+  });
+
+  return { ok: true, application, club };
+}
+
+export async function listMyClubApplications(userId: number): Promise<ClubMember[]> {
+  return ClubMember.findAll({
+    where: { userId },
+    include: [
+      {
+        model: Club,
+        as: 'club',
+        attributes: ['id', 'club', 'image', 'president']
+      }
+    ],
+    order: [['updatedAt', 'DESC']]
+  });
+}
+
+export async function listClubApplications(clubId: string | number): Promise<{ ok: boolean; status?: number; message?: string; applications?: ClubMember[] }> {
+  const club = await Club.findByPk(clubId, { attributes: ['id'] });
+  if (!club) return { ok: false, status: 404, message: 'Club non trouvé' };
+
+  const applications = await ClubMember.findAll({
+    where: { clubId: club.id },
+    include: [
+      {
+        model: User,
+        as: 'user',
+        attributes: ['id', 'username', 'email', 'phone', 'filiere', 'classe']
+      }
+    ],
+    order: [['createdAt', 'DESC']]
+  });
+
+  return { ok: true, applications };
+}
+
+export async function reviewClubApplication(
+  clubId: string | number,
+  memberId: string | number,
+  decision: { status: 'active' | 'rejected'; role?: 'member' | 'manager' }
+): Promise<{ ok: boolean; status?: number; message?: string; application?: ClubMember; club?: Club }> {
+  const numericClubId = Number(clubId);
+  const application = await ClubMember.findOne({
+    where: { id: Number(memberId), clubId: numericClubId },
+    include: [
+      {
+        model: User,
+        as: 'user',
+        attributes: ['id', 'username', 'email']
+      }
+    ]
+  });
+
+  if (!application) {
+    return { ok: false, status: 404, message: 'Candidature introuvable pour ce club' };
+  }
+
+  if (application.role === 'president') {
+    return { ok: false, status: 400, message: 'Le rôle du président ne peut pas être modifié via cet écran.' };
+  }
+
+  const wasActive = application.status === 'active';
+  await application.update({
+    status: decision.status,
+    ...(decision.role ? { role: decision.role } : {})
+  });
+
+  const club = await Club.findByPk(numericClubId);
+  if (club && !wasActive && decision.status === 'active') {
+    await club.increment('members');
+    clearCache('clubs');
+  }
+
+  return { ok: true, application, club: club || undefined };
+}

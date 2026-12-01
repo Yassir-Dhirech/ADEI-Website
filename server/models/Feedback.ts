@@ -1,6 +1,8 @@
 import { DataTypes, Model } from 'sequelize';
 import sequelize from '../config/database';
 
+export type FeedbackStatus = 'received' | 'in_progress' | 'answered';
+
 export class Feedback extends Model {
   declare id: number;
   declare name: string;
@@ -9,6 +11,9 @@ export class Feedback extends Model {
   declare message: string;
   declare read: boolean;
   declare isPublished: boolean;
+  declare status: FeedbackStatus;
+  declare adminResponse: string | null;
+  declare answeredAt: Date | null;
   declare userId: number | null;
   declare readonly createdAt: Date;
   declare readonly updatedAt: Date;
@@ -22,6 +27,13 @@ Feedback.init({
   message: { type: DataTypes.TEXT, allowNull: false },
   read: { type: DataTypes.BOOLEAN, defaultValue: false },
   isPublished: { type: DataTypes.BOOLEAN, defaultValue: false, allowNull: false },
+  status: {
+    type: DataTypes.ENUM('received', 'in_progress', 'answered'),
+    allowNull: false,
+    defaultValue: 'received'
+  },
+  adminResponse: { type: DataTypes.TEXT, allowNull: true },
+  answeredAt: { type: DataTypes.DATE, allowNull: true },
   userId: { type: DataTypes.INTEGER, allowNull: true, references: { model: 'users', key: 'id' } }
 }, {
   sequelize,

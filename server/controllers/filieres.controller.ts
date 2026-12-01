@@ -1,6 +1,8 @@
 import { Request, Response } from 'express';
 import * as filieresService from '../services/filieres.service';
 import { sendSuccess, sendError } from '../utils/response';
+import { logAction } from '../services/audit.service';
+import { escapeEmailHtml, PORTAL_URL, sendInstitutionalEmail } from '../services/notification.service';
 
 export const getAll = async (_req: Request, res: Response) => {
   const data = await filieresService.listFilieres();
@@ -48,5 +50,82 @@ export const remove = async (req: Request, res: Response) => {
     return sendSuccess(res, null, { message: 'Filière supprimée' });
   } catch {
     return sendError(res, 500, 'SERVER_ERROR', 'Erreur lors de la suppression de la filière');
+  }
+};
+
+export const reportBrokenDrive = async (req: Request, res: Response) => {
+  try {
+    const filiereId = String(req.params.id);
+    const reporterId = req.user?.id || req.user?.userId || null;
+    const result = await filieresService.reportBrokenDriveLink(filiereId, reporterId ? Number(reporterId) : null, req.body);
+    if (!result.ok) {
+      return sendError(res, result.status || 404, 'NOT_FOUND', result.message || 'Filière non trouvée');
+    }
+
+    if (!result.deduplicated && result.filiere) {
+      const adminTarget = process.env.ADEI_ADMIN_EMAIL || process.env.SMTP_USER;
+      if (adminTarget) {
+        void sendInstitutionalEmail({
+          to: adminTarget,
+          subject: `[ADEI Drives] Lien cassé signalé (${result.filiere.abbreviation} · ${req.body.level})`,
+          title: 'Signalement de lien Drive mort',
+          bodyContent: `
+            <p>Un étudiant a signalé un lien Drive potentiellement inaccessible :</p>
+            <ul>
+              <li><strong>Filière :</strong> ${escapeEmailHtml(result.filiere.name)} (${escapeEmailHtml(req.body.level)})</li>
+              <li><strong>Libellé :</strong> ${escapeEmailHtml(req.body.label)}</li>
+              <li><strong>URL :</strong> ${escapeEmailHtml(req.body.url)}</li>
+              ${req.body.reason ? `<li><strong>Détail :</strong> ${escapeEmailHtml(req.body.reason)}</li>` : ''}
+            </ul>
+          `,
+          actionButton: { label: 'Gérer les Drives Filières', url: `${PORTAL_URL}/admin/filieres` }
+        });
+      }
+    }
+
+    return sendSuccess(res, result.report, {
+      status: result.deduplicated ? 200 : 201,
+      message: result.deduplicated
+        ? 'Ce lien a déjà été signalé et est en attente de correction par le bureau ADEI.'
+        : 'Merci ! Le lien cassé a bien été signalé au bureau ADEI.'
+    });
+  } catch {
+    return sendError(res, 500, 'SERVER_ERROR', 'Erreur lors du signalement du lien Drive');
+  }
+};
+
+export const getDriveReports = async (_req: Request, res: Response) => {
+  try {
+    const reports = await filieresService.listDriveLinkReports();
+    return sendSuccess(res, reports, { meta: { total: reports.length } });
+  } catch {
+    return sendError(res, 500, 'SERVER_ERROR', 'Erreur lors de la récupération des signalements Drive');
+  }
+};
+
+export const updateDriveReportStatus = async (req: Request, res: Response) => {
+  try {
+    const reportId = String(req.params.reportId);
+    const adminId = Number(req.user!.id || req.user!.userId!);
+    const { status } = req.body;
+
+    const updated = await filieresService.updateDriveLinkReportStatus(reportId, adminId, status);
+    if (!updated) return sendError(res, 404, 'NOT_FOUND', 'Signalement non trouvé');
+
+    await logAction({
+      userId: adminId,
+      actorEmail: req.user?.email || null,
+      actorRole: req.user?.role || 'admin',
+      action: 'DRIVE_REPORT_UPDATE',
+      resourceType: 'drive_link_report',
+      resourceId: reportId,
+      details: { status, filiereId: updated.filiereId, url: updated.url },
+      ipAddress: req.ip || null,
+      userAgent: req.headers['user-agent'] || null
+    });
+
+    return sendSuccess(res, updated, { message: 'Signalement mis à jour avec succès' });
+  } catch {
+    return sendError(res, 500, 'SERVER_ERROR', 'Erreur lors de la mise à jour du signalement');
   }
 };

@@ -14,6 +14,7 @@ const newsUpload = upload.fields([
 ]);
 
 router.get('/', asyncWrapper(newsController.getAll));
+router.get('/:id', asyncWrapper(newsController.getOne));
 router.post('/', authMiddleware, adminMiddleware, newsUpload, validateUploadedFiles, validate(newsCreateSchema), newsController.create);
 router.put('/:id', authMiddleware, adminMiddleware, newsUpload, validateUploadedFiles, validate(newsUpdateSchema), newsController.update);
 router.delete('/:id', authMiddleware, adminMiddleware, newsController.remove);
