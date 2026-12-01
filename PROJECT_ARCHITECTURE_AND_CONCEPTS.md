@@ -23,7 +23,7 @@ flowchart TD
         ServerlessFunc["adei_api Serverless Function\n(server/api/index.ts -> Express Engine)\nNode.js 20 + TypeScript"]
         Middlewares["Middlewares\nCORS | RateLimit | Trust Proxy req.ip | Zod .strict() | Auth Cookie"]
         DomainServices["Domain Services Layer\nAuth | Users | Clubs | Events | Drive | AuditLog | OTP HMAC"]
-        SequelizeORM["Sequelize ORM 6\n17 Versioned Migrations (SequelizeMeta)"]
+        SequelizeORM["Sequelize ORM 6\n19 Versioned Migrations (SequelizeMeta)"]
     end
 
     subgraph CloudPersistence["Cloud Persistence & Services"]

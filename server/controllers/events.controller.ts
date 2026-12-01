@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import * as eventsService from '../services/events.service';
 import { findClubForUser } from '../services/clubs.service';
-import { User, EventOrganizer } from '../models';
+import { User, Event, EventOrganizer } from '../models';
 import { sendSuccess, sendError } from '../utils/response';
 import {
   notifyAdminNewEventSubmission,
@@ -9,10 +9,45 @@ import {
 } from '../services/notification.service';
 import { logAction } from '../services/audit.service';
 
+async function isAuthorizedForEvent(userId: number, isAdmin: boolean, event: Event): Promise<boolean> {
+  if (isAdmin) return true;
+  if (event.submittedBy === userId) return true;
+
+  const userClub = await findClubForUser(userId);
+  if (!userClub) return false;
+
+  if (event.clubId === userClub.id) return true;
+  const coOrg = await EventOrganizer.findOne({
+    where: { eventId: event.id, clubId: userClub.id }
+  });
+  return coOrg !== null;
+}
+
 export const getAll = async (req: Request, res: Response) => {
   const userId = req.user?.id || req.user?.userId;
   const { data, meta } = await eventsService.listEvents(req.query as Record<string, unknown>, userId);
   return sendSuccess(res, data, { meta: { ...meta } });
+};
+
+export const getOne = async (req: Request, res: Response) => {
+  try {
+    const event = await eventsService.getEventById(String(req.params.id));
+    if (!event) return sendError(res, 404, 'NOT_FOUND', 'Événement non trouvé');
+
+    if (event.status !== 'approved') {
+      const userId = req.user?.id || req.user?.userId;
+      const isAdmin = req.user?.role === 'admin';
+      const authorized = userId ? await isAuthorizedForEvent(Number(userId), isAdmin, event) : false;
+      if (!authorized) {
+        return sendError(res, 404, 'NOT_FOUND', 'Événement non trouvé');
+      }
+    }
+
+    const photos = await eventsService.listEventPhotos(event.id);
+    return sendSuccess(res, { ...event.toJSON(), photos });
+  } catch {
+    return sendError(res, 500, 'SERVER_ERROR', "Erreur lors de la récupération de l'événement");
+  }
 };
 
 export const getMyEvents = async (req: Request, res: Response) => {
@@ -63,28 +98,9 @@ export const getRegistrations = async (req: Request, res: Response) => {
       return sendError(res, 404, 'NOT_FOUND', 'Événement non trouvé');
     }
 
-    if (!isAdmin) {
-      let isAuthorized = event.submittedBy === userId;
-
-      if (!isAuthorized) {
-        const userClub = await findClubForUser(userId);
-        if (userClub) {
-          if (event.clubId === userClub.id) {
-            isAuthorized = true;
-          } else {
-            const coOrg = await EventOrganizer.findOne({
-              where: { eventId: event.id, clubId: userClub.id }
-            });
-            if (coOrg) {
-              isAuthorized = true;
-            }
-          }
-        }
-      }
-
-      if (!isAuthorized) {
-        return sendError(res, 403, 'FORBIDDEN', "Vous n'avez pas l'autorisation de consulter la liste des inscrits pour cet événement");
-      }
+    const authorized = await isAuthorizedForEvent(userId, isAdmin, event);
+    if (!authorized) {
+      return sendError(res, 403, 'FORBIDDEN', "Vous n'avez pas l'autorisation de consulter la liste des inscrits pour cet événement");
     }
 
     const attendees = await eventsService.getEventRegistrations(eventId);
@@ -322,5 +338,96 @@ export const reorder = async (req: Request, res: Response) => {
     return sendSuccess(res, null, { message });
   } catch {
     return sendError(res, 500, 'SERVER_ERROR', "Erreur lors de la modification de l'ordre");
+  }
+};
+
+export const getPhotos = async (req: Request, res: Response) => {
+  try {
+    const eventId = String(req.params.id);
+    const event = await eventsService.getEventById(eventId);
+    if (!event) return sendError(res, 404, 'NOT_FOUND', 'Événement non trouvé');
+
+    if (event.status !== 'approved') {
+      const userId = req.user?.id || req.user?.userId;
+      const isAdmin = req.user?.role === 'admin';
+      const authorized = userId ? await isAuthorizedForEvent(Number(userId), isAdmin, event) : false;
+      if (!authorized) {
+        return sendError(res, 404, 'NOT_FOUND', 'Événement non trouvé');
+      }
+    }
+
+    const photos = await eventsService.listEventPhotos(event.id);
+    return sendSuccess(res, photos);
+  } catch {
+    return sendError(res, 500, 'SERVER_ERROR', "Erreur lors de la récupération de la galerie photo");
+  }
+};
+
+export const uploadPhotos = async (req: Request, res: Response) => {
+  try {
+    const userId = Number(req.user!.id || req.user!.userId!);
+    const isAdmin = req.user!.role === 'admin';
+    const eventId = String(req.params.id);
+
+    const event = await eventsService.getEventById(eventId);
+    if (!event) return sendError(res, 404, 'NOT_FOUND', 'Événement non trouvé');
+
+    const authorized = await isAuthorizedForEvent(userId, isAdmin, event);
+    if (!authorized) {
+      return sendError(res, 403, 'FORBIDDEN', "Vous n'avez pas l'autorisation d'ajouter des photos à cet événement");
+    }
+
+    const files = Array.isArray(req.files) ? req.files : [];
+    const imageFiles = files.filter((f) => f.mimetype.startsWith('image/'));
+    if (imageFiles.length === 0) {
+      return sendError(res, 400, 'BAD_REQUEST', 'Veuillez sélectionner au moins une image valide (JPG, PNG, WebP).');
+    }
+
+    const caption = typeof req.body?.caption === 'string' ? req.body.caption : undefined;
+    const created = await eventsService.addEventPhotos(event.id, userId, imageFiles, caption);
+
+    await logAction({
+      userId,
+      actorEmail: req.user?.email || null,
+      actorRole: req.user?.role || 'user',
+      action: 'EVENT_PHOTOS_UPLOAD',
+      resourceType: 'event',
+      resourceId: event.id,
+      details: { count: created.length, eventTitle: event.title },
+      ipAddress: req.ip || null,
+      userAgent: req.headers['user-agent'] || null
+    });
+
+    return sendSuccess(res, created, {
+      status: 201,
+      message: `${created.length} photo(s) ajoutée(s) à la galerie !`
+    });
+  } catch (err) {
+    console.error('[events.controller.uploadPhotos]:', err);
+    return sendError(res, 500, 'SERVER_ERROR', "Erreur lors de l'ajout des photos à la galerie");
+  }
+};
+
+export const deletePhoto = async (req: Request, res: Response) => {
+  try {
+    const userId = Number(req.user!.id || req.user!.userId!);
+    const isAdmin = req.user!.role === 'admin';
+    const eventId = String(req.params.id);
+    const photoId = String(req.params.photoId);
+
+    const event = await eventsService.getEventById(eventId);
+    if (!event) return sendError(res, 404, 'NOT_FOUND', 'Événement non trouvé');
+
+    const authorized = await isAuthorizedForEvent(userId, isAdmin, event);
+    if (!authorized) {
+      return sendError(res, 403, 'FORBIDDEN', "Vous n'avez pas l'autorisation de supprimer des photos de cet événement");
+    }
+
+    const deleted = await eventsService.deleteEventPhoto(event.id, photoId);
+    if (!deleted) return sendError(res, 404, 'NOT_FOUND', 'Photo non trouvée pour cet événement');
+
+    return sendSuccess(res, null, { message: 'Photo supprimée de la galerie' });
+  } catch {
+    return sendError(res, 500, 'SERVER_ERROR', 'Erreur lors de la suppression de la photo');
   }
 };

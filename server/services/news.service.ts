@@ -64,6 +64,12 @@ export async function listNews(query: Record<string, unknown> = {}): Promise<{ d
   return { ...result, cached: false };
 }
 
+export async function getNewsById(id: string | number): Promise<News | null> {
+  return News.findByPk(id, {
+    include: [{ model: Club, as: 'club', attributes: ['id', 'club', 'president'], required: false }]
+  });
+}
+
 export async function createNews(body: Record<string, unknown>, files: UploadedFields): Promise<News> {
   const input = await normalizeNewsInput(body, files);
   const news = await News.create(input);

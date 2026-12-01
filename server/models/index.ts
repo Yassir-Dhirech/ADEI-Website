@@ -18,6 +18,8 @@ import EventRegistration from './EventRegistration';
 import Otp from './Otp';
 import AuditLog from './AuditLog';
 import RateLimit from './RateLimit';
+import DriveLinkReport from './DriveLinkReport';
+import EventPhoto from './EventPhoto';
 
 // Associations
 Feedback.hasMany(FeedbackLike, { foreignKey: 'feedbackId', as: 'likes' });
@@ -69,6 +71,14 @@ Feedback.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 User.hasMany(AuditLog, { foreignKey: 'userId', as: 'auditLogs' });
 AuditLog.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 
+Filiere.hasMany(DriveLinkReport, { foreignKey: 'filiereId', as: 'driveReports' });
+DriveLinkReport.belongsTo(Filiere, { foreignKey: 'filiereId', as: 'filiere' });
+DriveLinkReport.belongsTo(User, { foreignKey: 'reportedBy', as: 'reporter' });
+
+Event.hasMany(EventPhoto, { foreignKey: 'eventId', as: 'photos' });
+EventPhoto.belongsTo(Event, { foreignKey: 'eventId', as: 'event' });
+EventPhoto.belongsTo(User, { foreignKey: 'uploadedBy', as: 'uploader' });
+
 export {
   User,
   News,
@@ -89,5 +99,7 @@ export {
   Otp,
   AuditLog,
   RateLimit,
+  DriveLinkReport,
+  EventPhoto,
   sequelize
 };
