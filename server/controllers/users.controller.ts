@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import * as usersService from '../services/users.service';
+import * as clubsService from '../services/clubs.service';
 import { sendSuccess, sendError } from '../utils/response';
 import { sendAccountApprovalEmail } from '../services/otp.service';
 import { logAction } from '../services/audit.service';
@@ -123,6 +124,9 @@ export const updateStatus = async (req: Request, res: Response) => {
     });
 
     if (!user) return sendError(res, 404, 'NOT_FOUND', 'Utilisateur non trouvé');
+    if (status === 'active' && user.is_president) {
+      await clubsService.assignRequestedClubIfExact(user);
+    }
     if (status === 'active' && user.email) {
       void sendAccountApprovalEmail(user.email, user.username);
     }

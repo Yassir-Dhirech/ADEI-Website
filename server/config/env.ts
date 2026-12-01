@@ -17,9 +17,11 @@ interface EnvConfig {
   readonly NODE_ENV: string;
   readonly isProduction: boolean;
   readonly isDevelopment: boolean;
+  readonly isTest: boolean;
   readonly JWT_SECRET: string;
   readonly CORS_ORIGINS: readonly string[];
   readonly TRUST_PROXY: boolean;
+  readonly DATABASE_URL: string | null;
   readonly DB: DbConfig;
   readonly configErrors: readonly string[];
 }
@@ -29,7 +31,8 @@ const errors: string[] = [];
 const PORT = parseInt(process.env.PORT || '', 10) || 5001;
 const NODE_ENV = process.env.NODE_ENV || 'development';
 const isProduction = NODE_ENV === 'production';
-const isDevelopment = !isProduction;
+const isTest = NODE_ENV === 'test';
+const isDevelopment = !isProduction && !isTest;
 
 const JWT_SECRET = process.env.JWT_SECRET || '';
 if (!JWT_SECRET) {
@@ -38,12 +41,18 @@ if (!JWT_SECRET) {
   errors.push(`JWT_SECRET est trop court (${JWT_SECRET.length} caractères). Il doit contenir au moins 32 caractères.`);
 }
 
+// En mode test, ignorer DATABASE_URL (souvent pointée vers Neon/prod dans .env) et n'accepter que TEST_DATABASE_URL.
+const effectiveDatabaseUrl = (isTest ? process.env.TEST_DATABASE_URL : process.env.DATABASE_URL) || null;
+
 let dbUrlParsed: URL | null = null;
-if (process.env.DATABASE_URL) {
+if (effectiveDatabaseUrl) {
   try {
-    dbUrlParsed = new URL(process.env.DATABASE_URL);
+    dbUrlParsed = new URL(effectiveDatabaseUrl);
+    if (isTest && dbUrlParsed.pathname.replace(/^\//, '') !== 'adei_test') {
+      errors.push('TEST_DATABASE_URL doit impérativement cibler la base "adei_test".');
+    }
   } catch {
-    errors.push('DATABASE_URL est une URL invalide.');
+    errors.push(`${isTest ? 'TEST_DATABASE_URL' : 'DATABASE_URL'} est une URL invalide.`);
   }
 }
 
@@ -58,14 +67,16 @@ if (rawDialect !== 'mysql' && rawDialect !== 'postgres') {
 const DB_DIALECT: DbDialect = rawDialect === 'postgres' ? 'postgres' : 'mysql';
 
 const defaultPort = DB_DIALECT === 'postgres' ? 5432 : 3306;
-const defaultHost = isProduction ? (dbUrlParsed ? dbUrlParsed.hostname : '') : DB_DIALECT;
+const defaultHost = isProduction
+  ? (dbUrlParsed ? dbUrlParsed.hostname : '')
+  : (isTest ? 'localhost' : DB_DIALECT);
 const DB_HOST = process.env.DB_HOST || (dbUrlParsed ? dbUrlParsed.hostname : defaultHost);
 const DB_PORT = parseInt(process.env.DB_PORT || (dbUrlParsed && dbUrlParsed.port ? dbUrlParsed.port : ''), 10) || defaultPort;
-const DB_NAME = process.env.DB_NAME || (dbUrlParsed ? dbUrlParsed.pathname.replace(/^\//, '') : (DB_DIALECT === 'postgres' ? 'adei_pg' : 'adei_db'));
+const DB_NAME = process.env.DB_NAME || (dbUrlParsed ? dbUrlParsed.pathname.replace(/^\//, '') : (isTest ? 'adei_test' : (DB_DIALECT === 'postgres' ? 'adei_pg' : 'adei_db')));
 const DB_USER = process.env.DB_USER || (dbUrlParsed ? decodeURIComponent(dbUrlParsed.username) : (DB_DIALECT === 'postgres' ? 'adei_pg_user' : 'adei_user'));
 const DB_PASSWORD = process.env.DB_PASSWORD || (dbUrlParsed ? decodeURIComponent(dbUrlParsed.password) : '');
 
-if (!process.env.DATABASE_URL) {
+if (!effectiveDatabaseUrl) {
   if (!DB_HOST) errors.push('DB_HOST est obligatoire.');
   if (!DB_NAME) errors.push('DB_NAME est obligatoire.');
   if (!DB_USER) errors.push('DB_USER est obligatoire.');
@@ -81,7 +92,7 @@ if (process.env.CORS_ORIGINS) {
 
 if (isProduction && CORS_ORIGINS.length === 0) {
   errors.push('CORS_ORIGINS doit être défini en production (ex: CORS_ORIGINS=https://adei-ensaf.ma).');
-} else if (isDevelopment && CORS_ORIGINS.length === 0) {
+} else if (!isProduction && CORS_ORIGINS.length === 0) {
   CORS_ORIGINS = ['http://localhost:3000', 'http://localhost:3001'];
 }
 
@@ -101,9 +112,11 @@ const env: EnvConfig = Object.freeze({
   NODE_ENV,
   isProduction,
   isDevelopment,
+  isTest,
   JWT_SECRET,
   CORS_ORIGINS: Object.freeze(CORS_ORIGINS),
   TRUST_PROXY,
+  DATABASE_URL: effectiveDatabaseUrl,
   configErrors: Object.freeze([...errors]),
   DB: Object.freeze({
     dialect: DB_DIALECT,

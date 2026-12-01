@@ -29,8 +29,9 @@ Official full-stack platform for **ADEI** (*Association des Étudiants Ingénieu
         ├── (Database Connection Pooling / Direct DDL)
         ▼
 [ Neon Serverless PostgreSQL 16 ]
-   ├── 15 Versioned Migrations (SequelizeMeta)
+   ├── 17 Versioned Migrations (SequelizeMeta)
    ├── Partial Unique Indexes (Student & Guest Registrations)
+   ├── Distributed Rate-Limit Counters (rate_limits)
    └── Immutable Audit Trail (audit_logs table with actor snapshots)
 ```
 
@@ -89,7 +90,7 @@ npm --prefix frontend install
 ```
 
 ### 4. Database Migrations & Initial Administrator
-Run all 15 versioned migrations to build the schema:
+Run all 17 versioned migrations to build the schema:
 ```bash
 npm --prefix server run migrate
 ```
@@ -148,7 +149,8 @@ If you prefer running everything in isolated Docker containers:
 
 | Mechanism | Implementation Detail | Location |
 | :--- | :--- | :--- |
-| **CNDP Law 09-08 Compliance** | Mandatory personal data collection consent checkbox and explicit data processing notice for public guest registrations. | [frontend/src/pages/NewsPage.tsx](file:///c:/Users/asus/Desktop/projects/ADEI-Website/frontend/src/pages/NewsPage.tsx) |
+| **CNDP Law 09-08 Compliance** | Mandatory personal data collection consent checkbox and explicit processing notice on both student registration and public guest event forms. | [frontend/src/pages/RegisterPage.tsx](file:///c:/Users/asus/Desktop/projects/ADEI-Website/frontend/src/pages/RegisterPage.tsx), [frontend/src/pages/NewsPage.tsx](file:///c:/Users/asus/Desktop/projects/ADEI-Website/frontend/src/pages/NewsPage.tsx) |
+| **Serverless Rate Limiting** | PostgreSQL-backed `express-rate-limit` store using atomic `INSERT ... ON CONFLICT DO UPDATE` on `rate_limits`, preventing cold-start resets on Vercel. | [server/middleware/rateLimiter.ts](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/middleware/rateLimiter.ts) |
 | **OTP Brute-Force Defense** | HMAC-SHA256 salted hashing (`JWT_SECRET`), 5-minute expiration, and 5-attempt brute-force lockout counter in database. | [server/services/otp.service.ts](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/services/otp.service.ts) |
 | **Dual-Track Event RSVPs** | Partial unique PostgreSQL indexes preventing duplicate RSVPs for students and guests: `(eventId, userId) WHERE userId IS NOT NULL` and `(eventId, guestEmail) WHERE userId IS NULL`. | [server/migrations/20261126020000-event-registrations-and-organizers.js](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/migrations/20261126020000-event-registrations-and-organizers.js) |
 | **CSV Formula Injection Defense** | RFC 4180 sanitizer escaping cells starting with `=`, `+`, `-`, `@`, `\t` with `'` to neutralize DDE formula execution in Excel. | [frontend/src/lib/csv.ts](file:///c:/Users/asus/Desktop/projects/ADEI-Website/frontend/src/lib/csv.ts) |

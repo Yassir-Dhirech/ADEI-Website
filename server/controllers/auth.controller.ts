@@ -79,7 +79,7 @@ export const register = async (req: Request, res: Response) => {
     // Vérification préalable du code OTP
     const isValidOtp = await otpService.verifyOtpCode(email, otp);
     if (!isValidOtp) {
-      return sendError(res, 400, 'INVALID_OTP', 'Code de vérification OTP invalide ou expiré (durée de validité : 10 minutes).');
+      return sendError(res, 400, 'INVALID_OTP', 'Code de vérification OTP invalide ou expiré (durée de validité : 5 minutes).');
     }
 
     const result = await authService.register(req.body);

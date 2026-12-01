@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiRequest, getImageUrl } from '@/lib/api';
-import type { EventItem, ClubItem } from '@/types/api';
+import type { EventItem, EventAttendeeItem, ClubItem } from '@/types/api';
 import { Modal } from '@/components/ui';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -28,7 +28,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { OrganizersMultiSelect } from '@/components/common/OrganizersMultiSelect';
-import { exportToCsv } from '@/lib/csv';
+import { exportEventRegistrationsCsv } from '@/lib/csv';
 
 type StatusFilter = 'pending' | 'approved' | 'rejected' | 'all';
 
@@ -273,23 +273,19 @@ export function EventsAdminPage() {
     setEventModalOpen(true);
   };
 
-  const handleExportCSV = (ev: EventItem) => {
-    if (!ev.registrations || ev.registrations.length === 0) {
-      toast.error('Aucun inscrit à exporter.');
-      return;
+  const handleExportCSV = async (ev: EventItem) => {
+    try {
+      const res = await apiRequest<EventAttendeeItem[]>(`/events/${ev.id}/registrations`);
+      const attendees = res.data || [];
+      if (attendees.length === 0) {
+        toast.error('Aucun inscrit à exporter.');
+        return;
+      }
+      exportEventRegistrationsCsv(ev.title, attendees);
+      toast.success('Liste exportée en CSV avec succès !');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Erreur lors de l'export de la liste.");
     }
-    const headers = ['Nom & Prénom', 'Email', 'Téléphone', 'Filière / Niveau', 'Type', 'Date d\'inscription'];
-    const rows = ev.registrations.map((reg) => [
-      reg.user?.username || reg.guestName || (reg.userId ? `Utilisateur #${reg.userId}` : 'Invité'),
-      reg.user?.email || reg.guestEmail || '',
-      reg.user?.phone || reg.guestPhone || '',
-      reg.user?.filiere ? `${reg.user.filiere} ${reg.user.classe ? `(${reg.user.classe})` : ''}` : (reg.guestFiliere || ''),
-      reg.userId ? 'Compte ENSA vérifié' : 'Invité manuel',
-      new Date(reg.createdAt).toLocaleString('fr-FR')
-    ]);
-
-    exportToCsv(`inscrits-${ev.title.replace(/[^a-zA-Z0-9]/g, '_')}`, headers, rows);
-    toast.success('Liste exportée en CSV avec succès !');
   };
 
   const handleSubmit = (e: FormEvent) => {

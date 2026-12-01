@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { Op } from 'sequelize';
-import { User } from '../models';
+import { ClubMember, User } from '../models';
 import { CreateUserInput, UpdateUserInput } from '../validators/schemas';
 
 export async function getProfile(userId: number): Promise<User | null> {
@@ -110,6 +110,18 @@ export async function updateUser(id: string | number, body: UpdateUserInput): Pr
   }
 
   const [updated] = await User.update(updateData, { where: { id } });
+  if (updated && is_president === false) {
+    await ClubMember.update(
+      { status: 'left' },
+      {
+        where: {
+          userId: Number(id),
+          role: 'president',
+          status: 'active'
+        }
+      }
+    );
+  }
   return updated ? User.findByPk(id, { attributes: { exclude: ['password'] } }) : null;
 }
 

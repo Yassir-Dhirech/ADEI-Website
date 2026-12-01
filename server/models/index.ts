@@ -17,6 +17,7 @@ import ClubMember from './ClubMember';
 import EventRegistration from './EventRegistration';
 import Otp from './Otp';
 import AuditLog from './AuditLog';
+import RateLimit from './RateLimit';
 
 // Associations
 Feedback.hasMany(FeedbackLike, { foreignKey: 'feedbackId', as: 'likes' });
@@ -87,5 +88,6 @@ export {
   EventRegistration,
   Otp,
   AuditLog,
+  RateLimit,
   sequelize
 };

@@ -197,6 +197,7 @@ export function RegisterPage() {
   const [otpLoading, setOtpLoading] = useState(false);
   const [otpTimer, setOtpTimer] = useState(0);
   const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
+  const [cndpConsent, setCndpConsent] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -294,6 +295,11 @@ export function RegisterPage() {
     if (!otp.trim() || otp.trim().length < 4) {
       setError('Veuillez saisir le code de vérification reçu par email.');
       toast.error('Code OTP requis');
+      return;
+    }
+    if (!cndpConsent) {
+      setError('Veuillez accepter la mention relative à la protection des données personnelles (Loi 09-08).');
+      toast.error('Consentement Loi 09-08 requis');
       return;
     }
 
@@ -987,6 +993,25 @@ export function RegisterPage() {
                         <strong>Mode Test / Démo :</strong> Votre code OTP est <strong>{devOtpHint}</strong>
                       </div>
                     )}
+
+                    {/* Mention légale & consentement CNDP Loi 09-08 */}
+                    <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 p-3 space-y-1.5">
+                      <div className="flex items-start gap-2">
+                        <input
+                          type="checkbox"
+                          id="student-cndp-consent"
+                          checked={cndpConsent}
+                          onChange={(e) => setCndpConsent(e.target.checked)}
+                          className="mt-0.5 h-3.5 w-3.5 rounded border-zinc-300 text-red-600 focus:ring-red-500 cursor-pointer"
+                        />
+                        <label htmlFor="student-cndp-consent" className="text-[11px] leading-tight text-zinc-700 dark:text-zinc-300 select-none cursor-pointer">
+                          J&apos;accepte le traitement de mes données personnelles pour la gestion de mon compte étudiant ADEI (Loi 09-08).
+                        </label>
+                      </div>
+                      <p className="text-[10px] text-zinc-500 dark:text-zinc-400 leading-normal pl-5">
+                        Conformément à la loi 09-08, ces informations sont collectées exclusivement par l&apos;ADEI ENSA Fès pour l&apos;authentification, la scolarité et les activités associatives, sans cession à des tiers.
+                      </p>
+                    </div>
                   </div>
 
                   {/* Boutons de navigation (Retour Étape 2 + Valider) */}
@@ -1004,7 +1029,7 @@ export function RegisterPage() {
                     <motion.div className="w-2/3" whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.98 }}>
                       <Button
                         type="submit"
-                        disabled={loading || otp.length < 4}
+                        disabled={loading || otp.length < 4 || !cndpConsent}
                         className="h-10 w-full rounded-xl bg-red-600 text-xs font-semibold text-white shadow-lg shadow-red-600/25 hover:bg-red-700"
                       >
                         {loading ? (
