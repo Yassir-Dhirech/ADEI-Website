@@ -217,6 +217,8 @@ export interface AdeiMemberItem {
   } | null;
 }
 
+export type FeedbackStatus = 'received' | 'in_progress' | 'answered';
+
 export interface FeedbackItem {
   id: number;
   name: string;
@@ -225,7 +227,7 @@ export interface FeedbackItem {
   message: string;
   read?: boolean;
   isPublished?: boolean;
-  status?: 'received' | 'in_progress' | 'answered';
+  status?: FeedbackStatus;
   adminResponse?: string | null;
   answeredAt?: string | null;
   createdAt: string;

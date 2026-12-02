@@ -17,6 +17,11 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiRequest, getImageUrl } from '@/lib/api';
+import { ClubApplicationsManager } from '@/components/clubs/ClubApplicationsManager';
+import {
+  EventGalleryButton,
+  EventGalleryManagerModal
+} from '@/components/events/EventGalleryManagerModal';
 import type { ClubItem, EventAttendeeItem, EventItem } from '@/types/api';
 import { PageHero, Modal } from '@/components/ui';
 import { Badge } from '@/components/ui/badge';
@@ -30,7 +35,7 @@ import { exportEventRegistrationsCsv } from '@/lib/csv';
 
 export function ClubPresidentPage() {
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<'info' | 'events'>('info');
+  const [activeTab, setActiveTab] = useState<'info' | 'events' | 'applications'>('info');
 
   // Modal Événement
   const [eventModalOpen, setEventModalOpen] = useState(false);
@@ -71,6 +76,7 @@ export function ClubPresidentPage() {
 
   // Modale Liste des Inscrits
   const [attendeesModalOpen, setAttendeesModalOpen] = useState(false);
+  const [galleryEvent, setGalleryEvent] = useState<EventItem | null>(null);
   const [activeEventAttendees, setActiveEventAttendees] = useState<EventItem | null>(null);
   const [attendeesSearch, setAttendeesSearch] = useState('');
 
@@ -275,13 +281,16 @@ export function ClubPresidentPage() {
 
       {/* Onglets principaux */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'info' | 'events')}>
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'info' | 'events' | 'applications')}>
           <TabsList className="h-11 rounded-xl p-1">
             <TabsTrigger value="info" className="gap-2 rounded-lg px-4 text-xs font-semibold">
               <FileEdit className="h-3.5 w-3.5" /> Fiche du Club
             </TabsTrigger>
             <TabsTrigger value="events" className="gap-2 rounded-lg px-4 text-xs font-semibold">
               <CalendarDays className="h-3.5 w-3.5" /> Nos Événements ({myEvents.length})
+            </TabsTrigger>
+            <TabsTrigger value="applications" className="gap-2 rounded-lg px-4 text-xs font-semibold">
+              <Users className="h-3.5 w-3.5" /> Candidatures
             </TabsTrigger>
           </TabsList>
         </Tabs>
@@ -528,7 +537,7 @@ export function ClubPresidentPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Button
                       onClick={() => handleOpenAttendees(ev)}
                       variant="secondary"
@@ -537,6 +546,12 @@ export function ClubPresidentPage() {
                       <Users className="h-3.5 w-3.5 text-red-600" />
                       <span>Inscrits ({ev.registrations?.length ?? ev.registrationsCount ?? 0})</span>
                     </Button>
+                    {ev.status === 'approved' && (
+                      <EventGalleryButton
+                        count={ev.photos?.length}
+                        onClick={() => setGalleryEvent(ev)}
+                      />
+                    )}
                     <Button
                       onClick={() => openEditEventModal(ev)}
                       variant="outline"
@@ -551,6 +566,13 @@ export function ClubPresidentPage() {
           )}
         </div>
       )}
+
+      {/* CONTENU ONGLET 3 : CANDIDATURES */}
+      {activeTab === 'applications' && club && (
+        <ClubApplicationsManager clubId={club.id} clubName={club.club} />
+      )}
+
+      <EventGalleryManagerModal event={galleryEvent} onClose={() => setGalleryEvent(null)} />
 
       {/* MODAL : NOUVEL ÉVÉNEMENT / ÉDITION */}
       <Modal

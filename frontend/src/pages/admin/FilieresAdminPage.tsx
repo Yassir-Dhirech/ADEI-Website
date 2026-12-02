@@ -18,6 +18,7 @@ import {
 import { toast } from 'sonner';
 import { apiRequest } from '@/lib/api';
 import type { FiliereItem, User, DriveLink } from '@/types/api';
+import { DriveReportsPanel } from '@/components/admin/DriveReportsPanel';
 import { Modal } from '@/components/ui';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -132,7 +133,7 @@ export function FilieresAdminPage() {
     }));
   };
 
-  const handleUpdateDrive = (yearKey: string, index: number, field: 'label' | 'url', val: string) => {
+  const handleUpdateDrive = (yearKey: string, index: number, field: 'label' | 'url' | 'semester' | 'module', val: string) => {
     setDrivesByYear((prev) => {
       const list = [...(prev[yearKey] || [])];
       if (list[index]) {
@@ -408,6 +409,8 @@ export function FilieresAdminPage() {
           <Plus className="h-4 w-4" /> Nouvelle Filière
         </Button>
       </div>
+
+      <DriveReportsPanel />
 
       {/* Onglets et Recherche */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -837,31 +840,48 @@ export function FilieresAdminPage() {
                         ) : (
                           <div className="space-y-2">
                             {yearDrives.map((drive, idx) => (
-                              <div key={idx} className="flex items-center gap-2">
-                                <Input
-                                  placeholder="Intitulé (ex: Drive S1, TP...)"
-                                  value={drive.label}
-                                  onChange={(e) => handleUpdateDrive(year, idx, 'label', e.target.value)}
-                                  className="h-8 text-xs w-1/3"
-                                />
-                                <Input
-                                  placeholder="URL du Drive (https://drive.google.com/...)"
-                                  value={drive.url}
-                                  onChange={(e) => handleUpdateDrive(year, idx, 'url', e.target.value)}
-                                  className={cn(
-                                    'h-8 text-xs flex-1',
-                                    fieldErrors[`drive_${year}_${idx}`] && 'border-red-500 bg-red-50/20'
-                                  )}
-                                />
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => handleRemoveDrive(year, idx)}
-                                  className="h-8 w-8 p-0 text-zinc-400 hover:text-red-600"
-                                >
-                                  <X className="h-4 w-4" />
-                                </Button>
+                              <div key={idx} className="space-y-1.5 rounded-xl border border-zinc-200/80 bg-white/70 p-2 dark:border-zinc-800 dark:bg-zinc-950/40">
+                                <div className="flex items-center gap-2">
+                                  <Input
+                                    placeholder="Intitulé (ex: Drive S1, TP...)"
+                                    value={drive.label}
+                                    onChange={(e) => handleUpdateDrive(year, idx, 'label', e.target.value)}
+                                    className="h-8 text-xs w-1/3"
+                                  />
+                                  <Input
+                                    placeholder="URL du Drive (https://drive.google.com/...)"
+                                    value={drive.url}
+                                    onChange={(e) => handleUpdateDrive(year, idx, 'url', e.target.value)}
+                                    className={cn(
+                                      'h-8 text-xs flex-1',
+                                      fieldErrors[`drive_${year}_${idx}`] && 'border-red-500 bg-red-50/20'
+                                    )}
+                                  />
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => handleRemoveDrive(year, idx)}
+                                    className="h-8 w-8 p-0 text-zinc-400 hover:text-red-600"
+                                    aria-label="Supprimer ce Drive"
+                                  >
+                                    <X className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                                <div className="grid grid-cols-2 gap-2">
+                                  <Input
+                                    placeholder="Semestre (ex: S1, S3)"
+                                    value={drive.semester || ''}
+                                    onChange={(e) => handleUpdateDrive(year, idx, 'semester', e.target.value)}
+                                    className="h-7 text-[11px]"
+                                  />
+                                  <Input
+                                    placeholder="Module (ex: Algorithmique, JEE)"
+                                    value={drive.module || ''}
+                                    onChange={(e) => handleUpdateDrive(year, idx, 'module', e.target.value)}
+                                    className="h-7 text-[11px]"
+                                  />
+                                </div>
                               </div>
                             ))}
                           </div>
@@ -984,31 +1004,48 @@ export function FilieresAdminPage() {
                         ) : (
                           <div className="space-y-2">
                             {yearDrives.map((drive, idx) => (
-                              <div key={idx} className="flex items-center gap-2">
-                                <Input
-                                  placeholder="Intitulé (ex: Drive Général, TD/TP...)"
-                                  value={drive.label}
-                                  onChange={(e) => handleUpdateDrive(year, idx, 'label', e.target.value)}
-                                  className="h-8 text-xs w-1/3"
-                                />
-                                <Input
-                                  placeholder="URL du Drive (https://drive.google.com/...)"
-                                  value={drive.url}
-                                  onChange={(e) => handleUpdateDrive(year, idx, 'url', e.target.value)}
-                                  className={cn(
-                                    'h-8 text-xs flex-1',
-                                    fieldErrors[`drive_${year}_${idx}`] && 'border-red-500 bg-red-50/20'
-                                  )}
-                                />
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => handleRemoveDrive(year, idx)}
-                                  className="h-8 w-8 p-0 text-zinc-400 hover:text-red-600"
-                                >
-                                  <X className="h-4 w-4" />
-                                </Button>
+                              <div key={idx} className="space-y-1.5 rounded-xl border border-zinc-200/80 bg-white/70 p-2 dark:border-zinc-800 dark:bg-zinc-950/40">
+                                <div className="flex items-center gap-2">
+                                  <Input
+                                    placeholder="Intitulé (ex: Drive Général, TD/TP...)"
+                                    value={drive.label}
+                                    onChange={(e) => handleUpdateDrive(year, idx, 'label', e.target.value)}
+                                    className="h-8 text-xs w-1/3"
+                                  />
+                                  <Input
+                                    placeholder="URL du Drive (https://drive.google.com/...)"
+                                    value={drive.url}
+                                    onChange={(e) => handleUpdateDrive(year, idx, 'url', e.target.value)}
+                                    className={cn(
+                                      'h-8 text-xs flex-1',
+                                      fieldErrors[`drive_${year}_${idx}`] && 'border-red-500 bg-red-50/20'
+                                    )}
+                                  />
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => handleRemoveDrive(year, idx)}
+                                    className="h-8 w-8 p-0 text-zinc-400 hover:text-red-600"
+                                    aria-label="Supprimer ce Drive"
+                                  >
+                                    <X className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                                <div className="grid grid-cols-2 gap-2">
+                                  <Input
+                                    placeholder="Semestre (ex: S1, S2)"
+                                    value={drive.semester || ''}
+                                    onChange={(e) => handleUpdateDrive(year, idx, 'semester', e.target.value)}
+                                    className="h-7 text-[11px]"
+                                  />
+                                  <Input
+                                    placeholder="Module (ex: Analyse, Physique)"
+                                    value={drive.module || ''}
+                                    onChange={(e) => handleUpdateDrive(year, idx, 'module', e.target.value)}
+                                    className="h-7 text-[11px]"
+                                  />
+                                </div>
                               </div>
                             ))}
                           </div>

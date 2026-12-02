@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { Search, Users, Mail, Phone, Globe, Trophy, Sparkles } from 'lucide-react';
 import { apiRequest, getImageUrl } from '@/lib/api';
+import { usePageMeta } from '@/hooks/usePageMeta';
+import { JoinClubSection } from '@/components/clubs/JoinClubSection';
 import type { ClubItem } from '@/types/api';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -11,6 +13,11 @@ import { Separator } from '@/components/ui/separator';
 import { PageHero, Modal, CardSkeletonGrid } from '@/components/ui';
 
 export function ClubsPage() {
+  usePageMeta({
+    title: 'Clubs Étudiants',
+    description:
+      'Découvrez les clubs techniques, culturels, sportifs et entrepreneuriaux de l’ENSA Fès et déposez votre candidature en ligne.'
+  });
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<ClubItem | null>(null);
 
@@ -116,8 +123,15 @@ export function ClubsPage() {
         {selected && (
           <div className="space-y-5">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-              <img src={getImageUrl(selected.image)} alt={selected.club} className="h-20 w-20 rounded-2xl border border-zinc-200 object-cover dark:border-zinc-700" />
-              <div className="space-y-1 text-xs text-zinc-500">
+              <img
+                src={getImageUrl(selected.image, { width: 180 })}
+                alt={selected.club}
+                width={80}
+                height={80}
+                decoding="async"
+                className="h-20 w-20 rounded-2xl border border-zinc-200 object-cover dark:border-zinc-700"
+              />
+              <div className="space-y-1 text-xs text-zinc-600 dark:text-zinc-400">
                 {selected.president && selected.president !== 'Non assigné pour le moment' ? (
                   <>
                     <p className="text-base font-bold text-zinc-900 dark:text-zinc-100">
@@ -173,6 +187,8 @@ export function ClubsPage() {
                 </div>
               </div>
             )}
+
+            <JoinClubSection club={selected} />
 
             <div className="flex flex-wrap gap-2 pt-2 text-xs font-semibold">
               {selected.website && <a href={selected.website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-300 px-3.5 py-2 dark:border-zinc-700"><Globe className="h-3.5 w-3.5" /> Site web</a>}

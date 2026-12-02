@@ -15,6 +15,12 @@ import {
   BookOpen
 } from 'lucide-react';
 import { apiRequest } from '@/lib/api';
+import { usePageMeta } from '@/hooks/usePageMeta';
+import {
+  ReportDriveButton,
+  ReportDriveModal,
+  type ReportDriveTarget
+} from '@/components/ensa/ReportDriveModal';
 import type { FiliereItem, DriveLink } from '@/types/api';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -36,14 +42,22 @@ interface ClassCardItem {
 }
 
 export function EnsaPage() {
+  usePageMeta({
+    title: 'Filières, Délégués & Drives ENSA Fès',
+    description:
+      'Consultez les filières prépa et cycle ingénieur de l’ENSA Fès, filtrez les Google Drives par semestre et module, et contactez vos délégués.'
+  });
   // Filtre Principal (Niveau 1) : 'all' (par défaut pour la page) | 'prepa' | 'ci'
   const [mainFilter, setMainFilter] = useState<'all' | 'prepa' | 'ci'>('all');
 
   // Sous-filtre Année (Niveau 2, actif uniquement si mainFilter === 'ci') : '1A' (défaut) | '2A' | '3A'
   const [ciYearFilter, setCiYearFilter] = useState<'1A' | '2A' | '3A'>('1A');
 
+  const [semesterFilter, setSemesterFilter] = useState<string>('all');
+  const [moduleFilter, setModuleFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
   const [selectedCard, setSelectedCard] = useState<ClassCardItem | null>(null);
+  const [reportTarget, setReportTarget] = useState<ReportDriveTarget | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ['filieres'],
@@ -174,34 +188,69 @@ export function EnsaPage() {
     return cards;
   }, [filieresList]);
 
-  // Filtrage combiné : Niveau 1 (Cycle) + Niveau 2 (Année CI si sélectionné) + Recherche
+  const { availableSemesters, availableModules } = useMemo(() => {
+    const semSet = new Set<string>(['S1', 'S2', 'S3', 'S4', 'S5', 'S6']);
+    const modSet = new Set<string>();
+    for (const c of allClasses) {
+      for (const d of c.drives) {
+        if (d.semester?.trim()) semSet.add(d.semester.trim().toUpperCase());
+        if (d.module?.trim()) modSet.add(d.module.trim());
+      }
+    }
+    return {
+      availableSemesters: Array.from(semSet),
+      availableModules: Array.from(modSet).sort((a, b) => a.localeCompare(b, 'fr'))
+    };
+  }, [allClasses]);
+
+  // Filtrage combiné : Niveau 1 (Cycle) + Niveau 2 (Année CI) + Semestre/Module + Recherche
   const displayedCards = useMemo(() => {
-    return allClasses.filter((card) => {
-      // Filtrage Niveau 1
-      if (mainFilter === 'prepa') {
-        if (card.cycle !== 'prepa') return false;
-      } else if (mainFilter === 'ci') {
-        if (card.cycle !== 'ci') return false;
-        // Filtrage Niveau 2 : Année spécifique de CI (1A, 2A, 3A)
-        if (card.yearKey !== ciYearFilter) return false;
+    const hasDriveFilter = semesterFilter !== 'all' || moduleFilter !== 'all';
+
+    const matchesDrive = (d: DriveLink) => {
+      if (semesterFilter !== 'all') {
+        const semToken = semesterFilter.toUpperCase();
+        const explicitSem = (d.semester || '').trim().toUpperCase();
+        const labelMatches = new RegExp(`\\b${semToken}\\b`, 'i').test(d.label || '');
+        if (explicitSem !== semToken && !labelMatches) return false;
+      }
+      if (moduleFilter !== 'all') {
+        const modLower = moduleFilter.trim().toLowerCase();
+        const explicitMod = (d.module || '').trim().toLowerCase();
+        const labelMatches = (d.label || '').toLowerCase().includes(modLower);
+        if (explicitMod !== modLower && !labelMatches) return false;
+      }
+      return true;
+    };
+
+    const filtered: ClassCardItem[] = [];
+    for (const card of allClasses) {
+      if (mainFilter === 'prepa' && card.cycle !== 'prepa') continue;
+      if (mainFilter === 'ci' && (card.cycle !== 'ci' || card.yearKey !== ciYearFilter)) continue;
+
+      const filteredDrives = hasDriveFilter ? card.drives.filter(matchesDrive) : card.drives;
+      if (hasDriveFilter && filteredDrives.length === 0) continue;
+
+      if (search.trim()) {
+        const q = search.toLowerCase();
+        const matchText = [
+          card.classTitle,
+          card.classBadge,
+          card.filiere.name,
+          card.filiere.abbreviation,
+          card.filiere.responsable_pedagogique ?? '',
+          ...card.delegates.map((d) => d.name),
+          ...filteredDrives.map((d) => `${d.label} ${d.semester ?? ''} ${d.module ?? ''}`)
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!matchText.includes(q)) continue;
       }
 
-      // Recherche textuelle
-      if (!search.trim()) return true;
-
-      const q = search.toLowerCase();
-      const matchText = [
-        card.classTitle,
-        card.classBadge,
-        card.filiere.name,
-        card.filiere.abbreviation,
-        card.filiere.responsable_pedagogique ?? '',
-        ...card.delegates.map((d) => d.name)
-      ].join(' ').toLowerCase();
-
-      return matchText.includes(q);
-    });
-  }, [allClasses, mainFilter, ciYearFilter, search]);
+      filtered.push(hasDriveFilter ? { ...card, drives: filteredDrives } : card);
+    }
+    return filtered;
+  }, [allClasses, mainFilter, ciYearFilter, semesterFilter, moduleFilter, search]);
 
   return (
     <div className="space-y-8">
@@ -315,15 +364,47 @@ export function EnsaPage() {
           </AnimatePresence>
         </div>
 
-        {/* Barre de Recherche rapide */}
-        <div className="relative w-full lg:max-w-xs">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Rechercher une classe, délégué..."
-            className="h-10 rounded-xl pl-10 text-xs"
-          />
+        {/* Barre de Recherche rapide + Filtres Drives */}
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Filtrer par semestre"
+            value={semesterFilter}
+            onChange={(e) => setSemesterFilter(e.target.value)}
+            className="h-10 rounded-xl border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+          >
+            <option value="all">Tous semestres</option>
+            {availableSemesters.map((sem) => (
+              <option key={sem} value={sem}>
+                {sem}
+              </option>
+            ))}
+          </select>
+
+          {availableModules.length > 0 && (
+            <select
+              aria-label="Filtrer par module"
+              value={moduleFilter}
+              onChange={(e) => setModuleFilter(e.target.value)}
+              className="h-10 max-w-[180px] rounded-xl border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+            >
+              <option value="all">Tous modules</option>
+              {availableModules.map((mod) => (
+                <option key={mod} value={mod}>
+                  {mod}
+                </option>
+              ))}
+            </select>
+          )}
+
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" aria-hidden="true" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Filière, module, semestre, délégué..."
+              className="h-10 rounded-xl pl-10 text-xs"
+            />
+          </div>
         </div>
       </div>
 
@@ -430,17 +511,33 @@ export function EnsaPage() {
                   {card.drives.length > 0 ? (
                     <div className="flex flex-wrap gap-1.5">
                       {card.drives.map((d, dIdx) => (
-                        <a
-                          key={dIdx}
-                          href={d.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-red-700"
-                        >
-                          <FolderOpen className="h-3.5 w-3.5" />
-                          <span>{d.label || `Drive ${card.classBadge}`}</span>
-                          <ExternalLink className="h-3 w-3 opacity-70" />
-                        </a>
+                        <div key={dIdx} className="inline-flex items-center gap-1">
+                          <a
+                            href={d.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-red-700"
+                          >
+                            <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>
+                              {d.label || `Drive ${card.classBadge}`}
+                              {d.semester ? ` (${d.semester})` : ''}
+                            </span>
+                            <ExternalLink className="h-3 w-3 opacity-80" aria-hidden="true" />
+                          </a>
+                          <ReportDriveButton
+                            compact
+                            label={d.label || `Drive ${card.classBadge}`}
+                            onClick={() =>
+                              setReportTarget({
+                                filiereId: card.filiere.id,
+                                filiereName: card.classBadge,
+                                level: card.yearKey,
+                                drive: d
+                              })
+                            }
+                          />
+                        </div>
                       ))}
                     </div>
                   ) : (
@@ -585,18 +682,38 @@ export function EnsaPage() {
               {selectedCard.drives.length > 0 ? (
                 <div className="grid gap-2 sm:grid-cols-2">
                   {selectedCard.drives.map((d, i) => (
-                    <a
-                      key={i}
-                      href={d.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center justify-between rounded-xl border border-red-500/20 bg-red-50/50 p-2.5 text-xs font-semibold text-red-700 hover:bg-red-600 hover:text-white transition shadow-2xs dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-300 dark:hover:bg-red-600 dark:hover:text-white"
-                    >
-                      <span className="flex items-center gap-2">
-                        <FolderOpen className="h-4 w-4" /> {d.label || `Drive ${selectedCard.classBadge}`}
-                      </span>
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
+                    <div key={i} className="flex items-stretch gap-1.5">
+                      <a
+                        href={d.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex flex-1 items-center justify-between rounded-xl border border-red-500/20 bg-red-50/50 p-2.5 text-xs font-semibold text-red-700 shadow-2xs transition hover:bg-red-600 hover:text-white dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-300 dark:hover:bg-red-600 dark:hover:text-white"
+                      >
+                        <span className="flex min-w-0 items-center gap-2">
+                          <FolderOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span className="truncate">
+                            {d.label || `Drive ${selectedCard.classBadge}`}
+                            {(d.semester || d.module) && (
+                              <span className="ml-1 opacity-75">
+                                · {[d.semester, d.module].filter(Boolean).join(' / ')}
+                              </span>
+                            )}
+                          </span>
+                        </span>
+                        <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      </a>
+                      <ReportDriveButton
+                        label={d.label || `Drive ${selectedCard.classBadge}`}
+                        onClick={() =>
+                          setReportTarget({
+                            filiereId: selectedCard.filiere.id,
+                            filiereName: selectedCard.classBadge,
+                            level: selectedCard.yearKey,
+                            drive: d
+                          })
+                        }
+                      />
+                    </div>
                   ))}
                 </div>
               ) : (
@@ -622,6 +739,8 @@ export function EnsaPage() {
           </div>
         </Modal>
       )}
+
+      <ReportDriveModal target={reportTarget} onClose={() => setReportTarget(null)} />
     </div>
   );
 }

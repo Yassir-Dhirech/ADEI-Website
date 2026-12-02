@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, EyeOff, Trash2, MessageSquareCheck, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiRequest } from '@/lib/api';
+import { FeedbackStatusControls } from '@/components/admin/FeedbackStatusControls';
 import type { FeedbackItem } from '@/types/api';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -126,6 +127,7 @@ export function FeedbacksAdminPage() {
                     )}
                   </div>
                   <p className="text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">{fb.message}</p>
+                  <FeedbackStatusControls feedback={fb} />
                 </div>
               </div>
 
