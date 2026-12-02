@@ -45,24 +45,24 @@ afterAll(async () => {
 });
 
 describe('1. Calcul de l\'année universitaire (getCurrentAcademicYear)', () => {
-  test('Septembre 2025 donne l\'année 2025-2026', () => {
+  test('Septembre 2025 donne l\'année 2025/2026', () => {
     const septDate = new Date(2025, 8, 15); // Mois 8 = Septembre
-    expect(getCurrentAcademicYear(septDate)).toBe('2025-2026');
+    expect(getCurrentAcademicYear(septDate)).toBe('2025/2026');
   });
 
-  test('Janvier 2026 donne l\'année 2025-2026', () => {
+  test('Janvier 2026 donne l\'année 2025/2026', () => {
     const janDate = new Date(2026, 0, 10); // Mois 0 = Janvier
-    expect(getCurrentAcademicYear(janDate)).toBe('2025-2026');
+    expect(getCurrentAcademicYear(janDate)).toBe('2025/2026');
   });
 
-  test('Août 2026 donne encore l\'année 2025-2026 (fin d\'année)', () => {
+  test('Août 2026 donne encore l\'année 2025/2026 (fin d\'année)', () => {
     const augDate = new Date(2026, 7, 31); // Mois 7 = Août
-    expect(getCurrentAcademicYear(augDate)).toBe('2025-2026');
+    expect(getCurrentAcademicYear(augDate)).toBe('2025/2026');
   });
 
-  test('Octobre 2026 bascule sur 2026-2027', () => {
+  test('Octobre 2026 bascule sur 2026/2027', () => {
     const octDate = new Date(2026, 9, 1); // Mois 9 = Octobre
-    expect(getCurrentAcademicYear(octDate)).toBe('2026-2027');
+    expect(getCurrentAcademicYear(octDate)).toBe('2026/2027');
   });
 });
 
@@ -286,8 +286,8 @@ describe('5. Isolation des listes d inscrits (Rosters) et Déduplication des Inv
 
     // Président Club 1
     pres1User = await User.create({
-      username: 'president_cit',
-      email: 'pres_cit@ensaf.ma',
+      username: 'roster_president_cit',
+      email: 'roster_pres_cit@ensaf.ma',
       password: passwordHash,
       role: 'user',
       is_president: true,
@@ -309,8 +309,8 @@ describe('5. Isolation des listes d inscrits (Rosters) et Déduplication des Inv
 
     // Président Club 2
     pres2User = await User.create({
-      username: 'president_musique',
-      email: 'pres_musique@ensaf.ma',
+      username: 'roster_president_musique',
+      email: 'roster_pres_musique@ensaf.ma',
       password: passwordHash,
       role: 'user',
       is_president: true,
@@ -334,7 +334,7 @@ describe('5. Isolation des listes d inscrits (Rosters) et Déduplication des Inv
     eventClub1 = await Event.create({
       title: 'Hackathon CIT 2026',
       description: 'Hackathon IA',
-      date: '2026-11-30',
+      date: '2099-11-30',
       time: '10:00',
       location: 'Laboratoire Informatique',
       clubId: club1.id,
@@ -346,7 +346,7 @@ describe('5. Isolation des listes d inscrits (Rosters) et Déduplication des Inv
     eventClub2 = await Event.create({
       title: 'Concert Acoustique Musique 2026',
       description: 'Concert des talents',
-      date: '2026-12-05',
+      date: '2099-12-05',
       time: '18:00',
       location: 'Amphi B',
       clubId: club2.id,
