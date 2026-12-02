@@ -26,6 +26,7 @@ import { useAuth } from '@/context/AuthContext';
 import { apiRequest, getCloudinarySrcSet, getImageUrl } from '@/lib/api';
 import { buildGoogleCalendarUrl, downloadEventIcs } from '@/lib/calendar';
 import { usePageMeta } from '@/hooks/usePageMeta';
+import { EventPhotoGallery } from '@/components/events/EventPhotoGallery';
 import type { EventItem, NewsItem } from '@/types/api';
 import { PageHero, Modal, CardSkeletonGrid } from '@/components/ui';
 import { Badge } from '@/components/ui/badge';
@@ -819,8 +820,9 @@ export function NewsPage() {
 
                   <div className="grid gap-2.5 sm:grid-cols-2">
                     <div className="space-y-1">
-                      <label className="text-[11px] font-bold text-zinc-600 dark:text-zinc-400">Nom &amp; Prénom *</label>
+                      <label htmlFor="guest-name" className="text-[11px] font-bold text-zinc-700 dark:text-zinc-300">Nom &amp; Prénom *</label>
                       <Input
+                        id="guest-name"
                         value={guestName}
                         onChange={(e) => setGuestName(e.target.value)}
                         placeholder="Ex: Mohammed Amine"
@@ -829,8 +831,9 @@ export function NewsPage() {
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[11px] font-bold text-zinc-600 dark:text-zinc-400">Adresse Email *</label>
+                      <label htmlFor="guest-email" className="text-[11px] font-bold text-zinc-700 dark:text-zinc-300">Adresse Email *</label>
                       <Input
+                        id="guest-email"
                         type="email"
                         value={guestEmail}
                         onChange={(e) => setGuestEmail(e.target.value)}
@@ -840,8 +843,9 @@ export function NewsPage() {
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[11px] font-bold text-zinc-600 dark:text-zinc-400">Numéro de téléphone *</label>
+                      <label htmlFor="guest-phone" className="text-[11px] font-bold text-zinc-700 dark:text-zinc-300">Numéro de téléphone *</label>
                       <Input
+                        id="guest-phone"
                         value={guestPhone}
                         onChange={(e) => setGuestPhone(e.target.value)}
                         placeholder="06 12 34 56 78"
@@ -850,8 +854,9 @@ export function NewsPage() {
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-[11px] font-bold text-zinc-600 dark:text-zinc-400">Filière / Niveau *</label>
+                      <label htmlFor="guest-filiere" className="text-[11px] font-bold text-zinc-700 dark:text-zinc-300">Filière / Niveau *</label>
                       <select
+                        id="guest-filiere"
                         value={guestFiliere}
                         onChange={(e) => setGuestFiliere(e.target.value)}
                         className="w-full h-9 rounded-xl border border-zinc-200 bg-white px-3 text-xs dark:border-zinc-800 dark:bg-zinc-900 focus:outline-none focus:ring-1 focus:ring-red-500"
@@ -877,11 +882,11 @@ export function NewsPage() {
                           onChange={(e) => setGuestConsent(e.target.checked)}
                           className="mt-0.5 h-3.5 w-3.5 rounded border-zinc-300 text-red-600 focus:ring-red-500 cursor-pointer"
                         />
-                        <label htmlFor="guest-cndp-consent" className="text-[11px] leading-tight text-zinc-600 dark:text-zinc-400 select-none cursor-pointer">
+                        <label htmlFor="guest-cndp-consent" className="text-[11px] leading-tight text-zinc-700 dark:text-zinc-300 select-none cursor-pointer">
                           J'accepte le traitement de mes coordonnées pour la gestion de cet événement (Loi 09-08).
                         </label>
                       </div>
-                      <p className="text-[10px] text-zinc-400 dark:text-zinc-500 leading-normal pl-5">
+                      <p className="text-[10px] text-zinc-600 dark:text-zinc-400 leading-normal pl-5">
                         Conformément à la loi 09-08, les données sont collectées à usage exclusif de l'émargement et de l'organisation par l'ADEI et le club hôte, sans cession à des tiers.
                       </p>
                     </div>
@@ -950,10 +955,12 @@ export function NewsPage() {
                   rel="noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-red-700"
                 >
-                  <ExternalLink className="h-4 w-4" /> Participer / En savoir plus
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" /> Participer / En savoir plus
                 </a>
               )}
             </div>
+
+            <EventPhotoGallery eventId={selectedEvent.id} eventTitle={selectedEvent.title} />
           </div>
         )}
       </Modal>

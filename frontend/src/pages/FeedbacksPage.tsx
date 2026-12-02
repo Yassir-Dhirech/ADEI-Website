@@ -5,6 +5,10 @@ import { Heart, Send, MessageSquareHeart, Lightbulb, Sparkles, ShieldCheck, Load
 import { toast } from 'sonner';
 import { apiRequest } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
+import { Link } from 'react-router-dom';
+import { usePageMeta } from '@/hooks/usePageMeta';
+import { FeedbackStatusBadge } from '@/components/feedback/FeedbackStatusBadge';
+import { FeedbackAchievementsSection } from '@/components/feedback/FeedbackAchievementsSection';
 import type { FeedbackItem } from '@/types/api';
 import { PageHero } from '@/components/ui';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -31,6 +35,11 @@ function getInitials(name: string) {
 }
 
 export function FeedbacksPage() {
+  usePageMeta({
+    title: 'Boîte à Idées & Feedbacks',
+    description:
+      'Proposez vos idées, signalez vos besoins et suivez les actions concrètes de l’ADEI ENSA Fès (« Vous avez demandé, nous l’avons fait »).'
+  });
   const { user } = useAuth();
   const [form, setForm] = useState({
     name: user?.username ?? '',
@@ -122,6 +131,7 @@ export function FeedbacksPage() {
                       <button
                         key={t.value}
                         type="button"
+                        aria-pressed={active}
                         onClick={() => setForm({ ...form, type: t.value })}
                         className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
                           active
@@ -186,6 +196,14 @@ export function FeedbacksPage() {
                   className="rounded-xl"
                 />
               </div>
+
+              <p className="text-[11px] leading-relaxed text-zinc-600 dark:text-zinc-400">
+                En envoyant ce message, vous acceptez que vos données soient traitées par l&apos;ADEI pour le suivi de votre demande conformément à la{' '}
+                <Link to="/privacy" className="font-semibold text-red-600 underline hover:text-red-700 dark:text-red-400">
+                  Loi 09-08
+                </Link>
+                .
+              </p>
 
               <Button
                 type="submit"
@@ -273,9 +291,10 @@ export function FeedbacksPage() {
                             <Badge variant="secondary" className="capitalize">
                               {fb.type}
                             </Badge>
+                            <FeedbackStatusBadge status={fb.status} />
                           </div>
                           {fb.createdAt && (
-                            <p className="text-[11px] text-zinc-400">
+                            <p className="text-[11px] text-zinc-600 dark:text-zinc-400">
                               {new Date(fb.createdAt).toLocaleDateString('fr-FR', {
                                 day: 'numeric',
                                 month: 'short',
@@ -309,6 +328,14 @@ export function FeedbacksPage() {
                     <p className="mt-3.5 whitespace-pre-line text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
                       {fb.message}
                     </p>
+                    {fb.adminResponse && (
+                      <div className="mt-3 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2.5 text-xs leading-relaxed text-emerald-950 dark:text-emerald-200">
+                        <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                          Réponse officielle de l&apos;ADEI
+                        </p>
+                        <p className="whitespace-pre-line">{fb.adminResponse}</p>
+                      </div>
+                    )}
                   </motion.div>
                 );
               })}
@@ -316,6 +343,8 @@ export function FeedbacksPage() {
           )}
         </div>
       </div>
+
+      <FeedbackAchievementsSection />
     </div>
   );
 }

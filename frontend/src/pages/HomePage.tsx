@@ -20,6 +20,7 @@ import { Clock,
 import { apiRequest, getImageUrl } from '@/lib/api';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { buildGoogleCalendarUrl, downloadEventIcs } from '@/lib/calendar';
+import { EventPhotoGallery } from '@/components/events/EventPhotoGallery';
 import type { NewsItem, EventItem, ClubItem, FiliereItem } from '@/types/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -498,10 +499,12 @@ export function HomePage() {
                   rel="noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-red-700"
                 >
-                  <ExternalLink className="h-4 w-4" /> Participer / S&apos;inscrire
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" /> Participer / S&apos;inscrire
                 </a>
               )}
             </div>
+
+            <EventPhotoGallery eventId={selectedEvent.id} eventTitle={selectedEvent.title} />
           </div>
         )}
       </Modal>

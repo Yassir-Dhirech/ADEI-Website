@@ -19,6 +19,10 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiRequest, getImageUrl } from '@/lib/api';
+import {
+  EventGalleryButton,
+  EventGalleryManagerModal
+} from '@/components/events/EventGalleryManagerModal';
 import type { EventItem, EventAttendeeItem, ClubItem } from '@/types/api';
 import { Modal } from '@/components/ui';
 import { Badge } from '@/components/ui/badge';
@@ -50,6 +54,7 @@ export function EventsAdminPage() {
 
   // Modale Création / Édition
   const [eventModalOpen, setEventModalOpen] = useState(false);
+  const [galleryEvent, setGalleryEvent] = useState<EventItem | null>(null);
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
   const [selectedOrganizers, setSelectedOrganizers] = useState<string[]>(['ADEI']);
   const [eventForm, setEventForm] = useState({
@@ -489,8 +494,8 @@ export function EventsAdminPage() {
                     </div>
                   )}
 
-                  {/* Boutons d'édition et suppression administrateur */}
-                  <div className="flex items-center justify-between gap-2 pt-1">
+                  {/* Boutons d'édition, galerie et suppression administrateur */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                     <Button
                       variant="outline"
                       size="sm"
@@ -499,6 +504,11 @@ export function EventsAdminPage() {
                     >
                       <Pencil className="h-3 w-3" /> Modifier
                     </Button>
+
+                    <EventGalleryButton
+                      count={ev.photos?.length}
+                      onClick={() => setGalleryEvent(ev)}
+                    />
 
                     <Button
                       variant="outline"
@@ -818,6 +828,8 @@ export function EventsAdminPage() {
           </div>
         </div>
       </Modal>
+
+      <EventGalleryManagerModal event={galleryEvent} onClose={() => setGalleryEvent(null)} />
     </div>
   );
 }
