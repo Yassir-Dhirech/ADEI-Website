@@ -9,6 +9,7 @@ import { Link } from 'react-router-dom';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { FeedbackStatusBadge } from '@/components/feedback/FeedbackStatusBadge';
 import { FeedbackAchievementsSection } from '@/components/feedback/FeedbackAchievementsSection';
+import { QueryErrorState } from '@/components/common/QueryErrorState';
 import type { FeedbackItem } from '@/types/api';
 import { PageHero } from '@/components/ui';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -60,7 +61,7 @@ export function FeedbacksPage() {
   const [filter, setFilter] = useState<string>('all');
   const [likesMap, setLikesMap] = useState<Record<number, { liked: boolean; count: number }>>({});
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['feedbacks', 'public'],
     queryFn: () => apiRequest<FeedbackItem[]>('/feedbacks/public')
   });
@@ -260,6 +261,8 @@ export function FeedbacksPage() {
                 />
               ))}
             </div>
+          ) : isError ? (
+            <QueryErrorState title="Impossible de charger les feedbacks" onRetry={() => void refetch()} />
           ) : published.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-zinc-300 bg-white/60 py-14 text-center dark:border-zinc-800 dark:bg-zinc-900/40">
               <MessageSquareHeart className="mx-auto mb-3 h-9 w-9 text-zinc-400" />

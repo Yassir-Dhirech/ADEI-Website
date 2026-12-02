@@ -16,6 +16,7 @@ import {
 import { apiRequest, getImageUrl } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { usePageMeta } from '@/hooks/usePageMeta';
+import { QueryErrorState } from '@/components/common/QueryErrorState';
 import type { AdeiMemberItem, PartnerItem } from '@/types/api';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
@@ -135,28 +136,50 @@ export function AdeiPage() {
                 </span>
               </div>
 
-              <div className="flex flex-wrap gap-2">
+              <div className="relative space-y-3 pl-5 before:absolute before:bottom-2 before:left-1.5 before:top-2 before:w-0.5 before:bg-zinc-200 dark:before:bg-zinc-800 sm:flex sm:flex-wrap sm:gap-2.5 sm:space-y-0 sm:pl-0 sm:before:hidden">
                 {mandates.map((mandate) => {
                   const isSelected = mandate === activeMandate;
                   const isCurrent = mandate === currentMandate;
+                  const countForMandate = members.filter((m) => (m.mandate || '2025/2026') === mandate).length;
+                  const presidentForMandate = members.find(
+                    (m) => (m.mandate || '2025/2026') === mandate && m.role.toLowerCase() === 'president'
+                  );
                   return (
                     <button
                       key={mandate}
                       type="button"
                       onClick={() => setSelectedMandate(mandate)}
-                      className={`inline-flex cursor-pointer items-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-bold transition ${
+                      className={`relative flex w-full min-h-11 cursor-pointer items-center justify-between gap-2.5 rounded-2xl border px-4 py-2.5 text-left text-sm font-bold transition sm:w-auto ${
                         isSelected
                           ? 'border-red-600 bg-red-600 text-white shadow-md shadow-red-600/20'
                           : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-red-400 hover:bg-white dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300'
                       }`}
                     >
-                      <span>Bureau Exécutif {mandate}</span>
+                      <span
+                        aria-hidden="true"
+                        className={`absolute -left-5 top-1/2 h-3 w-3 -translate-y-1/2 rounded-full border-2 sm:hidden ${
+                          isSelected
+                            ? 'border-red-600 bg-red-600'
+                            : 'border-zinc-300 bg-white dark:border-zinc-700 dark:bg-zinc-900'
+                        }`}
+                      />
+                      <div>
+                        <span className="block leading-tight">Bureau {mandate}</span>
+                        <span
+                          className={`block text-[11px] font-medium ${
+                            isSelected ? 'text-red-100' : 'text-zinc-600 dark:text-zinc-400'
+                          }`}
+                        >
+                          {presidentForMandate ? `Prés. ${presidentForMandate.name} · ` : ''}
+                          {countForMandate} membre{countForMandate > 1 ? 's' : ''}
+                        </span>
+                      </div>
                       {isCurrent && (
                         <span
                           className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
                             isSelected
                               ? 'bg-white/20 text-white'
-                              : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                              : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
                           }`}
                         >
                           Actuel
@@ -171,6 +194,8 @@ export function AdeiPage() {
 
           {membersQuery.isLoading ? (
             <CardSkeletonGrid count={4} />
+          ) : membersQuery.isError ? (
+            <QueryErrorState title="Impossible de charger les membres du bureau" onRetry={() => void membersQuery.refetch()} />
           ) : mandateMembers.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-zinc-300 py-14 text-center text-sm text-zinc-500 dark:border-zinc-800">
               Aucun membre ADEI enregistré pour le moment.
@@ -321,6 +346,8 @@ export function AdeiPage() {
         <TabsContent value="partners">
           {partnersQuery.isLoading ? (
             <CardSkeletonGrid count={4} />
+          ) : partnersQuery.isError ? (
+            <QueryErrorState title="Impossible de charger les partenaires" onRetry={() => void partnersQuery.refetch()} />
           ) : partners.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-zinc-300 py-14 text-center text-sm text-zinc-500 dark:border-zinc-800">
               Aucun partenaire affiché pour le moment.

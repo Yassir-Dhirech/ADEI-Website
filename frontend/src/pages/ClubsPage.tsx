@@ -5,6 +5,7 @@ import { Search, Users, Mail, Phone, Globe, Trophy, Sparkles } from 'lucide-reac
 import { apiRequest, getImageUrl } from '@/lib/api';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { JoinClubSection } from '@/components/clubs/JoinClubSection';
+import { QueryErrorState } from '@/components/common/QueryErrorState';
 import type { ClubItem } from '@/types/api';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -21,7 +22,7 @@ export function ClubsPage() {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<ClubItem | null>(null);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['clubs'],
     queryFn: () => apiRequest<ClubItem[]>('/clubs')
   });
@@ -56,6 +57,8 @@ export function ClubsPage() {
 
       {isLoading ? (
         <CardSkeletonGrid count={6} />
+      ) : isError ? (
+        <QueryErrorState title="Impossible de charger les clubs" onRetry={() => void refetch()} />
       ) : clubs.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-zinc-300 py-14 text-center text-sm text-zinc-500 dark:border-zinc-800">
           Aucun club trouvé pour « {search} ».

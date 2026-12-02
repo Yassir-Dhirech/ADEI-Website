@@ -21,6 +21,9 @@ import { apiRequest, getImageUrl } from '@/lib/api';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { buildGoogleCalendarUrl, downloadEventIcs } from '@/lib/calendar';
 import { EventPhotoGallery } from '@/components/events/EventPhotoGallery';
+import { NumberTicker } from '@/components/common/NumberTicker';
+import { PartnerMarquee } from '@/components/common/PartnerMarquee';
+import { QueryErrorState } from '@/components/common/QueryErrorState';
 import type { NewsItem, EventItem, ClubItem, FiliereItem } from '@/types/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -270,8 +273,10 @@ export function HomePage() {
                     <ArrowRight className="h-4 w-4 text-zinc-400 transition group-hover:translate-x-1 group-hover:text-red-600" />
                   </div>
                   <div className="mt-4">
-                    <p className="text-3xl font-black tracking-tight">{s.value}</p>
-                    <p className="text-xs font-medium text-zinc-500">{s.label}</p>
+                    <p className="text-3xl font-black tracking-tight">
+                      <NumberTicker value={s.value} />
+                    </p>
+                    <p className="text-xs font-medium text-zinc-600 dark:text-zinc-400">{s.label}</p>
                   </div>
                 </Link>
               </motion.div>
@@ -282,6 +287,11 @@ export function HomePage() {
         {/* Secondary News Row */}
         {newsQuery.isLoading ? (
           <CardSkeletonGrid count={3} />
+        ) : newsQuery.isError ? (
+          <QueryErrorState
+            title="Impossible de charger les actualités"
+            onRetry={() => void newsQuery.refetch()}
+          />
         ) : secondaryNews.length > 0 ? (
           <div className="grid gap-5 md:grid-cols-3">
             {secondaryNews.map((item) => (
@@ -426,6 +436,8 @@ export function HomePage() {
           </div>
         </section>
       )}
+
+      <PartnerMarquee />
 
       {/* Detail Modals */}
       <Modal open={Boolean(selectedNews)} onClose={() => setSelectedNews(null)} title={selectedNews?.title || ''}>
