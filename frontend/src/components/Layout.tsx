@@ -61,27 +61,13 @@ export function Layout() {
 
       <header className="sticky top-0 z-40 border-b border-zinc-200/80 bg-white/85 backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-950/85">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link to="/" className="group flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white p-1 shadow-xs ring-1 ring-zinc-200/90 transition group-hover:ring-red-500/40 dark:bg-zinc-900 dark:ring-zinc-700/80">
+          <Link to="/" className="group flex shrink-0 items-center rounded-xl bg-zinc-900 px-2.5 py-1.5 shadow-xs transition hover:bg-zinc-800 dark:bg-transparent dark:px-0 dark:py-0 dark:shadow-none dark:hover:bg-transparent">
               <img
-                src="/images/ADEI.png"
+                src="/images/logo.exp.png"
                 alt="Logo ADEI ENSA Fès"
-                width={32}
-                height={32}
-                className="h-8 w-8 object-contain"
+                className="h-8 w-auto object-contain sm:h-9"
               />
-            </div>
-            <div className="leading-tight">
-              <div className="flex items-center gap-1.5">
-                <span className="text-base font-black tracking-tight text-zinc-900 dark:text-white">ADEI</span>
-                <span className="rounded-md bg-red-600/10 px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-red-700 dark:bg-red-500/15 dark:text-red-400">
-                  ENSA Fès
-                </span>
-              </div>
-              <span className="hidden text-[11px] font-medium text-zinc-600 dark:text-zinc-400 sm:block">
-                Association des Étudiants Ingénieurs
-              </span>
-            </div>
+          
           </Link>
 
           <nav aria-label="Principale" className="hidden items-center gap-1 md:flex">
