@@ -41,11 +41,18 @@ interface ClassCardItem {
   drives: DriveLink[];
 }
 
+function normalizeText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
 export function EnsaPage() {
   usePageMeta({
     title: 'Filières, Délégués & Drives ENSA Fès',
     description:
-      'Consultez les filières prépa et cycle ingénieur de l’ENSA Fès, filtrez les Google Drives par semestre et module, et contactez vos délégués.'
+      'Consultez les filières prépa et cycle ingénieur de l’ENSA Fès, explorez les Google Drives de cours et contactez vos délégués.'
   });
   // Filtre Principal (Niveau 1) : 'all' (par défaut pour la page) | 'prepa' | 'ci'
   const [mainFilter, setMainFilter] = useState<'all' | 'prepa' | 'ci'>('all');
@@ -53,7 +60,6 @@ export function EnsaPage() {
   // Sous-filtre Année (Niveau 2, actif uniquement si mainFilter === 'ci') : '1A' (défaut) | '2A' | '3A'
   const [ciYearFilter, setCiYearFilter] = useState<'1A' | '2A' | '3A'>('1A');
 
-  const [semesterFilter, setSemesterFilter] = useState<string>('all');
   const [moduleFilter, setModuleFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
   const [selectedCard, setSelectedCard] = useState<ClassCardItem | null>(null);
@@ -188,69 +194,59 @@ export function EnsaPage() {
     return cards;
   }, [filieresList]);
 
-  const { availableSemesters, availableModules } = useMemo(() => {
-    const semSet = new Set<string>(['S1', 'S2', 'S3', 'S4', 'S5', 'S6']);
+  const availableModules = useMemo(() => {
     const modSet = new Set<string>();
     for (const c of allClasses) {
       for (const d of c.drives) {
-        if (d.semester?.trim()) semSet.add(d.semester.trim().toUpperCase());
         if (d.module?.trim()) modSet.add(d.module.trim());
       }
     }
-    return {
-      availableSemesters: Array.from(semSet),
-      availableModules: Array.from(modSet).sort((a, b) => a.localeCompare(b, 'fr'))
-    };
+    return Array.from(modSet).sort((a, b) => a.localeCompare(b, 'fr'));
   }, [allClasses]);
 
-  // Filtrage combiné : Niveau 1 (Cycle) + Niveau 2 (Année CI) + Semestre/Module + Recherche
+  // Filtrage combiné : Niveau 1 (Cycle) + Niveau 2 (Année CI) + Module + Recherche (insensible aux accents)
   const displayedCards = useMemo(() => {
-    const hasDriveFilter = semesterFilter !== 'all' || moduleFilter !== 'all';
+    const hasModuleFilter = moduleFilter !== 'all';
 
     const matchesDrive = (d: DriveLink) => {
-      if (semesterFilter !== 'all') {
-        const semToken = semesterFilter.toUpperCase();
-        const explicitSem = (d.semester || '').trim().toUpperCase();
-        const labelMatches = new RegExp(`\\b${semToken}\\b`, 'i').test(d.label || '');
-        if (explicitSem !== semToken && !labelMatches) return false;
-      }
       if (moduleFilter !== 'all') {
-        const modLower = moduleFilter.trim().toLowerCase();
-        const explicitMod = (d.module || '').trim().toLowerCase();
-        const labelMatches = (d.label || '').toLowerCase().includes(modLower);
-        if (explicitMod !== modLower && !labelMatches) return false;
+        const modNorm = normalizeText(moduleFilter.trim());
+        const explicitMod = normalizeText((d.module || '').trim());
+        const labelMatches = normalizeText(d.label || '').includes(modNorm);
+        if (explicitMod !== modNorm && !labelMatches) return false;
       }
       return true;
     };
 
+    const q = normalizeText(search.trim());
     const filtered: ClassCardItem[] = [];
+
     for (const card of allClasses) {
       if (mainFilter === 'prepa' && card.cycle !== 'prepa') continue;
       if (mainFilter === 'ci' && (card.cycle !== 'ci' || card.yearKey !== ciYearFilter)) continue;
 
-      const filteredDrives = hasDriveFilter ? card.drives.filter(matchesDrive) : card.drives;
-      if (hasDriveFilter && filteredDrives.length === 0) continue;
+      const filteredDrives = hasModuleFilter ? card.drives.filter(matchesDrive) : card.drives;
+      if (hasModuleFilter && filteredDrives.length === 0) continue;
 
-      if (search.trim()) {
-        const q = search.toLowerCase();
-        const matchText = [
-          card.classTitle,
-          card.classBadge,
-          card.filiere.name,
-          card.filiere.abbreviation,
-          card.filiere.responsable_pedagogique ?? '',
-          ...card.delegates.map((d) => d.name),
-          ...filteredDrives.map((d) => `${d.label} ${d.semester ?? ''} ${d.module ?? ''}`)
-        ]
-          .join(' ')
-          .toLowerCase();
+      if (q) {
+        const matchText = normalizeText(
+          [
+            card.classTitle,
+            card.classBadge,
+            card.filiere.name,
+            card.filiere.abbreviation,
+            card.filiere.responsable_pedagogique ?? '',
+            ...card.delegates.map((d) => d.name),
+            ...filteredDrives.map((d) => `${d.label} ${d.module ?? ''}`)
+          ].join(' ')
+        );
         if (!matchText.includes(q)) continue;
       }
 
-      filtered.push(hasDriveFilter ? { ...card, drives: filteredDrives } : card);
+      filtered.push(hasModuleFilter ? { ...card, drives: filteredDrives } : card);
     }
     return filtered;
-  }, [allClasses, mainFilter, ciYearFilter, semesterFilter, moduleFilter, search]);
+  }, [allClasses, mainFilter, ciYearFilter, moduleFilter, search]);
 
   return (
     <div className="space-y-8">
@@ -364,22 +360,8 @@ export function EnsaPage() {
           </AnimatePresence>
         </div>
 
-        {/* Barre de Recherche rapide + Filtres Drives */}
+        {/* Barre de Recherche rapide + Filtre Module */}
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            aria-label="Filtrer par semestre"
-            value={semesterFilter}
-            onChange={(e) => setSemesterFilter(e.target.value)}
-            className="h-10 rounded-xl border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
-          >
-            <option value="all">Tous semestres</option>
-            {availableSemesters.map((sem) => (
-              <option key={sem} value={sem}>
-                {sem}
-              </option>
-            ))}
-          </select>
-
           {availableModules.length > 0 && (
             <select
               aria-label="Filtrer par module"
@@ -401,7 +383,7 @@ export function EnsaPage() {
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Filière, module, semestre, délégué..."
+              placeholder="Rechercher filière, module, délégué..."
               className="h-10 rounded-xl pl-10 text-xs"
             />
           </div>
@@ -519,10 +501,7 @@ export function EnsaPage() {
                             className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-red-700"
                           >
                             <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>
-                              {d.label || `Drive ${card.classBadge}`}
-                              {d.semester ? ` (${d.semester})` : ''}
-                            </span>
+                            <span>{d.label || `Drive ${card.classBadge}`}</span>
                             <ExternalLink className="h-3 w-3 opacity-80" aria-hidden="true" />
                           </a>
                           <ReportDriveButton
