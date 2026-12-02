@@ -159,3 +159,31 @@ dialog::backdrop {
   background-color: rgb(0 0 0 / 0.72);
   backdrop-filter: blur(4px);
 }
+
+@keyframes adei-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.adei-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: adei-marquee 28s linear infinite;
+}
+
+.adei-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adei-marquee-track {
+    animation: none;
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: center;
+  }
+}

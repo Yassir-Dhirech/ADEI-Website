@@ -27,6 +27,7 @@ import { apiRequest, getCloudinarySrcSet, getImageUrl } from '@/lib/api';
 import { buildGoogleCalendarUrl, downloadEventIcs } from '@/lib/calendar';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { EventPhotoGallery } from '@/components/events/EventPhotoGallery';
+import { QueryErrorState } from '@/components/common/QueryErrorState';
 import type { EventItem, NewsItem } from '@/types/api';
 import { PageHero, Modal, CardSkeletonGrid } from '@/components/ui';
 import { Badge } from '@/components/ui/badge';
@@ -435,6 +436,14 @@ export function NewsPage() {
       {/* Results */}
       {isLoading ? (
         <CardSkeletonGrid count={6} />
+      ) : newsQuery.isError && eventsQuery.isError ? (
+        <QueryErrorState
+          title="Impossible de charger les actualités et événements"
+          onRetry={() => {
+            void newsQuery.refetch();
+            void eventsQuery.refetch();
+          }}
+        />
       ) : feed.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-zinc-300 bg-white/60 py-16 text-center dark:border-zinc-800 dark:bg-zinc-900/40">
           <Newspaper className="mb-3 h-10 w-10 text-zinc-400" />
@@ -961,6 +970,36 @@ export function NewsPage() {
             </div>
 
             <EventPhotoGallery eventId={selectedEvent.id} eventTitle={selectedEvent.title} />
+
+            {/* Sticky mobile action bar */}
+            <div className="sticky -bottom-5 z-10 -mx-5 flex items-center gap-2 border-t border-zinc-200/80 bg-white/95 px-5 py-3 backdrop-blur sm:hidden dark:border-zinc-800 dark:bg-zinc-900/95">
+              <button
+                type="button"
+                onClick={() => downloadEventIcs(selectedEvent)}
+                className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-800 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+              >
+                <Download className="h-4 w-4 text-red-600" aria-hidden="true" />
+                Agenda (.ics)
+              </button>
+              {!checkIsPast(selectedEvent.date, selectedEvent.time) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (user) {
+                      registerMutation.mutate(selectedEvent.id);
+                    } else if (selectedEvent.link) {
+                      window.open(selectedEvent.link, '_blank', 'noopener,noreferrer');
+                    } else {
+                      document.getElementById('guest-name')?.focus();
+                    }
+                  }}
+                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-red-600 px-3 text-xs font-bold text-white hover:bg-red-700"
+                >
+                  <Ticket className="h-4 w-4" aria-hidden="true" />
+                  {user && selectedEvent.isRegistered ? 'Inscrit ✓' : 'Participer'}
+                </button>
+              )}
+            </div>
           </div>
         )}
       </Modal>

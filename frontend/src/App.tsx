@@ -1,9 +1,11 @@
 import { Suspense, lazy, type ComponentType } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Analytics } from '@vercel/analytics/react';
+import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion';
 import { Toaster } from '@/components/ui/sonner';
 import { Layout } from '@/components/Layout';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
+import { SiteIntro } from '@/components/common/SiteIntro';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function lazyPage<TModule extends Record<string, any>>(
@@ -51,10 +53,12 @@ function RouteFallback() {
 
 export default function App() {
   return (
-    <>
-      <Analytics />
-      <Toaster richColors position="top-right" />
-      <Suspense fallback={<RouteFallback />}>
+    <MotionConfig reducedMotion="user">
+      <LazyMotion features={domAnimation}>
+        <Analytics />
+        <Toaster richColors position="top-right" />
+        <SiteIntro />
+        <Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route element={<Layout />}>
             <Route path="/" element={<HomePage />} />
@@ -205,6 +209,7 @@ export default function App() {
           </Route>
         </Routes>
       </Suspense>
-    </>
+      </LazyMotion>
+    </MotionConfig>
   );
 }

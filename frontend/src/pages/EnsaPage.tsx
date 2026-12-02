@@ -21,6 +21,7 @@ import {
   ReportDriveModal,
   type ReportDriveTarget
 } from '@/components/ensa/ReportDriveModal';
+import { QueryErrorState } from '@/components/common/QueryErrorState';
 import type { FiliereItem, DriveLink } from '@/types/api';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -65,7 +66,7 @@ export function EnsaPage() {
   const [selectedCard, setSelectedCard] = useState<ClassCardItem | null>(null);
   const [reportTarget, setReportTarget] = useState<ReportDriveTarget | null>(null);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['filieres'],
     queryFn: () => apiRequest<FiliereItem[]>('/filieres')
   });
@@ -393,6 +394,8 @@ export function EnsaPage() {
       {/* Liste des cartes individuelles par classe */}
       {isLoading ? (
         <CardSkeletonGrid count={6} />
+      ) : isError ? (
+        <QueryErrorState title="Impossible de charger les filières" onRetry={() => void refetch()} />
       ) : displayedCards.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-zinc-300 p-12 text-center dark:border-zinc-800">
           <GraduationCap className="mx-auto h-10 w-10 text-zinc-400" />

@@ -61,11 +61,26 @@ export function Layout() {
 
       <header className="sticky top-0 z-40 border-b border-zinc-200/80 bg-white/85 backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-950/85">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link to="/" className="flex items-center gap-2.5">
-            <img src="/images/ADEI.png" alt="Logo ADEI ENSA Fès" width={36} height={36} className="h-9 w-9 rounded-xl object-contain" />
+          <Link to="/" className="group flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white p-1 shadow-xs ring-1 ring-zinc-200/90 transition group-hover:ring-red-500/40 dark:bg-zinc-900 dark:ring-zinc-700/80">
+              <img
+                src="/images/ADEI.png"
+                alt="Logo ADEI ENSA Fès"
+                width={32}
+                height={32}
+                className="h-8 w-8 object-contain"
+              />
+            </div>
             <div className="leading-tight">
-              <span className="block text-base font-extrabold tracking-tight text-red-600">ADEI ENSA Fès</span>
-              <span className="hidden text-[11px] text-zinc-600 dark:text-zinc-400 sm:block">Association des Étudiants Ingénieurs</span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-base font-black tracking-tight text-zinc-900 dark:text-white">ADEI</span>
+                <span className="rounded-md bg-red-600/10 px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-red-700 dark:bg-red-500/15 dark:text-red-400">
+                  ENSA Fès
+                </span>
+              </div>
+              <span className="hidden text-[11px] font-medium text-zinc-600 dark:text-zinc-400 sm:block">
+                Association des Étudiants Ingénieurs
+              </span>
             </div>
           </Link>
 
@@ -92,7 +107,7 @@ export function Layout() {
               onClick={() => setSearchOpen(true)}
               aria-label="Rechercher sur le portail (Ctrl+K)"
               title="Rechercher (Ctrl+K)"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-200/80 bg-white text-zinc-700 shadow-xs transition hover:border-zinc-300 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-zinc-200/80 bg-white text-zinc-700 shadow-xs transition hover:border-zinc-300 hover:bg-zinc-100 md:h-9 md:w-9 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
             >
               <Search className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -233,7 +248,7 @@ export function Layout() {
               aria-label="Menu mobile"
               aria-expanded={mobileOpen}
               aria-controls="mobile-nav-drawer"
-              className="min-h-9 min-w-9 rounded-xl p-2 hover:bg-zinc-100 md:hidden dark:hover:bg-zinc-800"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl p-2 hover:bg-zinc-100 md:hidden dark:hover:bg-zinc-800"
             >
               {mobileOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
             </button>
@@ -244,9 +259,10 @@ export function Layout() {
           {mobileOpen && (
             <motion.div
               id="mobile-nav-drawer"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.16, ease: 'easeOut' }}
               className="overflow-hidden border-t border-zinc-200 bg-white px-4 pb-4 md:hidden dark:border-zinc-800 dark:bg-zinc-950"
             >
               <nav aria-label="Mobile" className="flex flex-col gap-1 pt-3">
