@@ -91,101 +91,122 @@ export function Layout() {
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label="Rechercher sur le portail (Ctrl+K)"
-              className="inline-flex min-h-9 min-w-9 items-center gap-2 rounded-xl border border-zinc-200/80 bg-zinc-50 px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              title="Rechercher (Ctrl+K)"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-200/80 bg-white text-zinc-700 shadow-xs transition hover:border-zinc-300 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
             >
               <Search className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden lg:inline">Rechercher</span>
-              <kbd className="hidden rounded border border-zinc-300 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 lg:inline">
-                Ctrl+K
-              </kbd>
             </button>
 
-            {user ? (
-              <div className="relative hidden sm:block" ref={menuRef}>
-                <button
-                  type="button"
-                  onClick={() => setUserMenuOpen((v) => !v)}
-                  aria-expanded={userMenuOpen}
-                  aria-haspopup="menu"
-                  aria-controls="desktop-user-menu"
-                  className="flex items-center gap-2 rounded-2xl border border-zinc-200/80 bg-white px-3 py-1.5 text-xs font-semibold shadow-sm transition hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700 dark:hover:bg-zinc-800/80"
-                >
-                  <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-red-600/10 text-red-600 dark:bg-red-950/50 dark:text-red-400">
-                    <UserIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                  </div>
-                  <span className="max-w-[120px] truncate">{user.username}</span>
-                  <ChevronDown className={`h-3.5 w-3.5 text-zinc-500 transition-transform duration-200 ${userMenuOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
-                </button>
+            <div className="relative hidden sm:block" ref={menuRef}>
+              <button
+                type="button"
+                onClick={() => setUserMenuOpen((v) => !v)}
+                aria-expanded={userMenuOpen}
+                aria-haspopup="menu"
+                aria-controls="desktop-user-menu"
+                aria-label={user ? `Menu de ${user.username}` : 'Menu profil et thème'}
+                className="flex items-center gap-2 rounded-2xl border border-zinc-200/80 bg-white px-3 py-1.5 text-xs font-semibold shadow-sm transition hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700 dark:hover:bg-zinc-800/80"
+              >
+                <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-red-600/10 text-red-600 dark:bg-red-950/50 dark:text-red-400">
+                  <UserIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                </div>
+                <span className="max-w-[120px] truncate">{user ? user.username : 'Profil'}</span>
+                <ChevronDown className={`h-3.5 w-3.5 text-zinc-500 transition-transform duration-200 ${userMenuOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+              </button>
 
-                <AnimatePresence>
-                  {userMenuOpen && (
-                    <motion.div
-                      id="desktop-user-menu"
-                      role="menu"
-                      initial={{ opacity: 0, y: 8, scale: 0.96 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                      transition={{ duration: 0.15, ease: 'easeOut' }}
-                      className="absolute right-0 top-full mt-2 w-64 overflow-hidden rounded-2xl border border-zinc-200/80 bg-white/95 p-1.5 shadow-2xl backdrop-blur-xl dark:border-zinc-800/80 dark:bg-zinc-900/95"
-                    >
-                      <div className="border-b border-zinc-100 px-3 py-2.5 dark:border-zinc-800">
-                        <p className="truncate text-xs font-bold text-zinc-900 dark:text-zinc-100">{user.username}</p>
-                        <p className="truncate text-[11px] text-zinc-600 dark:text-zinc-400">{user.email}</p>
-                      </div>
+              <AnimatePresence>
+                {userMenuOpen && (
+                  <motion.div
+                    id="desktop-user-menu"
+                    role="menu"
+                    initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                    transition={{ duration: 0.15, ease: 'easeOut' }}
+                    className="absolute right-0 top-full mt-2 w-64 overflow-hidden rounded-2xl border border-zinc-200/80 bg-white/95 p-1.5 shadow-2xl backdrop-blur-xl dark:border-zinc-800/80 dark:bg-zinc-900/95"
+                  >
+                    {user ? (
+                      <>
+                        <div className="border-b border-zinc-100 px-3 py-2.5 dark:border-zinc-800">
+                          <p className="truncate text-xs font-bold text-zinc-900 dark:text-zinc-100">{user.username}</p>
+                          <p className="truncate text-[11px] text-zinc-600 dark:text-zinc-400">{user.email}</p>
+                        </div>
 
-                      <div className="py-1">
+                        <div className="py-1">
+                          <Link
+                            to="/profile"
+                            role="menuitem"
+                            onClick={() => setUserMenuOpen(false)}
+                            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                          >
+                            <UserIcon className="h-4 w-4 text-zinc-500" aria-hidden="true" />
+                            Mon Profil
+                          </Link>
+
+                          {(user.is_president || user.role === 'admin') && (
+                            <Link
+                              to="/president/dashboard"
+                              role="menuitem"
+                              onClick={() => setUserMenuOpen(false)}
+                              className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-amber-700 transition hover:bg-amber-500/10 dark:text-amber-400 dark:hover:bg-amber-500/10"
+                            >
+                              <Crown className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                              Espace Club
+                            </Link>
+                          )}
+
+                          {user.role === 'admin' && (
+                            <Link
+                              to="/admin"
+                              role="menuitem"
+                              onClick={() => setUserMenuOpen(false)}
+                              className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
+                            >
+                              <Shield className="h-4 w-4 text-red-600 dark:text-red-400" aria-hidden="true" />
+                              Dashboard Admin
+                            </Link>
+                          )}
+                        </div>
+                      </>
+                    ) : (
+                      <div className="space-y-1 py-1">
                         <Link
-                          to="/profile"
+                          to="/login"
                           role="menuitem"
                           onClick={() => setUserMenuOpen(false)}
-                          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                          className="flex items-center justify-center rounded-xl bg-red-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-red-700"
                         >
-                          <UserIcon className="h-4 w-4 text-zinc-500" aria-hidden="true" />
-                          Mon Profil
+                          Connexion
                         </Link>
-
-                        {(user.is_president || user.role === 'admin') && (
-                          <Link
-                            to="/president/dashboard"
-                            role="menuitem"
-                            onClick={() => setUserMenuOpen(false)}
-                            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-amber-700 transition hover:bg-amber-500/10 dark:text-amber-400 dark:hover:bg-amber-500/10"
-                          >
-                            <Crown className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
-                            Espace Club
-                          </Link>
-                        )}
-
-                        {user.role === 'admin' && (
-                          <Link
-                            to="/admin"
-                            role="menuitem"
-                            onClick={() => setUserMenuOpen(false)}
-                            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
-                          >
-                            <Shield className="h-4 w-4 text-red-600 dark:text-red-400" aria-hidden="true" />
-                            Dashboard Admin
-                          </Link>
-                        )}
-                      </div>
-
-                      <div className="border-t border-zinc-100 py-1 dark:border-zinc-800">
-                        <button
-                          type="button"
+                        <Link
+                          to="/register"
                           role="menuitem"
-                          onClick={() => toggleTheme()}
-                          className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                          onClick={() => setUserMenuOpen(false)}
+                          className="flex items-center justify-center rounded-xl px-3 py-2 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
                         >
-                          <span className="flex items-center gap-2.5">
-                            {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-500" aria-hidden="true" /> : <Moon className="h-4 w-4 text-zinc-500" aria-hidden="true" />}
-                            {theme === 'dark' ? 'Mode Clair' : 'Mode Sombre'}
-                          </span>
-                          <span className="rounded-md bg-zinc-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
-                            {theme}
-                          </span>
-                        </button>
+                          Créer un compte
+                        </Link>
                       </div>
+                    )}
 
+                    <div className="border-t border-zinc-100 py-1 dark:border-zinc-800">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => toggleTheme()}
+                        className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-500" aria-hidden="true" /> : <Moon className="h-4 w-4 text-zinc-500" aria-hidden="true" />}
+                          {theme === 'dark' ? 'Mode Clair' : 'Mode Sombre'}
+                        </span>
+                        <span className="rounded-md bg-zinc-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                          {theme}
+                        </span>
+                      </button>
+                    </div>
+
+                    {user && (
                       <div className="border-t border-zinc-100 pt-1 dark:border-zinc-800">
                         <button
                           type="button"
@@ -200,28 +221,11 @@ export function Layout() {
                           Déconnexion
                         </button>
                       </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={toggleTheme}
-                  aria-label="Changer le thème"
-                  className="min-h-9 min-w-9 rounded-xl p-2 text-zinc-600 transition hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
-                >
-                  {theme === 'dark' ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
-                </button>
-                <Link
-                  to="/login"
-                  className="hidden rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-700 sm:inline-block"
-                >
-                  Connexion
-                </Link>
-              </div>
-            )}
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
 
             <button
               type="button"
