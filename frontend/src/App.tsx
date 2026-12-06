@@ -27,7 +27,9 @@ const FeedbacksPage = lazyPage(() => import('@/pages/FeedbacksPage'), 'Feedbacks
 const PrivacyPage = lazyPage(() => import('@/pages/PrivacyPage'), 'PrivacyPage');
 const ContactPage = lazyPage(() => import('@/pages/ContactPage'), 'ContactPage');
 const UnsubscribePage = lazyPage(() => import('@/pages/UnsubscribePage'), 'UnsubscribePage');
+const NotFoundPage = lazyPage(() => import('@/pages/NotFoundPage'), 'NotFoundPage');
 const LoginPage = lazyPage(() => import('@/pages/LoginPage'), 'LoginPage');
+const ForgotPasswordPage = lazyPage(() => import('@/pages/ForgotPasswordPage'), 'ForgotPasswordPage');
 const RegisterPage = lazyPage(() => import('@/pages/RegisterPage'), 'RegisterPage');
 const ProfilePage = lazyPage(() => import('@/pages/ProfilePage'), 'ProfilePage');
 const ClubPresidentPage = lazyPage(() => import('@/pages/ClubPresidentPage'), 'ClubPresidentPage');
@@ -75,10 +77,12 @@ export default function App() {
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/unsubscribe" element={<UnsubscribePage />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
             <Route path="/president/dashboard" element={<ProtectedRoute><ClubPresidentPage /></ProtectedRoute>} />
             <Route path="/club-president" element={<Navigate to="/president/dashboard" replace />} />
+            <Route path="*" element={<NotFoundPage />} />
             <Route
               path="/admin"
               element={

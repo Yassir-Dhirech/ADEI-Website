@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { User } from '../models';
 import * as usersService from '../services/users.service';
 import * as clubsService from '../services/clubs.service';
 import { sendSuccess, sendError } from '../utils/response';
@@ -51,6 +52,29 @@ export const changePassword = async (req: Request, res: Response) => {
     return sendSuccess(res, null, { message: 'Mot de passe modifié avec succès' });
   } catch {
     return sendError(res, 500, 'SERVER_ERROR', 'Erreur lors de la modification du mot de passe');
+  }
+};
+
+export const updateMyPreferences = async (req: Request, res: Response) => {
+  try {
+    const userId = req.user!.id || req.user!.userId!;
+    const user = await User.findByPk(userId);
+    if (!user) return sendError(res, 404, 'NOT_FOUND', 'Utilisateur non trouvé');
+
+    const { digestSubscribed } = req.body as { digestSubscribed: boolean };
+    await user.update({ digestSubscribed });
+
+    return sendSuccess(
+      res,
+      { digestSubscribed: user.digestSubscribed },
+      {
+        message: digestSubscribed
+          ? 'Abonnement au digest hebdomadaire activé.'
+          : 'Désabonnement du digest hebdomadaire enregistré.'
+      }
+    );
+  } catch {
+    return sendError(res, 500, 'SERVER_ERROR', 'Erreur lors de la mise à jour des préférences');
   }
 };
 

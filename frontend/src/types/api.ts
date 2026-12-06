@@ -27,6 +27,7 @@ export interface User {
   is_representant?: boolean;
   is_membre_adei?: boolean;
   is_bureau_adei?: boolean;
+  digestSubscribed?: boolean;
   lastPasswordChange?: string | null;
   createdAt?: string;
 }

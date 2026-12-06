@@ -2,7 +2,7 @@ import { Router } from 'express';
 import * as authController from '../controllers/auth.controller';
 import { validate } from '../middleware/validate';
 import { createLimiter } from '../middleware/rateLimiter';
-import { loginSchema, registerSchema, sendOtpSchema } from '../validators/schemas';
+import { loginSchema, registerSchema, resetPasswordSchema, sendOtpSchema } from '../validators/schemas';
 
 const router = Router();
 
@@ -30,6 +30,8 @@ const registerLimiter = createLimiter({
 router.post('/login', loginLimiter, validate(loginSchema), authController.login);
 router.post('/send-otp', otpLimiter, validate(sendOtpSchema), authController.sendOtp);
 router.post('/register', registerLimiter, validate(registerSchema), authController.register);
+router.post('/forgot-password', otpLimiter, validate(sendOtpSchema), authController.forgotPassword);
+router.post('/reset-password', loginLimiter, validate(resetPasswordSchema), authController.resetPassword);
 router.post('/logout', authController.logout);
 
 export default router;

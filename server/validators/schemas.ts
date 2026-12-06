@@ -33,6 +33,20 @@ export const changePasswordSchema = z.object({
   newPassword: z.string().min(8, 'Le nouveau mot de passe doit contenir au moins 8 caractères')
 });
 
+export const digestPreferencesSchema = z.object({
+  digestSubscribed: z.boolean()
+});
+
+export const resetPasswordSchema = z.object({
+  email: z.string().trim().email('Adresse email invalide'),
+  otp: z.string().trim().min(4, 'Code OTP requis (au moins 4 chiffres)'),
+  newPassword: z
+    .string()
+    .min(8, 'Le mot de passe doit contenir au moins 8 caractères')
+    .regex(/[A-Z]/, 'Le mot de passe doit contenir au moins une lettre majuscule')
+    .regex(/[0-9]/, 'Le mot de passe doit contenir au moins un chiffre')
+}).strict();
+
 export const createUserSchema = z.object({
   username: z.string().trim().min(2, "Nom d'utilisateur requis (min 2)"),
   email: z.string().trim().email('Email invalide'),

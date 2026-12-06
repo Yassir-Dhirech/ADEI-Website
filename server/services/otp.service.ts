@@ -8,7 +8,10 @@ export function hashOtp(code: string): string {
   return crypto.createHmac('sha256', salt).update(code.trim()).digest('hex');
 }
 
-export async function generateAndSendOtp(email: string): Promise<{ success: boolean; message: string; devOtp?: string }> {
+export async function generateAndSendOtp(
+  email: string,
+  purpose: 'register' | 'reset' = 'register'
+): Promise<{ success: boolean; message: string; devOtp?: string }> {
   const normalizedEmail = email.trim().toLowerCase();
   const code = String(Math.floor(100000 + Math.random() * 900000));
   const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
@@ -62,10 +65,14 @@ export async function generateAndSendOtp(email: string): Promise<{ success: bool
           <!-- Contenu du message -->
           <div style="padding: 36px 30px; color: #1e293b;">
             <h2 style="margin: 0 0 14px; font-size: 17px; font-weight: 700; color: #0f172a; letter-spacing: -0.2px;">
-              Bienvenue dans la communauté des ingénieurs
+              ${purpose === 'reset' ? 'Réinitialisation de votre mot de passe' : 'Bienvenue dans la communauté des ingénieurs'}
             </h2>
             <p style="margin: 0 0 24px; font-size: 14px; line-height: 1.65; color: #475569;">
-              Vous y êtes presque. Pour finaliser la création de votre profil sur le portail de l'ADEI et accéder aux ressources académiques, à la vie de club et aux services du campus, veuillez renseigner votre clé d'authentification temporaire :
+              ${
+                purpose === 'reset'
+                  ? "Une demande de réinitialisation de mot de passe a été effectuée pour votre compte ADEI ENSA Fès. Veuillez saisir le code de vérification temporaire ci-dessous :"
+                  : "Vous y êtes presque. Pour finaliser la création de votre profil sur le portail de l'ADEI et accéder aux ressources académiques, à la vie de club et aux services du campus, veuillez renseigner votre clé d'authentification temporaire :"
+              }
             </p>
 
             <!-- Boîte de code minimaliste & architecturale -->
@@ -96,7 +103,10 @@ export async function generateAndSendOtp(email: string): Promise<{ success: bool
       await transporter.sendMail({
         from: process.env.SMTP_FROM || `"ADEI ENSA Fès" <${process.env.SMTP_USER}>`,
         to: normalizedEmail,
-        subject: `${code} — Votre code de confirmation ADEI ENSA Fès`,
+        subject:
+          purpose === 'reset'
+            ? `${code} — Réinitialisation mot de passe ADEI ENSA Fès`
+            : `${code} — Votre code de confirmation ADEI ENSA Fès`,
         html: htmlContent
       });
 

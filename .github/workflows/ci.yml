@@ -95,5 +95,14 @@ jobs:
       - name: 📦 Installer les dépendances du frontend
         run: npm ci
 
+      - name: 🧹 Vérifier le linter (oxlint)
+        run: npm run lint
+
       - name: 🏗️ Compiler pour la Production (tsc + Vite Build)
         run: npm run build
+
+      - name: 🎭 Installer & Lancer les tests E2E Playwright
+        run: |
+          npm install --no-save @playwright/test
+          npx playwright install --with-deps chromium
+          npx playwright test
