@@ -25,7 +25,7 @@ test.describe('Authentification étudiante (/login)', () => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: [] }) });
     });
 
-    await page.route('**/api/auth/me', async (route) => {
+    await page.route('**/api/users/me', async (route) => {
       if (authenticated) {
         await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: student }) });
       } else {
@@ -37,7 +37,7 @@ test.describe('Authentification étudiante (/login)', () => {
       }
     });
 
-    await page.route('**/api/auth/login', async (route) => {
+    await page.route('**/api/login', async (route) => {
       const payload = route.request().postDataJSON() as { email: string; password: string };
       if (payload.password === 'SecretPass123!') {
         authenticated = true;

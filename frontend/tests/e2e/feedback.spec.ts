@@ -79,7 +79,7 @@ test.describe('Boîte à idées & réalisations (/feedbacks)', () => {
     await expect(page.getByRole('heading', { name: /Vous avez demandé, nous l'avons fait/i })).toBeVisible();
     await expect(page.getByText('20 multiprises installées au bloc B.').first()).toBeVisible();
 
-    await page.locator('form').getByRole('button', { name: 'Recommandation' }).click();
+    await page.locator('form').getByRole('button', { name: 'Idée' }).click();
     await page.locator('#fb-name').fill('Amina K.');
     await page.locator('#fb-email').fill('amina@usmba.ac.ma');
     await page.locator('#fb-message').fill('Organiser un atelier préparatoire PFE pour les 3A.');
