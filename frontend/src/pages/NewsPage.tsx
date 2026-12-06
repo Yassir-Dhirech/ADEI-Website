@@ -27,6 +27,7 @@ import { apiRequest, getCloudinarySrcSet, getImageUrl } from '@/lib/api';
 import { buildGoogleCalendarUrl, downloadEventIcs } from '@/lib/calendar';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { EventPhotoGallery } from '@/components/events/EventPhotoGallery';
+import { EventMonthCalendar } from '@/components/events/EventMonthCalendar';
 import { QueryErrorState } from '@/components/common/QueryErrorState';
 import type { EventItem, NewsItem } from '@/types/api';
 import { PageHero, Modal, CardSkeletonGrid } from '@/components/ui';
@@ -194,6 +195,7 @@ export function NewsPage() {
     }
   }, [isEventDeepLink, deepEventQuery.data]);
 
+  const [viewMode, setViewMode] = useState<'grid' | 'calendar'>('grid');
   // Formulaire d'inscription manuelle invité
   const [guestName, setGuestName] = useState('');
   const [guestEmail, setGuestEmail] = useState('');
@@ -422,14 +424,43 @@ export function NewsPage() {
             })}
           </div>
 
-          <Badge variant="secondary" className="gap-1.5 px-3 py-1 text-xs font-semibold">
-            {timeFilter === 'past' ? (
-              <Archive className="h-3.5 w-3.5 text-zinc-500" />
-            ) : (
-              <CalendarDays className="h-3.5 w-3.5 text-red-600" />
+          <div className="flex flex-wrap items-center gap-2">
+            {activeTab === 'events' && (
+              <div className="inline-flex rounded-full border border-zinc-200 bg-zinc-100 p-0.5 dark:border-zinc-800 dark:bg-zinc-800">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('grid')}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                    viewMode === 'grid'
+                      ? 'bg-white text-zinc-900 shadow-xs dark:bg-zinc-900 dark:text-white'
+                      : 'text-zinc-600 dark:text-zinc-400'
+                  }`}
+                >
+                  Grille
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('calendar')}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                    viewMode === 'calendar'
+                      ? 'bg-red-600 text-white shadow-xs'
+                      : 'text-zinc-600 dark:text-zinc-400'
+                  }`}
+                >
+                  Calendrier
+                </button>
+              </div>
             )}
-            {feed.length} {feed.length === 1 ? 'résultat' : 'résultats'}
-          </Badge>
+
+            <Badge variant="secondary" className="gap-1.5 px-3 py-1 text-xs font-semibold">
+              {timeFilter === 'past' ? (
+                <Archive className="h-3.5 w-3.5 text-zinc-500" />
+              ) : (
+                <CalendarDays className="h-3.5 w-3.5 text-red-600" />
+              )}
+              {feed.length} {feed.length === 1 ? 'résultat' : 'résultats'}
+            </Badge>
+          </div>
         </div>
       </div>
 
@@ -464,6 +495,11 @@ export function NewsPage() {
             </Button>
           )}
         </div>
+      ) : activeTab === 'events' && viewMode === 'calendar' ? (
+        <EventMonthCalendar
+          events={feed.filter((entry): entry is Extract<UnifiedItem, { kind: 'event' }> => entry.kind === 'event').map((entry) => entry.item)}
+          onSelectEvent={setSelectedEvent}
+        />
       ) : (
         <div className="space-y-8">
 

@@ -1,0 +1,22 @@
+{
+  "name": "ADEI ENSA Fès",
+  "short_name": "ADEI",
+  "description": "Portail officiel de l'Association des Étudiants Ingénieurs de l'ENSA Fès",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#dc2626",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "/images/ADEI.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/images/ADEI.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

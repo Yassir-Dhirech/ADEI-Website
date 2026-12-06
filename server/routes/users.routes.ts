@@ -2,11 +2,17 @@ import { Router } from 'express';
 import * as usersController from '../controllers/users.controller';
 import { authMiddleware, adminMiddleware } from '../middleware/auth';
 import { validate } from '../middleware/validate';
-import { changePasswordSchema, createUserSchema, updateUserSchema } from '../validators/schemas';
+import {
+  changePasswordSchema,
+  createUserSchema,
+  digestPreferencesSchema,
+  updateUserSchema
+} from '../validators/schemas';
 
 const router = Router();
 
 router.get('/me', authMiddleware, usersController.getMe);
+router.patch('/me/preferences', authMiddleware, validate(digestPreferencesSchema), usersController.updateMyPreferences);
 router.get('/password-security', authMiddleware, usersController.getPasswordSecurity);
 router.post('/change-password', authMiddleware, validate(changePasswordSchema), usersController.changePassword);
 

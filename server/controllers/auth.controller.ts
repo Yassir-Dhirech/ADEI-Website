@@ -1,4 +1,6 @@
 import { Request, Response, CookieOptions } from 'express';
+import bcrypt from 'bcryptjs';
+import { User } from '../models';
 import * as authService from '../services/auth.service';
 import * as otpService from '../services/otp.service';
 import env from '../config/env';
@@ -113,4 +115,68 @@ export const logout = (_req: Request, res: Response) => {
     sameSite: env.isProduction ? 'none' : 'lax'
   });
   return sendSuccess(res, null, { message: 'Déconnexion réussie' });
+};
+
+export const forgotPassword = async (req: Request, res: Response) => {
+  try {
+    const normalizedEmail = String(req.body.email || '').trim().toLowerCase();
+    const user = await User.findOne({ where: { email: normalizedEmail } });
+
+    let devOtp: string | undefined;
+    if (user && user.status !== 'rejected') {
+      const result = await otpService.generateAndSendOtp(normalizedEmail, 'reset');
+      devOtp = process.env.NODE_ENV !== 'production' ? result.devOtp : undefined;
+    }
+
+    return sendSuccess(
+      res,
+      devOtp ? { devOtp } : null,
+      {
+        message:
+          "Si un compte est associé à cette adresse email, un code de réinitialisation vient d'être envoyé."
+      }
+    );
+  } catch {
+    return sendError(res, 500, 'SERVER_ERROR', "Erreur lors de l'envoi du code de réinitialisation");
+  }
+};
+
+export const resetPassword = async (req: Request, res: Response) => {
+  try {
+    const normalizedEmail = String(req.body.email || '').trim().toLowerCase();
+    const { otp, newPassword } = req.body;
+
+    const isValidOtp = await otpService.verifyOtpCode(normalizedEmail, otp);
+    if (!isValidOtp) {
+      return sendError(res, 400, 'INVALID_OTP', 'Code OTP invalide ou expiré (validité : 5 minutes).');
+    }
+
+    const user = await User.findOne({ where: { email: normalizedEmail } });
+    if (!user || user.status === 'rejected') {
+      return sendError(res, 400, 'INVALID_OTP', 'Code OTP invalide ou expiré.');
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    await user.update({
+      password: hashedPassword,
+      lastPasswordChange: new Date()
+    });
+
+    await logAction({
+      userId: user.id,
+      actorEmail: user.email,
+      actorRole: user.role,
+      action: 'PASSWORD_RESET',
+      resourceType: 'auth',
+      resourceId: user.id,
+      ipAddress: req.ip || null,
+      userAgent: req.headers['user-agent'] || null
+    });
+
+    return sendSuccess(res, null, {
+      message: 'Mot de passe réinitialisé avec succès ! Vous pouvez maintenant vous connecter.'
+    });
+  } catch {
+    return sendError(res, 500, 'SERVER_ERROR', 'Erreur serveur lors de la réinitialisation');
+  }
 };
