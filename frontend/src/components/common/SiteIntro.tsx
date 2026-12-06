@@ -4,7 +4,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 
 const INTRO_STORAGE_KEY = 'adei_intro_last_seen_at';
 const INTRO_COOLDOWN_MS = 15 * 60 * 1000; // 15 minutes
-const INTRO_DURATION_MS = 2300;
 
 function shouldShowIntro(pathname: string): boolean {
   if (typeof window === 'undefined') return false;
@@ -32,14 +31,12 @@ export function SiteIntro() {
   useEffect(() => {
     if (!visible) return;
 
-    const timer = window.setTimeout(() => setVisible(false), INTRO_DURATION_MS);
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setVisible(false);
     };
     window.addEventListener('keydown', onKeyDown);
 
     return () => {
-      window.clearTimeout(timer);
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [visible]);
@@ -111,25 +108,14 @@ export function SiteIntro() {
               </p>
             </motion.div>
 
-            {/* GPU-only progress bar */}
-            <div className="mt-8 h-1 w-48 overflow-hidden rounded-full bg-white/15">
-              <motion.div
-                initial={{ scaleX: 0 }}
-                animate={{ scaleX: 1 }}
-                transition={{ duration: INTRO_DURATION_MS / 1000, ease: 'linear' }}
-                style={{ transformOrigin: 'left' }}
-                className="h-full w-full bg-gradient-to-r from-red-500 to-rose-400"
-              />
-            </div>
+            <button
+              type="button"
+              onClick={() => setVisible(false)}
+              className="mt-8 inline-flex min-h-11 items-center gap-2 rounded-full border border-red-500/40 bg-red-600 px-6 text-xs font-bold text-white shadow-lg shadow-red-600/25 transition hover:bg-red-700"
+            >
+              Entrer sur le portail →
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setVisible(false)}
-            className="absolute bottom-8 z-10 min-h-11 rounded-full border border-white/15 bg-white/10 px-5 text-xs font-semibold text-zinc-200 backdrop-blur transition hover:bg-white/20 hover:text-white"
-          >
-            Passer l&apos;intro →
-          </button>
         </motion.div>
       )}
     </AnimatePresence>
