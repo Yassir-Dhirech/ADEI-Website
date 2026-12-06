@@ -2,6 +2,10 @@ import { expect, test } from '@playwright/test';
 
 test.describe('Inscription événement & calendrier (/news?tab=events)', () => {
   test('affiche le modal événement, les liens calendrier et valide une inscription invité', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem('adei_intro_last_seen_at', String(Date.now()));
+    });
+
     let registrationPayload: Record<string, unknown> | null = null;
 
     await page.route('**/api/auth/me', async (route) => {
@@ -12,19 +16,7 @@ test.describe('Inscription événement & calendrier (/news?tab=events)', () => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: [] }) });
     });
 
-    await page.route('**/api/events/42/photos', async (route) => {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: [] }) });
-    });
-
-    await page.route('**/api/events/42/register-guest', async (route) => {
-      registrationPayload = route.request().postDataJSON() as Record<string, unknown>;
-      await route.fulfill({
-        status: 201,
-        contentType: 'application/json',
-        body: JSON.stringify({ success: true, data: { count: 13 } })
-      });
-    });
-
+    // Generic /api/events route registered FIRST so specific sub-routes below take priority
     await page.route('**/api/events**', async (route) => {
       await route.fulfill({
         status: 200,
@@ -46,6 +38,19 @@ test.describe('Inscription événement & calendrier (/news?tab=events)', () => {
             }
           ]
         })
+      });
+    });
+
+    await page.route('**/api/events/42/photos', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: [] }) });
+    });
+
+    await page.route('**/api/events/42/register-guest', async (route) => {
+      registrationPayload = route.request().postDataJSON() as Record<string, unknown>;
+      await route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, data: { count: 13 } })
       });
     });
 
