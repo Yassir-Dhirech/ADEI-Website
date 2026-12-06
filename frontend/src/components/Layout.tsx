@@ -349,11 +349,17 @@ export function Layout() {
 
       <footer className="mt-16 border-t border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-3 sm:px-6">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <img src="/images/ADEI.png" alt="Logo ADEI" width={32} height={32} className="h-8 w-8 rounded-lg object-contain" />
-              <span className="font-extrabold text-red-600">ADEI ENSA Fès</span>
-            </div>
+          <div className="space-y-3">
+            <Link
+              to="/"
+              className="inline-flex items-center rounded-xl bg-zinc-900 px-2.5 py-1.5 shadow-xs transition hover:bg-zinc-800 dark:bg-transparent dark:px-0 dark:py-0 dark:shadow-none dark:hover:bg-transparent"
+            >
+              <img
+                src="/images/logo.exp.png"
+                alt="Logo ADEI ENSA Fès"
+                className="h-8 w-auto object-contain sm:h-9"
+              />
+            </Link>
             <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
               Association des Étudiants Ingénieurs de l&apos;École Nationale des Sciences Appliquées de Fès — fédérer, innover et accompagner les élèves ingénieurs.
             </p>
