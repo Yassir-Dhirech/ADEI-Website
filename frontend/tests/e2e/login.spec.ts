@@ -2,6 +2,10 @@ import { expect, test } from '@playwright/test';
 
 test.describe('Authentification étudiante (/login)', () => {
   test('permet la connexion d’un étudiant et affiche l’erreur sur mauvais identifiants', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem('adei_intro_last_seen_at', String(Date.now()));
+    });
+
     let authenticated = false;
     const student = {
       id: 7,
@@ -12,6 +16,14 @@ test.describe('Authentification étudiante (/login)', () => {
       filiere: 'GI',
       classe: '2A'
     };
+
+    await page.route('**/api/events**', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: [] }) });
+    });
+
+    await page.route('**/api/clubs/my-applications', async (route) => {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: [] }) });
+    });
 
     await page.route('**/api/auth/me', async (route) => {
       if (authenticated) {
@@ -29,7 +41,7 @@ test.describe('Authentification étudiante (/login)', () => {
       const payload = route.request().postDataJSON() as { email: string; password: string };
       if (payload.password === 'SecretPass123!') {
         authenticated = true;
-        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: student }) });
+        await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: { token: 'mock', user: student } }) });
       } else {
         await route.fulfill({
           status: 401,
@@ -37,10 +49,6 @@ test.describe('Authentification étudiante (/login)', () => {
           body: JSON.stringify({ success: false, error: { code: 'INVALID_CREDENTIALS', message: 'Email ou mot de passe incorrect' } })
         });
       }
-    });
-
-    await page.route('**/api/events**', async (route) => {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: [] }) });
     });
 
     await page.goto('/login');
