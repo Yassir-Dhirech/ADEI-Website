@@ -255,7 +255,7 @@ export function EnsaPage() {
         badge="Excellence Académique"
         title="ENSA Fès — Filières & Classes"
         subtitle="Explorez le Cycle Préparatoire et chaque promotion du Cycle Ingénieur avec accès direct aux délégués et drives de cours de votre classe."
-        image="/images/hero-about.png"
+        image="/images/hero-about.webp"
       />
 
       {/* Barre de filtres dans un seul cadre compact + Recherche */}
@@ -381,7 +381,11 @@ export function EnsaPage() {
 
           <div className="relative w-full sm:w-64">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" aria-hidden="true" />
+            <label htmlFor="ensa-quick-search" className="sr-only">
+              Rechercher une filière, un module ou un délégué
+            </label>
             <Input
+              id="ensa-quick-search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Rechercher filière, module, délégué..."

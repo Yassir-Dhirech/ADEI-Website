@@ -17,7 +17,7 @@ export function ContactPage() {
         badge="ENSA Fès · Bureau Exécutif"
         title="Contacter l'ADEI"
         subtitle="Une question administrative, un partenariat entreprise, un signalement de données ou une proposition pour le campus ?"
-        image="/images/hero-adei.png"
+        image="/images/hero-contact.webp"
       />
 
       <div className="grid gap-6 md:grid-cols-3">

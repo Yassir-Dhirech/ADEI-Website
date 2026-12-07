@@ -192,8 +192,8 @@ flowchart LR
 * [x] **Job 11: Production Serverless Architecture & Vercel API Proxying** *(COMPLETED ✅)*
   * *Goal:* Deploy the Express API seamlessly on Vercel Serverless Functions with cross-origin cookie security and Neon database connection pooling.
   * *Tasks:*
-    * [x] Create Vercel Serverless entry point [server/api/index.ts](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/api/index.ts) wrapping the Express app.
-    * [x] Configure frontend Vercel rewrite proxy in [frontend/vercel.json](file:///c:/Users/asus/Desktop/projects/ADEI-Website/frontend/vercel.json) forwarding `/api/*` to the serverless API (`https://adei-api-phi.vercel.app`).
+    * [x] Create Vercel Serverless entry point [server/api/index.ts](server/api/index.ts) wrapping the Express app.
+    * [x] Configure frontend Vercel rewrite proxy in [frontend/vercel.json](frontend/vercel.json) forwarding `/api/*` to the serverless API (`https://adei-api-phi.vercel.app`).
     * [x] Configure production cookie policy with `SameSite=None; Secure; httpOnly` for cross-origin credential transmission.
     * [x] Split database configuration: pooled connection via `DATABASE_URL` for high-concurrency runtime queries, and direct non-pooled connection for schema migrations.
   * *Done when:* The production SPA successfully communicates with the serverless backend on Vercel with authenticated cookies.
@@ -201,7 +201,7 @@ flowchart LR
 * [x] **Job 12: Production DDL Migration Baseline & Schema Isolation** *(COMPLETED ✅)*
   * *Goal:* Purge fragile runtime DDL schema manipulation from application boot and enforce strict, repeatable migrations.
   * *Tasks:*
-    * [x] Remove runtime `sequelize.query(...)` schema repairs from [server/app.ts](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/app.ts).
+    * [x] Remove runtime `sequelize.query(...)` schema repairs from [server/app.ts](server/app.ts).
     * [x] Author idempotent migration `20261126020000-event-registrations-and-organizers.js` (nullable `userId`, guest columns, `event_organizers` junction table).
     * [x] Apply partial unique indexes in PostgreSQL:
       * `(eventId, userId) WHERE userId IS NOT NULL`
@@ -213,11 +213,11 @@ flowchart LR
   * *Goal:* Bring the platform into strict legal compliance with Moroccan data privacy law and protect OTP verification against brute-force attacks.
   * *Tasks:*
     * [x] Author migration `20261126030000-harden-otps-table.js` (widen `code` column to `VARCHAR(255)`, add `attempts INTEGER DEFAULT 0`).
-    * [x] Implement salted cryptographic HMAC-SHA256 hashing for 6-digit OTP codes in [server/services/otp.service.ts](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/services/otp.service.ts) (never store plain codes in database).
+    * [x] Implement salted cryptographic HMAC-SHA256 hashing for 6-digit OTP codes in [server/services/otp.service.ts](server/services/otp.service.ts) (never store plain codes in database).
     * [x] Enforce a 5-minute expiration window and a strict 5-attempt brute-force lockout.
-    * [x] Add Moroccan CNDP Law 09-08 data protection notice and mandatory consent checkbox to the guest registration form on [frontend/src/pages/NewsPage.tsx](file:///c:/Users/asus/Desktop/projects/ADEI-Website/frontend/src/pages/NewsPage.tsx).
-    * [x] Build centralized RFC 4180 CSV formula injection defense in [frontend/src/lib/csv.ts](file:///c:/Users/asus/Desktop/projects/ADEI-Website/frontend/src/lib/csv.ts) prefixing cells starting with `=`, `+`, `-`, `@`, `\t` with `'`.
-    * [x] Enforce `.strict()` on Zod registration and guest schemas in [server/validators/schemas.ts](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/validators/schemas.ts).
+    * [x] Add Moroccan CNDP Law 09-08 data protection notice and mandatory consent checkbox to the guest registration form on [frontend/src/pages/NewsPage.tsx](frontend/src/pages/NewsPage.tsx).
+    * [x] Build centralized RFC 4180 CSV formula injection defense in [frontend/src/lib/csv.ts](frontend/src/lib/csv.ts) prefixing cells starting with `=`, `+`, `-`, `@`, `\t` with `'`.
+    * [x] Enforce `.strict()` on Zod registration and guest schemas in [server/validators/schemas.ts](server/validators/schemas.ts).
     * [x] Enforce roster tenant isolation: Club 1 president cannot view Club 2 roster (returns 403 Forbidden).
   * *Done when:* All OTP and permission integration tests pass (guest double-registration returns 400, roster cross-access returns 403).
 
@@ -225,12 +225,12 @@ flowchart LR
   * *Goal:* Provide an immutable, tamper-evident audit log for all institutional and administrative actions.
   * *Tasks:*
     * [x] Author migrations `20261126040000-create-audit-logs.js` and `20261126050000-harden-audit-logs.js` creating the `audit_logs` table with actor snapshots (`actorEmail`, `actorRole`) and foreign key `ON DELETE SET NULL`.
-    * [x] Create [server/models/AuditLog.ts](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/models/AuditLog.ts), [server/services/audit.service.ts](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/services/audit.service.ts), [server/controllers/audit.controller.ts](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/controllers/audit.controller.ts), and [server/routes/audit.routes.ts](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/routes/audit.routes.ts).
-    * [x] Remove client-side `POST /api/audit/log-export`. Implement server-side `ROSTER_EXPORT` auditing in [server/controllers/events.controller.ts](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/controllers/events.controller.ts) with real attendee count.
+    * [x] Create [server/models/AuditLog.ts](server/models/AuditLog.ts), [server/services/audit.service.ts](server/services/audit.service.ts), [server/controllers/audit.controller.ts](server/controllers/audit.controller.ts), and [server/routes/audit.routes.ts](server/routes/audit.routes.ts).
+    * [x] Remove client-side `POST /api/audit/log-export`. Implement server-side `ROSTER_EXPORT` auditing in [server/controllers/events.controller.ts](server/controllers/events.controller.ts) with real attendee count.
     * [x] Enforce fail-closed semantics: fail the entire request if audit log writes fail on critical actions (`ROSTER_EXPORT`, `USER_STATUS_UPDATE`, role modifications).
     * [x] Isolate client IP extraction strictly through Express `req.ip` with `trust proxy` configured.
     * [x] Instrument lifecycle events: `LOGIN_SUCCESS`, `LOGIN_FAILURE`, `PASSWORD_CHANGE`, `USER_DELETE`, `CLUB_DELETE`, `EVENT_DELETE`, `FEEDBACK_DELETE`.
-    * [x] Build administrative audit log viewer at [frontend/src/pages/admin/AdminAuditLogsPage.tsx](file:///c:/Users/asus/Desktop/projects/ADEI-Website/frontend/src/pages/admin/AdminAuditLogsPage.tsx) (`/admin/audit-logs`) with search wildcard escaping (`%`, `_`), capped at 100 rows, and self-auditing `AUDIT_LOGS_VIEW`.
+    * [x] Build administrative audit log viewer at [frontend/src/pages/admin/AdminAuditLogsPage.tsx](frontend/src/pages/admin/AdminAuditLogsPage.tsx) (`/admin/audit-logs`) with search wildcard escaping (`%`, `_`), capped at 100 rows, and self-auditing `AUDIT_LOGS_VIEW`.
   * *Done when:* Integration tests pass verifying non-admin 403, fail-closed write semantics, and actor snapshot preservation.
 
 ---
@@ -244,12 +244,12 @@ The root directory coordinates development environments, container orchestration
 ### Root Files & Folders
 
 #### `docker-compose.yml`
-* **What it does:** The declarative multi-container orchestrator. It defines and runs 5 isolated containers (`mysql`, `postgres`, `adminer`, `api`, `frontend`) connected on a shared private bridge network (`adei_network`), configuring port mappings, health checks, environment forwarding, and persistent volume storage.
+* **What it does:** The declarative multi-container orchestrator. It defines four services (`postgres`, `adminer`, `api`, and `frontend`) on the private `adei_network`, with port mappings, health checks, environment forwarding, and persistent volumes.
 * **Core Concepts to Search & Study:**
   * `Container Orchestration` (Docker Compose v2 specification)
-  * `Bridge Networking` (isolated DNS resolution by service name e.g. `host: mysql`)
-  * `Bind Mounts vs Named Volumes` (`./server:/app` for live code vs `mysql_data` for database durability)
-  * `Healthcheck & Service Dependencies` (`condition: service_healthy` preventing the API from starting before MySQL is ready)
+  * `Bridge Networking` (isolated DNS resolution by service name, e.g. `DB_HOST=postgres`)
+  * `Bind Mounts vs Named Volumes` (`./server:/app` for live code; `postgres_data` and `api_uploads` for persistent data)
+  * `Healthcheck & Service Dependencies` (`condition: service_healthy` preventing the API and Adminer from starting before PostgreSQL is ready)
   * `Environment Variable Substitution` (`${API_PORT:-5001}`)
 
 #### `.env` *(Gitignored)* & `.env.example` *(Tracked)*
@@ -271,9 +271,9 @@ The root directory coordinates development environments, container orchestration
   * `Self-Documenting Codebases` & `Developer Experience (DX)`.
 
 #### `backups/` & `backups/.gitkeep`
-* **What it does:** A directory where raw MySQL `.sql` backup dumps are placed. It is bind-mounted directly into the MySQL container at `/backups` so database dumps can be restored with a single terminal command. `.gitkeep` ensures the folder exists in Git without tracking the heavy `.sql` dumps.
+* **What it does:** A local destination for PostgreSQL plain-SQL backups created by `server/scripts/backupDatabase.ts` or the documented `pg_dump` command. Compose does not mount this folder into the database container; `.gitkeep` keeps the directory in Git without tracking backup files.
 * **Core Concepts to Search & Study:**
-  * `Database Restoration & Dump Ingestion` (`mysql < dump.sql`)
+  * `Database Restoration & Dump Ingestion` (`psql -f backup.sql`)
   * `Git Empty Directory Retention` (the `.gitkeep` convention)
 
 ---
@@ -297,36 +297,36 @@ The backend is an Express.js REST API providing secure endpoints for authenticat
   * `Build Context Optimization` in Docker.
 
 #### `server/package.json` & `server/package-lock.json`
-* **What it does:** Declares backend dependencies (`express`, `sequelize`, `mysql2`, `bcryptjs`, `jsonwebtoken`, `multer`, `cors`, `express-rate-limit`, `dotenv`, `nodemon`) and lifecycle scripts (`npm run dev`, `npm start`).
+* **What it does:** Declares the TypeScript backend dependencies and scripts. PostgreSQL uses `pg`/`pg-hstore`; `mysql2` remains available to the Sequelize-based MySQL-to-PostgreSQL migration utility. Development runs with `npm run dev`; production builds with `npm run build` and starts with `npm start`.
 * **Core Concepts to Search & Study:**
   * `Semantic Versioning (SemVer)` (`^` vs `~` vs exact versions).
   * `Deterministic Builds` via `package-lock.json`.
 
-#### `server/index.js` *(Orchestrator & Bootstrap)*
-* **What it does:** The main entry point. Initializes Express, configures CORS, serves static uploaded files (`/uploads`), connects and synchronizes Sequelize with MySQL, mounts all 9 domain routers, registers the centralized error handler and 404 catch-all, and begins listening on `PORT 5001`.
+#### `server/index.ts` *(Server Bootstrap)*
+* **What it does:** The local server entry point. It imports the Express app, authenticates the configured Sequelize connection (PostgreSQL by default), retries failed connections, then listens on the configured port. Express middleware, routes, static uploads, and error handling are defined in `server/app.ts`.
 * **Core Concepts to Search & Study:**
-  * `Application Bootstrap Pattern`: Keeping `index.js` thin as an orchestrator rather than packing routes into it.
+  * `Application Bootstrap Pattern`: Keeping `index.ts` focused on server startup while the Express app is configured in `app.ts`.
   * `Middleware Pipeline & Execution Order`: Why body parsers come first, routers in the middle, and error handlers at the very bottom.
   * `Reverse Proxy Trust` (`app.set('trust proxy', 1)`): Allowing Express to read client IPs through `X-Forwarded-For`.
-  * `Graceful Connection Retry` (`connectWithRetry()`): Retrying database connections on network boot delays.
+  * `Connection Retry Loop`: Retrying database authentication when the database is not ready at startup.
 
 ---
 
 ### Backend Modules (`/server/config`)
 
-#### `server/config/env.js`
+#### `server/config/env.ts`
 * **What it does:** Validates and freezes all environment configuration on boot. Checks that `JWT_SECRET` is at least 32 characters, database connection variables are present, and `CORS_ORIGINS` is set in production. Shuts down immediately with a clear error message if any variable is missing or invalid (**Fail-Fast Principle**).
 * **Core Concepts to Search & Study:**
   * `Fail-Fast Principle`: Halting execution at startup rather than encountering silent or delayed runtime crashes.
   * `Immutable Configuration Objects` (`Object.freeze`): Preventing code from accidentally mutating configuration at runtime.
 
-#### `server/config/database.js`
-* **What it does:** Instantiates the Sequelize ORM connection pool to MySQL using environment variables (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`).
+#### `server/config/database.ts`
+* **What it does:** Instantiates the Sequelize connection using the validated environment configuration. PostgreSQL is the active default dialect; the configuration can also select MySQL for the migration utility.
 * **Core Concepts to Search & Study:**
   * `Object-Relational Mapping (ORM)`: Translating SQL tables and rows into JavaScript classes and objects.
   * `Connection Pooling`: Reusing database TCP sockets (`max: 5`, `min: 0`, `acquire: 30000`, `idle: 10000`) instead of opening a new handshake on every query.
 
-#### `server/config/upload.js`
+#### `server/config/upload.ts`
 * **What it does:** Configures `multer` for multipart form data uploads. Restricts upload sizes to 10 MB, enforces strict MIME and extension whitelisting (images & docs), and exposes `safeDeleteUpload(fileUrl)` to delete old files without risking directory traversal.
 * **Core Concepts to Search & Study:**
   * `Multipart Form-Data Handling`: How binary files are parsed over HTTP.
@@ -337,14 +337,14 @@ The backend is an Express.js REST API providing secure endpoints for authenticat
 
 ### Backend Modules (`/server/middleware`)
 
-#### `server/middleware/auth.js`
-* **What it does:** Provides `authMiddleware` (validates incoming JWT tokens from `Authorization: Bearer <token>` and attaches `req.user`) and `adminMiddleware` (verifies `req.user.role === 'admin'`).
+#### `server/middleware/auth.ts`
+* **What it does:** Provides authentication middleware that validates the `adei_token` cookie or an Authorization bearer token, attaches the decoded user to the request, and includes a role check for administrator routes.
 * **Core Concepts to Search & Study:**
   * `Stateless Authentication`: Verifying identity cryptographically via JWT without querying a session table.
   * `Role-Based Access Control (RBAC)`: Guarding sensitive endpoints based on user roles (`admin` vs `user`).
   * `Token Verification & Expiration`: Handling invalid, expired, or tampered signatures.
 
-#### `server/middleware/errorHandler.js`
+#### `server/middleware/errorHandler.ts`
 * **What it does:** Provides `asyncWrapper` (catches unhandled async errors and forwards them to Express), `errorMiddleware` (central 4-argument Express error handler translating Multer, JSON syntax, and database errors into clean JSON), and `notFoundMiddleware` (`404 NOT_FOUND`).
 * **Core Concepts to Search & Study:**
   * `Express Centralized Error Handling`: The special `(err, req, res, next)` 4-argument signature.
@@ -355,93 +355,93 @@ The backend is an Express.js REST API providing secure endpoints for authenticat
 
 ### Backend Modules (`/server/models`)
 
-#### `server/models/index.js`
+#### `server/models/index.ts`
 * **What it does:** Central model registry. Loads and exports all models, and defines database relationships (e.g. `Club.hasMany(News)`, `Club.hasMany(Event)`).
 * **Core Concepts to Search & Study:**
   * `Relational Data Modeling`: Primary keys, foreign keys (`clubId`), and cascade behavior.
   * `Sequelize Associations`: `hasMany`, `belongsTo`, and eager-loading (`include: [...]`).
 
-#### `server/models/User.js`
+#### `server/models/User.ts`
 * **What it does:** Database schema for users. Stores `username`, `email` (unique), `password` (hashed, validated with a minimum length of 8 characters), `role` (`'user'` or `'admin'`), badge flags (`is_president`, `is_bureau_adei`, etc.), and `lastPasswordChange`.
 * **Core Concepts to Search & Study:**
   * `Model-Level Validation`: Using Sequelize's built-in `validate: { len: [8, 255] }` constraint to enforce business rules before SQL execution.
   * `Salted Password Hashing`: Why raw passwords are never saved and must be hashed with bcrypt.
   * `Enumerated Types (ENUM)` in SQL.
 
-#### `server/models/News.js` & `server/models/Event.js`
+#### `server/models/News.ts` & `server/models/Event.ts`
 * **What it does:** Schemas for campus news articles and events. Track titles, descriptions, dates, category tags, organizer name, foreign key `clubId`, and uploaded file paths (`image`, `document`).
 * **Core Concepts to Search & Study:**
   * `Foreign Key Constraints`: Linking news and events to the organizing student club.
 
-#### `server/models/Club.js`
+#### `server/models/Club.ts`
 * **What it does:** Schema for student technical/cultural clubs. Stores president details, contact info, social links, and serialized JSON text for `activities` and `achievements`.
 * **Core Concepts to Search & Study:**
-  * `JSON Serialization in SQL Text Columns`: Storing structured lists in standard MySQL text fields.
+  * `PostgreSQL JSONB`: Storing structured club activities and achievements as JSONB values.
 
-#### `server/models/Feedback.js`
+#### `server/models/Feedback.ts`
 * **What it does:** Schema for anonymous or user-submitted suggestions/issues. Stores message content, feedback category (`'suggestion'`, `'bug'`, `'autre'`), and optional `userId`.
 * **Core Concepts to Search & Study:**
   * `Optional Relational Links`: Supporting both guest submissions and authenticated user submissions.
 
-#### `server/models/Filiere.js`
+#### `server/models/Filiere.ts`
 * **What it does:** Schema for engineering degree tracks (e.g. `3IACN`, `GDNC`, `ISDIA`, `CPI`). Tracks degree name, abbreviation, contact info for class delegates, syllabus PDF link, and display sort order.
 * **Core Concepts to Search & Study:**
   * `Ordered Entity Sorting`: Using `order_display` for manual reordering in UI dashboards.
 
-#### `server/models/ADEIMember.js` & `server/models/Partner.js`
+#### `server/models/ADEIMember.ts` & `server/models/Partner.ts`
 * **What it does:** Schemas for ADEI executive bureau members and corporate sponsors/partners. Stores names, executive roles, photos, sponsor logos, and website links.
 
 ---
 
 ### Backend Modules (`/server/routes`)
 
-#### `server/routes/auth.routes.js`
+#### `server/routes/auth.routes.ts`
 * **What it does:** Public authentication endpoints: `POST /api/login` (rate-limited, verifies bcrypt password, issues 24-hour signed JWT) and `POST /api/logout`.
 * **Core Concepts to Search & Study:**
   * `Brute-Force Protection`: Using `express-rate-limit` to restrict attempts to 20 per 15 minutes.
   * `JWT Signature Generation`: `jwt.sign(payload, secret, { expiresIn: '24h' })`.
 
-#### `server/routes/users.routes.js`
+#### `server/routes/users.routes.ts`
 * **What it does:** User self-management (`GET /api/users/me`, `GET /password-security`, `POST /change-password`) and admin user management (CRUD). Protects against deleting the last remaining admin.
 * **Core Concepts to Search & Study:**
   * `Data Projection / Exclude Queries`: `attributes: { exclude: ['password'] }` so hashes are never returned.
   * `Business Rule Invariants`: Guarding critical system states (preventing admin lockout).
 
-#### `server/routes/news.routes.js` & `server/routes/events.routes.js`
+#### `server/routes/news.routes.ts` & `server/routes/events.routes.ts`
 * **What it does:** Public read endpoints with 30-second in-memory caching (`GET /api/news`, `GET /api/events`), admin CRUD with dual uploads (`upload.fields`), and chronological reordering (`PATCH /:id/reorder`).
 * **Core Concepts to Search & Study:**
   * `Read Caching & Cache Invalidation`: Storing queries in memory and evicting with `clearCache()` on create/update/delete.
   * `Chronological Date Swapping`: Swapping `createdAt` timestamps to reorder items in ordered feeds.
 
-#### `server/routes/clubs.routes.js`
+#### `server/routes/clubs.routes.ts`
 * **What it does:** Handles clubs listing and management. Automatically deserializes `activities` and `achievements` from JSON/strings into native JavaScript arrays for the frontend, and handles club logo uploads.
 * **Core Concepts to Search & Study:**
   * `Data Transformation Layer (DTO / Serializer)`: Adapting database representation to client API contracts.
 
-#### `server/routes/filieres.routes.js`
+#### `server/routes/filieres.routes.ts`
 * **What it does:** Endpoints for engineering filières. Handles validation errors (`SequelizeUniqueConstraintError`, `SequelizeValidationError`) and filters active filières for the student portal.
 * **Core Concepts to Search & Study:**
   * `Error Specialization`: Mapping specific database constraint errors to human-readable 400 responses.
 
-#### `server/routes/feedbacks.routes.js`
+#### `server/routes/feedbacks.routes.ts`
 * **What it does:** Handles public read of testimonials (`/public`), admin full detail access, spam-limited submission (`POST /` protected by `feedbackLimiter`), and marking feedbacks as read.
 * **Core Concepts to Search & Study:**
   * `Soft State Updates`: Toggling boolean flags (`read: true`) without deleting data.
 
-#### `server/routes/partners.routes.js` & `server/routes/adeiMembers.routes.js`
+#### `server/routes/partners.routes.ts` & `server/routes/adeiMembers.routes.ts`
 * **What it does:** Partner sponsors and bureau members. Handles single file uploads (`upload.single('logo')`, `upload.single('photo')`), safe file replacement on updates, and partner manual ordering (`PATCH /:id/reorder`).
 
 ---
 
 ### Backend Utilities & Scripts (`/server/utils` & `/server/scripts`)
 
-#### `server/utils/cache.js`
+#### `server/utils/cache.ts`
 * **What it does:** A lightweight in-memory cache backed by a JavaScript `Map`. Stores cached responses for 30,000ms (30 seconds) and provides `getCachedData`, `setCachedData`, and `clearCache`.
 * **Core Concepts to Search & Study:**
   * `In-Memory Caching (TTL Pattern)`: Time-to-live caching to reduce database read load.
   * `Cache Coherence & Eviction`: Ensuring mutations purge stale cached data immediately.
 
-#### `server/utils/sanitize.js`
+#### `server/utils/sanitize.ts`
 * **What it does:** Whitelist dictionary (`ALLOWED_FIELDS`) and `pickFields(body, type)` helper that extracts only explicitly permitted fields from request bodies.
 * **Core Concepts to Search & Study:**
   * `Mass Assignment Vulnerability / Over-Posting`: Preventing malicious users from injecting unauthorized fields (e.g. `role: 'admin'`, `id: 5`) into ORM create/update calls.
@@ -521,32 +521,32 @@ Built with **Vite 8**, **React 19**, **TypeScript**, **Tailwind CSS v4**, **shad
   * Multi-Stage Builds: Compiling TypeScript/Vite in a build container, discarding development dependencies in the final image.
 
 #### `frontend/package.json`
-* **What it does:** Defines frontend dependencies (`react`, `react-dom`, `react-router-dom`, `framer-motion`, `lucide-react`, `axios`) and CRA scripts.
+* **What it does:** Defines the React and Vite frontend dependencies and scripts: `npm run dev` starts Vite, `npm run build` type-checks and builds the production bundle, and `npm run lint` runs Oxlint.
 
-#### `frontend/src/index.js`
-* **What it does:** React application root. Mounts `<App />` into the DOM element `<div id="root">` using React 19's `createRoot` API.
+#### `frontend/src/main.tsx`
+* **What it does:** Application entry point. Mounts the app with React 19 and wraps it in the query, theme, authentication, and router providers.
 * **Core Concepts to Search & Study:**
   * `Virtual DOM Mounting & Concurrent React`.
 
-#### `frontend/src/App.jsx`
-* **What it does:** The client routing hub. Wraps the app in `ThemeProvider` and `AuthProvider`, defines all public routes (`/`, `/news`, `/events`, `/clubs`, `/filieres`, `/login`, etc.), and wraps `/admin/*` routes in `<ProtectedRoute requiredRole="admin">`.
+#### `frontend/src/App.tsx`
+* **What it does:** Defines the client-side routes and lazy-loads page modules. Global providers are assembled in `main.tsx`; protected routes use the shared `ProtectedRoute` component.
 * **Core Concepts to Search & Study:**
   * `Declarative Client-Side Routing`: Handling navigation without browser page reloads.
   * `Route Guards & Higher-Order Components (HOC)`.
 
-#### `frontend/src/AuthContext.jsx`
-* **What it does:** Global authentication state provider. Manages `user`, `token`, `login()`, `logout()`, stores JWT tokens in `localStorage`, and keeps auth state persistent across browser refreshes.
+#### `frontend/src/context/AuthContext.tsx`
+* **What it does:** Provides the current user and login/logout actions. React Query loads the current session, while the server stores the JWT in an HTTP-only cookie rather than frontend local storage.
 * **Core Concepts to Search & Study:**
   * `React Context API`: Avoiding "prop drilling" by sharing user session state across the component tree.
-  * `Client Storage (localStorage)`: Storing authentication tokens on the client.
+  * `HTTP-Only Session Cookies`: Keeping the authentication token inaccessible to frontend JavaScript.
 
-#### `frontend/src/config/api.js`
-* **What it does:** Centralized Axios HTTP client. Sets `baseURL` to `http://localhost:5001/api` and attaches an Axios request interceptor that automatically injects `Authorization: Bearer <token>` into outgoing requests.
+#### `frontend/src/lib/api.ts`
+* **What it does:** Centralized `fetch` helper. Uses `VITE_API_URL` when configured, sends cookies with requests, and provides Cloudinary image URL and responsive source-set helpers.
 * **Core Concepts to Search & Study:**
-  * `HTTP Interceptors`: Automatically modifying requests (injecting headers) before they leave the browser.
+  * `Fetch Credentials`: Sending the HTTP-only session cookie with API requests.
 
-#### `frontend/src/contexts/ThemeContext.jsx`
-* **What it does:** Manages dark/light theme switching by toggling `theme-dark` or `theme-light` classes on `document.documentElement` and persisting preferences in `localStorage`.
+#### `frontend/src/context/ThemeContext.tsx`
+* **What it does:** Manages the light/dark theme, toggles the `dark` class on the document root, and persists the selection as `adei-theme` in local storage.
 * **Core Concepts to Search & Study:**
   * `Theme Switching with CSS Variables`: Modifying root tokens (`--bg-primary`, `--text-primary`) dynamically.
 
@@ -554,10 +554,10 @@ Built with **Vite 8**, **React 19**, **TypeScript**, **Tailwind CSS v4**, **shad
 
 ### Frontend Components (`/frontend/src/components`)
 
-* **`ModernNavbar.jsx` & `NavIcons.jsx`:** Main navigation bar with responsive mobile hamburger drawer, active link indicators, and admin panel shortcut button.
-* **`Footer.jsx`:** Site footer with school contact information, social links, and ADEI credits.
-* **`ProtectedRoute.jsx`:** Security barrier component. Inspects `useAuth()`. If the user is unauthenticated or not an admin, immediately redirects to `/login`.
-* **`AdminNavigation.jsx`:** Side/top navigation tab system for switching between admin management sections (News, Events, Clubs, Filières, Feedbacks, Users, Partners, Members).
+* **`Layout.tsx` and shared components:** Provide the site shell and reusable navigation, forms, dialogs, event galleries, and administration controls.
+* **`ProtectedRoute.tsx`:** Restricts routes using the current authenticated user and required role.
+* Components are organized by feature under `components/admin`, `components/clubs`, `components/common`, `components/ensa`, `components/events`, `components/feedback`, and `components/ui`.
+
 * **`DetailsModal.jsx`:** Reusable animated popup modal dialog for viewing event/club details.
 * **`ErrorBoundary.jsx`:** React error boundary that catches component rendering crashes and displays a recovery fallback rather than a blank white screen.
 * **`FloatingThemeToggle.jsx`:** Animated floating button to toggle light and dark modes.
@@ -634,7 +634,7 @@ Use these exact terms in Google, YouTube, or documentation searches to master th
 ### 5. Frontend & React
 * **`Single Page Application (SPA) Routing`**: How HTML5 History API handles navigation without page reloads.
 * **`React Context API & State Management`**: Providing global state (Authentication, Themes) without prop drilling.
-* **`Axios Request & Response Interceptors`**: Automatically attaching bearer tokens and intercepting 401 Unauthorized responses.
+* **`Cookie-Based API Requests`**: Sending the HTTP-only session cookie with `fetch` and handling unsuccessful API responses.
 * **`React Error Boundary Pattern`**: Catching JavaScript rendering exceptions and presenting fallback user interfaces.
 * **`CSS Custom Properties (Variables) Theming`**: Implementing system-wide light/dark themes in pure CSS.
 
@@ -652,11 +652,11 @@ Use these exact terms in Google, YouTube, or documentation searches to master th
 
 * **`ETL (Extract, Transform, Load)`** :
   * **Ce que c'est :** Le processus industriel qui extrait les données brutes d'une source (MySQL), transforme les types incompatibles (ex: convertir les `1`/`0` de MySQL en vrais `true`/`false` pour le type `BOOLEAN` strict de Postgres, adapter les formats de dates), et charge les lignes dans le système cible.
-  * **Où dans le code :** [server/scripts/migrateMysqlToPostgres.js](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/scripts/migrateMysqlToPostgres.js).
+  * **Où dans le code :** [server/scripts/migrateMysqlToPostgres.js](server/scripts/migrateMysqlToPostgres.js).
 
 * **`Idempotence`** :
   * **Ce que c'est :** Propriété fondamentale d'une opération garantissant que l'exécuter 1 fois ou 100 fois produit exactement le même résultat final sans créer de doublons ni d'erreurs (ex: `bulkCreate` avec `ignoreDuplicates: true`, vérification d'existence avant création, synchronisation sans écrasement anarchique).
-  * **Où dans le code :** [server/scripts/createAdmin.js](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/scripts/createAdmin.js) et [server/scripts/migrateMysqlToPostgres.js](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/scripts/migrateMysqlToPostgres.js).
+  * **Où dans le code :** [server/scripts/createAdmin.js](server/scripts/createAdmin.js) et [server/scripts/migrateMysqlToPostgres.js](server/scripts/migrateMysqlToPostgres.js).
 
 * **`Séquences PostgreSQL & setval()`** :
   * **Ce que c'est :** Dans PostgreSQL, l'auto-incrémentation repose sur un objet interne nommé `sequence`. Lorsqu'on injecte des lignes avec des IDs explicites lors d'une migration, la séquence ne s'incrémente pas toute seule.
@@ -670,23 +670,23 @@ Use these exact terms in Google, YouTube, or documentation searches to master th
 ### 🛡️ Sécurité & Bonnes Pratiques Backend (Phase 2 Hardening)
 
 * **`Principe Fail-Fast`** :
-  * **Ce que c'est :** Le système vérifie sa configuration ([server/config/env.js](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/config/env.js)) dès la première milliseconde au démarrage et refuse de se lancer si une variable critique est absente ou invalide (ex: `JWT_SECRET` < 32 caractères).
+  * **Ce que c'est :** Le système vérifie sa configuration ([server/config/env.ts](server/config/env.ts)) dès la première milliseconde au démarrage et refuse de se lancer si une variable critique est absente ou invalide (ex: `JWT_SECRET` < 32 caractères).
   * **Pourquoi :** Évite les plantages silencieux ou tardifs en pleine production lors d'un appel utilisateur.
 
 * **`Défense en Profondeur (Defense in Depth)`** :
   * **Ce que c'est :** Ne jamais faire confiance à une seule barrière de sécurité ; appliquer les règles à toutes les couches.
-  * **Exemple concret :** La règle du mot de passe à 8 caractères minimum est vérifiée en temps réel dans le navigateur ([frontend/src/pages/Profile.jsx](file:///c:/Users/asus/Desktop/projects/ADEI-Website/frontend/src/pages/Profile.jsx)), validée dans la route API ([server/routes/users.routes.js](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/routes/users.routes.js)), et contrainte au niveau de la persistance par l'ORM ([server/models/User.js](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/models/User.js)).
+  * **Exemple concret :** La règle du mot de passe à 8 caractères minimum est vérifiée en temps réel dans le navigateur ([frontend/src/pages/ProfilePage.tsx](frontend/src/pages/ProfilePage.tsx)), validée dans la route API ([server/routes/users.routes.ts](server/routes/users.routes.ts)), et contrainte au niveau de la persistance par l'ORM ([server/models/User.ts](server/models/User.ts)).
 
 * **`Verrouillage CORS (Cross-Origin Resource Sharing)`** :
   * **Ce que c'est :** Mécanisme de sécurité du navigateur qui bloque les requêtes provenant d'autres domaines web non autorisés.
-  * **Où dans le code :** [server/index.js](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/index.js) vérifie dynamiquement l'en-tête `Origin` contre la liste blanche stricte `CORS_ORIGINS`.
+  * **Où dans le code :** [server/index.ts](server/index.ts) vérifie dynamiquement l'en-tête `Origin` contre la liste blanche stricte `CORS_ORIGINS`.
 
 * **`Reverse Proxy & Trust Proxy (X-Forwarded-For)`** :
   * **Ce que c'est :** Quand une requête passe à travers un reverse proxy (Docker, Nginx, Cloudflare), l'adresse IP réelle de l'utilisateur est transmise dans l'en-tête `X-Forwarded-For`.
   * **Pourquoi :** Sans `app.set('trust proxy', 1)`, Express croit que toutes les requêtes proviennent du conteneur proxy lui-même, faussant les logs et le rate limiting.
 
 * **`Prévention du Mass Assignment (Over-Posting)`** :
-  * **Ce que c'est :** Filtrer strictement les champs autorisés (`pickFields` dans [server/utils/sanitize.js](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/utils/sanitize.js)) avant de les passer à l'ORM, pour empêcher un utilisateur malveillant d'escalader ses privilèges en injectant `{ role: "admin" }` dans son profil.
+  * **Ce que c'est :** Filtrer strictement les champs autorisés (`pickFields` dans [server/utils/sanitize.ts](server/utils/sanitize.ts)) avant de les passer à l'ORM, pour empêcher un utilisateur malveillant d'escalader ses privilèges en injectant `{ role: "admin" }` dans son profil.
 
 * **`Hachage Salé avec Bcrypt`** :
   * **Ce que c'est :** Un algorithme à coût paramétrable (10 salt rounds) à sens unique qui rend impossible de retrouver le mot de passe original même si la base de données venait à être compromise, le sel protégeant contre les attaques par tables arc-en-ciel (*rainbow tables*).
@@ -696,15 +696,15 @@ Use these exact terms in Google, YouTube, or documentation searches to master th
 ### 🧪 Tests Automatisés & Qualité Logicielle (Job 2)
 
 * **`Découplage app.js / index.js (Testabilité Express)`** :
-  * **Ce que c'est :** Séparer la définition de l'application Express ([server/app.js](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/app.js)) de l'ouverture du port réseau `app.listen()` ([server/index.js](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/index.js)).
+  * **Ce que c'est :** Séparer la définition de l'application Express ([server/app.ts](server/app.ts)) de l'ouverture du port réseau `app.listen()` ([server/index.ts](server/index.ts)).
   * **Pourquoi :** Permet à Supertest d'injecter des requêtes HTTP directement en mémoire sans entrer en conflit avec le port `5001` déjà ouvert (`EADDRINUSE`).
 
 * **`Smoke Tests (Tests de Fumée) & Supertest`** :
   * **Ce que c'est :** Une batterie rapide de tests d'intégration qui vérifie que les fonctionnalités vitales répondent correctement (Health, GETs, Auth 200/401/403, CRUD complet, 404, Rate Limiting 429).
-  * **Où dans le code :** [server/tests/smoke.test.js](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/tests/smoke.test.js).
+  * **Où dans le code :** [server/tests/smoke.test.js](server/tests/smoke.test.js).
 
 * **`Isolation de Base de Test & Safety Guard (Garde-Fou)`** :
-  * **Ce que c'est :** Faire tourner les tests sur une base dédiée (`adei_test`) protégée par une vérification stricte (`assertTestDatabase()` dans [server/tests/setup.js](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/tests/setup.js)) qui interdit tout `sync({ force: true })` sur une autre base.
+  * **Ce que c'est :** Faire tourner les tests sur une base dédiée (`adei_test`) protégée par une vérification stricte (`assertTestDatabase()` dans [server/tests/setup.js](server/tests/setup.js)) qui interdit tout `sync({ force: true })` sur une autre base.
 
 * **`Exécution Séquentielle (--runInBand) & Race Conditions`** :
   * **Ce que c'est :** Forcer Jest à exécuter les fichiers de tests les uns après les autres lorsqu'ils partagent une même base SQL afin d'éviter qu'un test ne vide une table pendant qu'un autre y écrit.
@@ -717,15 +717,15 @@ Use these exact terms in Google, YouTube, or documentation searches to master th
 ### 🔐 Sécurité Avancée : Magic Bytes, Cookies `httpOnly` & Modération (Job 3)
 
 * **`Principe Safe by Default (Drapeau CLI --reset)`** :
-  * **Ce que c'est :** Un outil de maintenance ([server/scripts/createAdmin.js](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/scripts/createAdmin.js)) ne doit jamais écraser une donnée sensible (mot de passe admin) sans une intention explicite passée via `process.argv.includes('--reset')`.
+  * **Ce que c'est :** Un outil de maintenance ([server/scripts/createAdmin.js](server/scripts/createAdmin.js)) ne doit jamais écraser une donnée sensible (mot de passe admin) sans une intention explicite passée via `process.argv.includes('--reset')`.
 
 * **`Validation par Magic Bytes (File Signature vs MIME Spoofing)`** :
   * **Ce que c'est :** L'extension (`.jpg`) et l'en-tête HTTP `Content-Type` sont faciles à falsifier. Les **Magic Bytes** sont les premiers octets binaires réels gravés dans le fichier (`FF D8 FF` pour JPEG, `89 50 4E 47` pour PNG, `%PDF` pour PDF).
-  * **Où dans le code :** Middleware `validateUploadedFiles` dans [server/config/upload.js](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/config/upload.js) utilisant `file-type` — supprime immédiatement tout fichier falsifié du disque et renvoie `400`.
+  * **Où dans le code :** Middleware `validateUploadedFiles` dans [server/config/upload.ts](server/config/upload.ts) utilisant `file-type` — supprime immédiatement tout fichier falsifié du disque et renvoie `400`.
 
 * **`Cookie httpOnly + SameSite vs localStorage (Arbitrage XSS / CSRF)`** :
   * **Ce que c'est :** Stocker un JWT dans `localStorage` l'expose aux attaques **XSS** (lecture par JavaScript malveillant). Un cookie **`httpOnly`** est invisible pour `document.cookie` et envoyé automatiquement par le navigateur (`credentials: 'include'` / `axios.defaults.withCredentials = true`), tandis que `SameSite` protège contre le **CSRF**.
-  * **Où dans le code :** [server/routes/auth.routes.js](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/routes/auth.routes.js), [server/middleware/auth.js](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/middleware/auth.js) et [frontend/src/AuthContext.jsx](file:///c:/Users/asus/Desktop/projects/ADEI-Website/frontend/src/AuthContext.jsx).
+  * **Où dans le code :** [server/routes/auth.routes.ts](server/routes/auth.routes.ts), [server/middleware/auth.ts](server/middleware/auth.ts) et [frontend/src/context/AuthContext.tsx](frontend/src/context/AuthContext.tsx).
 
 * **`Modération par Défaut (isPublished: false)`** :
   * **Ce que c'est :** Tout contenu soumis par un utilisateur externe (feedback anonyme) reste masqué par défaut jusqu'à approbation par un administrateur (`PUT /api/feedbacks/:id/publish`), protégé contre l'auto-publication par `pickFields`.
@@ -765,20 +765,20 @@ Use these exact terms in Google, YouTube, or documentation searches to master th
 ### 📐 Contrat d'API, Validation Zod & Pagination (Job 7)
 
 * **`Enveloppe de Réponse Uniforme (Response Envelope)`** :
-  * **Ce que c'est :** Garantir que 100% des routes renvoient exactement `{ success: true, data, meta? }` ou `{ success: false, data: null, error: { code, message, details? } }` via [server/utils/response.js](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/utils/response.js).
+  * **Ce que c'est :** Garantir que 100% des routes renvoient exactement `{ success: true, data, meta? }` ou `{ success: false, data: null, error: { code, message, details? } }` via [server/utils/response.ts](server/utils/response.ts).
 
 * **`Validation de Schémas avec Zod`** :
-  * **Ce que c'est :** Valider et nettoyer automatiquement `req.body` avant même d'entrer dans le controller grâce au middleware [server/middleware/validate.js](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/middleware/validate.js) et aux schémas [server/validators/schemas.js](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/validators/schemas.js) (rejette en `400 VALIDATION_ERROR`).
+  * **Ce que c'est :** Valider et nettoyer automatiquement `req.body` avant même d'entrer dans le controller grâce au middleware [server/middleware/validate.ts](server/middleware/validate.ts) et aux schémas [server/validators/schemas.ts](server/validators/schemas.ts) (rejette en `400 VALIDATION_ERROR`).
 
 * **`Pagination Offset/Limit & Invalidation de Cache par Préfixe`** :
-  * **Ce que c'est :** Découper les listes (`?page=1&limit=20` via `findAndCountAll`) et nettoyer toutes les pages en cache (`news:p1:l50`, `news:p2:l50`) d'un coup dans [server/utils/cache.js](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/utils/cache.js).
+  * **Ce que c'est :** Découper les listes (`?page=1&limit=20` via `findAndCountAll`) et nettoyer toutes les pages en cache (`news:p1:l50`, `news:p2:l50`) d'un coup dans [server/utils/cache.ts](server/utils/cache.ts).
 
 ---
 
 ### 🔷 TypeScript Strict & Types Dérivés de Zod (Job 8)
 
 * **`Inférence de Types Zod (z.infer<typeof Schema>)`** :
-  * **Ce que c'est :** Générer automatiquement les types TypeScript (`CreateUserInput`, `NewsCreateInput`, etc.) depuis vos schémas Zod dans [server/validators/schemas.ts](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/validators/schemas.ts) — une seule source de vérité pour la validation à l'exécution ET le typage statique.
+  * **Ce que c'est :** Générer automatiquement les types TypeScript (`CreateUserInput`, `NewsCreateInput`, etc.) depuis vos schémas Zod dans [server/validators/schemas.ts](server/validators/schemas.ts) — une seule source de vérité pour la validation à l'exécution ET le typage statique.
 
 * **`Declaration Merging Express (server/types/express.d.ts)`** :
   * **Ce que c'est :** Étendre l'interface globale `Express.Request` pour typer `req.user?: AuthUserPayload` dans tous les middlewares et controllers.
@@ -795,23 +795,23 @@ Use these exact terms in Google, YouTube, or documentation searches to master th
 
 * **`Composants Headless & Architecture shadcn/ui ("base-nova")`** :
   * **Ce que c'est :** Intégration de 12 composants modernes shadcn/ui basés sur les primitives accessibles `@base-ui/react` et l'utilitaire `cn` (`Button`, `Input`, `Textarea`, `Label`, `Card`, `Badge`, `Avatar`, `Separator`, `Dialog`, `Sheet`, `Tabs`, `Sonner`).
-  * **Pourquoi :** Le code source des composants vit directement dans [frontend/src/components/ui/](file:///c:/Users/asus/Desktop/projects/ADEI-Website/frontend/src/components/ui/) plutôt que dans un paquet npm opaque, offrant un contrôle visuel et stylistique total.
+  * **Pourquoi :** Le code source des composants vit directement dans [frontend/src/components/ui/](frontend/src/components/ui/) plutôt que dans un paquet npm opaque, offrant un contrôle visuel et stylistique total.
 
 * **`TanStack Query v5 (Server State vs Client State)`** :
   * **Ce que c'est :** Séparation nette entre l'état local du navigateur (saisie de formulaires, onglets ouverts) et l'état serveur distant (données API).
   * **Pourquoi :** Remplace les chaînes complexes de `useEffect`, `useState` et drapeaux de chargement par des hooks déclaratifs (`useQuery`, `useMutation`), avec mise en cache automatique et invalidation ciblée (`queryClient.invalidateQueries`) lors des ajouts/modifications/suppressions.
 
 * **`Flux Unifié & Polymorphisme Client (Unified Feed Pattern)`** :
-  * **Ce que c'est :** Fusionner deux entités distinctes (actualités et événements) au sein d'une route unique [frontend/src/pages/NewsPage.tsx](file:///c:/Users/asus/Desktop/projects/ADEI-Website/frontend/src/pages/NewsPage.tsx) avec tri chronologique combiné et filtres polymorphiques (`Tout`, `Actualités`, `Événements`, catégories).
+  * **Ce que c'est :** Fusionner deux entités distinctes (actualités et événements) au sein d'une route unique [frontend/src/pages/NewsPage.tsx](frontend/src/pages/NewsPage.tsx) avec tri chronologique combiné et filtres polymorphiques (`Tout`, `Actualités`, `Événements`, catégories).
 
 * **`Gestion Temporelle des Mandats (Archives Historiques du Bureau ADEI)`** :
-  * **Ce que c'est :** Ajout d'une colonne de discrimination temporelle `mandate` (ex: `2025/2026`, `2024/2025`, `2023/2024`) dans la table `adei_members` via migration Sequelize horodatée, permettant de préserver la mémoire de l'école et de basculer dynamiquement d'un bureau exécutif à l'autre sur [frontend/src/pages/AdeiPage.tsx](file:///c:/Users/asus/Desktop/projects/ADEI-Website/frontend/src/pages/AdeiPage.tsx) tout en administrant chaque membre et mandat depuis le Dashboard.
+  * **Ce que c'est :** Ajout d'une colonne de discrimination temporelle `mandate` (ex: `2025/2026`, `2024/2025`, `2023/2024`) dans la table `adei_members` via migration Sequelize horodatée, permettant de préserver la mémoire de l'école et de basculer dynamiquement d'un bureau exécutif à l'autre sur [frontend/src/pages/AdeiPage.tsx](frontend/src/pages/AdeiPage.tsx) tout en administrant chaque membre et mandat depuis le Dashboard.
 
 * **`Boucle de Feedback Non-Bloquante (Sonner Toasts)`** :
   * **Ce que c'est :** Remplacement de toutes les fenêtres bloquantes `window.alert()` ou des messages de statut enfouis par un composant toast riche (`<Toaster richColors position="top-right" />`), confirmant instantanément les créations, suppressions, likes, et erreurs d'authentification.
 
 * **`Authentification SPA par Cookie httpOnly (credentials: 'include')`** :
-  * **Ce que c'est :** Le frontend ne stocke aucun JWT en clair dans `localStorage`. Les requêtes API ([frontend/src/lib/api.ts](file:///c:/Users/asus/Desktop/projects/ADEI-Website/frontend/src/lib/api.ts)) envoient systématiquement le cookie sécurisé `adei_token` (`credentials: 'include'`), et `AuthContext` interroge `GET /api/users/me` au démarrage pour hydrater la session de l'utilisateur de manière imperméable aux failles XSS.
+  * **Ce que c'est :** Le frontend ne stocke aucun JWT en clair dans `localStorage`. Les requêtes API ([frontend/src/lib/api.ts](frontend/src/lib/api.ts)) envoient systématiquement le cookie sécurisé `adei_token` (`credentials: 'include'`), et `AuthContext` interroge `GET /api/users/me` au démarrage pour hydrater la session de l'utilisateur de manière imperméable aux failles XSS.
 
 ---
 
@@ -822,38 +822,38 @@ Use these exact terms in Google, YouTube, or documentation searches to master th
   * **Pourquoi :** Si une application sauvegarde les uploads sur le disque local (`server/uploads`), toutes les images disparaissent lors de la prochaine mise à jour de l'application.
 
 * **`Pattern Strategy / Adapter (Storage Service)`** :
-  * **Ce que c'est :** La création d'une interface abstraite `IStorageProvider` ([server/services/storage.service.ts](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/services/storage.service.ts)) avec `saveFile` et `deleteFile`. Le code métier ne sait pas où les fichiers atterrissent physiquement : en développement, il utilise le disque local ; en production, il bascule de manière transparente sur Cloudinary ou un bucket S3/R2 sans changer une seule ligne de code dans les contrôleurs.
+  * **Ce que c'est :** La création d'une interface abstraite `IStorageProvider` ([server/services/storage.service.ts](server/services/storage.service.ts)) avec `saveFile` et `deleteFile`. Le code métier ne sait pas où les fichiers atterrissent physiquement : en développement, il utilise le disque local ; en production, il bascule de manière transparente sur Cloudinary ou un bucket S3/R2 sans changer une seule ligne de code dans les contrôleurs.
 
 * **`Dégradation Élégante (Graceful Degradation)`** :
   * **Ce que c'est :** Si le service distant Cloudinary est inaccessible ou que ses clés API sont manquantes, le système ne crash pas : il se replie automatiquement et en douceur sur le stockage local avec un avertissement dans les logs.
 
 * **`Intégration Continue (Continuous Integration - CI)`** :
-  * **Ce que c'est :** L'automatisation complète de la validation de code. À chaque `git push` ou Pull Request, GitHub Actions ([.github/workflows/ci.yml](file:///c:/Users/asus/Desktop/projects/ADEI-Website/.github/workflows/ci.yml)) instancie une machine virtuelle Ubuntu propre, monte un conteneur de service PostgreSQL 16 éphémère, compile TypeScript (`tsc`), exécute toutes les migrations, lance les 26 tests Jest, et compile le bundle de production de `frontend`.
+  * **Ce que c'est :** L'automatisation complète de la validation de code. À chaque `git push` ou Pull Request, GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) instancie une machine virtuelle Ubuntu propre, monte un conteneur de service PostgreSQL 16 éphémère, compile TypeScript (`tsc`), exécute toutes les migrations, lance les 26 tests Jest, et compile le bundle de production de `frontend`.
 
 * **`Le Problème du Routage SPA & Réécriture d'URL (SPA Fallback)`** :
   * **Ce que c'est :** Dans une Single Page Application React, les routes comme `/news` ou `/admin` sont virtuelles et gérées côté client par le navigateur. Si un utilisateur recharge la page (`F5`), le serveur d'hébergement web cherche un vrai fichier `/news/index.html` qui n'existe pas et renvoie une erreur `404 Not Found`.
-  * **La Solution :** Le fichier [frontend/vercel.json](file:///c:/Users/asus/Desktop/projects/ADEI-Website/frontend/vercel.json) ordonne au serveur de rediriger toutes les routes inconnues vers `index.html` avec un code 200, permettant à React Router de prendre le relais.
+  * **La Solution :** Le fichier [frontend/vercel.json](frontend/vercel.json) ordonne au serveur de rediriger toutes les routes inconnues vers `index.html` avec un code 200, permettant à React Router de prendre le relais.
 
 * **`Bases de Données Managées (Managed Databases) & TLS/SSL`** :
-  * **Ce que c'est :** En production, on utilise des services de base de données gérés (Neon, Supabase, Railway Postgres, AWS RDS) qui offrent des sauvegardes quotidiennes automatiques et la haute disponibilité. Ces services imposent le chiffrement des données en transit via TLS (`dialectOptions: { ssl: { require: true, rejectUnauthorized: false } }`), configuré dynamiquement dans [server/config/database.ts](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/config/database.ts).
+  * **Ce que c'est :** En production, on utilise des services de base de données gérés (Neon, Supabase, Railway Postgres, AWS RDS) qui offrent des sauvegardes quotidiennes automatiques et la haute disponibilité. Ces services imposent le chiffrement des données en transit via TLS (`dialectOptions: { ssl: { require: true, rejectUnauthorized: false } }`), configuré dynamiquement dans [server/config/database.ts](server/config/database.ts).
 
 * **`Plan de Continuité & Sauvegarde Automatisée (Disaster Recovery)`** :
-  * **Ce que c'est :** Un script de secours [server/scripts/backupDatabase.ts](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/scripts/backupDatabase.ts) (`npm run db:backup`) qui extrait un dump SQL horodaté de la base PostgreSQL vers `./backups/` et purge automatiquement les archives datant de plus de 30 jours pour éviter la saturation disque.
+  * **Ce que c'est :** Un script de secours [server/scripts/backupDatabase.ts](server/scripts/backupDatabase.ts) (`npm run db:backup`) qui extrait un dump SQL horodaté de la base PostgreSQL vers `./backups/` et purge automatiquement les archives datant de plus de 30 jours pour éviter la saturation disque.
 
 ---
 
 ### 🌐 Architecture Serverless, Proxying Vercel & Cookies Cross-Origin (Job 11)
 
 * **`Exécution Serverless & Adaptateur Express (server/api/index.ts)`** :
-  * **Ce que c'est :** Au lieu d'un processus Node.js permanent (`node server.js`) qui écoute sur un port TCP `5001`, Vercel exécute le backend sous forme de fonctions éphémères (Serverless Functions). Le fichier [server/api/index.ts](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/api/index.ts) exporte l'application Express pour que le moteur de Vercel l'invoque à chaque requête HTTP entrante.
+  * **Ce que c'est :** Au lieu d'un processus Node.js permanent (`node server.js`) qui écoute sur un port TCP `5001`, Vercel exécute le backend sous forme de fonctions éphémères (Serverless Functions). Le fichier [server/api/index.ts](server/api/index.ts) exporte l'application Express pour que le moteur de Vercel l'invoque à chaque requête HTTP entrante.
   * **Pourquoi c'est crucial :** En environnement serverless, la mémoire et le thread s'endorment (*freeze*) immédiatement après l'envoi de la réponse HTTP. Aucun traitement asynchrone d'arrière-plan non attendu (`await`) ne survit après `res.json()`.
 
 * **`Proxying Vercel SPA (/api/* Rewrites) & Découpage de Domaines`** :
-  * **Ce que c'est :** Le frontend vit sur `adei-ensa.vercel.app` et l'API sur `adei-api-phi.vercel.app`. Pour éviter les blocages de navigateurs et simplifier les appels, le fichier [frontend/vercel.json](file:///c:/Users/asus/Desktop/projects/ADEI-Website/frontend/vercel.json) réécrit les chemins `/api/:path*` directement vers le domaine d'API.
+  * **Ce que c'est :** Le frontend vit sur `adei-ensa.vercel.app` et l'API sur `adei-api-phi.vercel.app`. Pour éviter les blocages de navigateurs et simplifier les appels, le fichier [frontend/vercel.json](frontend/vercel.json) réécrit les chemins `/api/:path*` directement vers le domaine d'API.
 
 * **`Cookies Cross-Origin (SameSite=None; Secure; httpOnly)`** :
   * **Ce que c'est :** Lorsque le frontend et le backend sont hébergés sur des domaines différents, les navigateurs modernes (notamment Safari et Chrome) bloquent par défaut l'envoi de cookies d'authentification sauf si le cookie est explicitement configuré avec `SameSite: 'none'` et `Secure: true` (chiffrement HTTPS obligatoire).
-  * **Où dans le code :** [server/routes/auth.routes.ts](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/routes/auth.routes.ts) ajuste dynamiquement ces drapeaux selon `process.env.NODE_ENV === 'production'`.
+  * **Où dans le code :** [server/routes/auth.routes.ts](server/routes/auth.routes.ts) ajuste dynamiquement ces drapeaux selon `process.env.NODE_ENV === 'production'`.
 
 * **`Pooler de Connexions Neon vs Chaîne Directe pour Migrations DDL`** :
   * **Ce que c'est :** Neon fournit deux URLs de connexion : un pooler PgBouncer (`aws.neon.tech`) pour les milliers de requêtes courtes du runtime serverless, et un endpoint direct non-poolé pour les migrations de schéma DDL (`CREATE INDEX`, `ALTER TABLE`, transactions longues). Les outils de migration Sequelize CLI doivent impérativement cibler l'endpoint direct pour éviter les erreurs de mode transactionnel PgBouncer.
@@ -884,21 +884,21 @@ Use these exact terms in Google, YouTube, or documentation searches to master th
 
 * **`Conformité Loi Marocaine 09-08 (CNDP)`** :
   * **Ce que c'est :** La loi marocaine relative à la protection des personnes physiques à l'égard du traitement des données à caractère personnel.
-  * **Application dans ADEI :** La collecte des données des invités externes (nom, email, téléphone, établissement) sur [frontend/src/pages/NewsPage.tsx](file:///c:/Users/asus/Desktop/projects/ADEI-Website/frontend/src/pages/NewsPage.tsx) impose une mention légale explicite sur la finalité du traitement, les destinataires, le droit d'accès/rectification, et une case à cocher obligatoire de consentement préalable.
+  * **Application dans ADEI :** La collecte des données des invités externes (nom, email, téléphone, établissement) sur [frontend/src/pages/NewsPage.tsx](frontend/src/pages/NewsPage.tsx) impose une mention légale explicite sur la finalité du traitement, les destinataires, le droit d'accès/rectification, et une case à cocher obligatoire de consentement préalable.
 
 * **`Hachage Salé HMAC-SHA256 pour les Codes OTP`** :
   * **Ce que c'est :** Les codes à 6 chiffres envoyés par email pour la validation ou la réinitialisation de mot de passe ne sont **jamais** stockés en clair dans la base de données. Ils sont hachés avec une clé secrète serveur (`JWT_SECRET`) via `crypto.createHmac('sha256', secret)`.
   * **Pourquoi :** Si la base de données venait à être dérobée, un pirate ne peut pas lire les codes de réinitialisation en attente pour détourner les comptes des étudiants.
 
 * **`Verrouillage Anti-Brute-Force & Expiration Courte des OTPs`** :
-  * **Ce que c'est :** Une fenêtre de validité de 5 minutes couplée à un compteur d'essais (`attempts`). Au bout de 5 tentatives erronées, le code est immédiatement invalidé dans [server/services/otp.service.ts](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/services/otp.service.ts), rendant mathématiquement impossible toute attaque par force brute sur 1 000 000 de combinaisons.
+  * **Ce que c'est :** Une fenêtre de validité de 5 minutes couplée à un compteur d'essais (`attempts`). Au bout de 5 tentatives erronées, le code est immédiatement invalidé dans [server/services/otp.service.ts](server/services/otp.service.ts), rendant mathématiquement impossible toute attaque par force brute sur 1 000 000 de combinaisons.
 
 * **`Injection de Formules CSV (DDE Injection Mitigation)`** :
   * **Ce que c'est :** Une faille de sécurité où un attaquant saisit comme nom ou email une formule telle que `=cmd|'/C calc'!A0` ou `-2+3+cmd|...`. Lorsqu'un responsable de club exporte la liste au format CSV et l'ouvre dans Microsoft Excel ou LibreOffice, la formule s'exécute silencieusement sur son ordinateur.
-  * **La Solution :** Le module [frontend/src/lib/csv.ts](file:///c:/Users/asus/Desktop/projects/ADEI-Website/frontend/src/lib/csv.ts) inspecte chaque cellule exportée : si elle commence par `=`, `+`, `-`, `@`, ou `\t`, elle est automatiquement préfixée par une apostrophe simple `'`, forçant le tableur à traiter le contenu comme du texte brut inoffensif.
+  * **La Solution :** Le module [frontend/src/lib/csv.ts](frontend/src/lib/csv.ts) inspecte chaque cellule exportée : si elle commence par `=`, `+`, `-`, `@`, ou `\t`, elle est automatiquement préfixée par une apostrophe simple `'`, forçant le tableur à traiter le contenu comme du texte brut inoffensif.
 
 * **`Schémas Zod Stricts (.strict())`** :
-  * **Ce que c'est :** Par défaut, un validateur de schéma ignore les clés superflues présentes dans le JSON. L'instruction `.strict()` dans [server/validators/schemas.ts](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/validators/schemas.ts) force le rejet immédiat en `400 Bad Request` si la requête contient le moindre champ non sollicité, empêchant le contournement des gardes d'authentification ou les attaques de mass assignment.
+  * **Ce que c'est :** Par défaut, un validateur de schéma ignore les clés superflues présentes dans le JSON. L'instruction `.strict()` dans [server/validators/schemas.ts](server/validators/schemas.ts) force le rejet immédiat en `400 Bad Request` si la requête contient le moindre champ non sollicité, empêchant le contournement des gardes d'authentification ou les attaques de mass assignment.
 
 ---
 
@@ -915,16 +915,16 @@ Use these exact terms in Google, YouTube, or documentation searches to master th
   * **Ce que c'est :** Pour les opérations critiques de gouvernance (`ROSTER_EXPORT`, `USER_STATUS_UPDATE`, modifications de rôles), l'écriture dans le journal d'audit est bloquante et obligatoire. Si la table d'audit est inaccessible ou que l'insertion échoue, la requête échoue et l'action n'est pas appliquée. Aucune action critique ne peut avoir lieu en catimini sans trace auditable.
 
 * **`Suppression des Endpoints d'Audit Côté Client (Server-Side Auditing)`** :
-  * **Ce que c'est :** Ne jamais laisser le client web envoyer une requête `POST /api/audit/log-export` pour déclarer qu'il a exporté un fichier. L'audit est écrit directement par le serveur à l'intérieur du contrôleur [server/controllers/events.controller.ts](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/controllers/events.controller.ts) avec le compte réel de lignes retournées par la requête SQL et l'identité authentifiée du token.
+  * **Ce que c'est :** Ne jamais laisser le client web envoyer une requête `POST /api/audit/log-export` pour déclarer qu'il a exporté un fichier. L'audit est écrit directement par le serveur à l'intérieur du contrôleur [server/controllers/events.controller.ts](server/controllers/events.controller.ts) avec le compte réel de lignes retournées par la requête SQL et l'identité authentifiée du token.
 
 * **`Extraction d'IP Sécurisée (Express req.ip vs Spoofing X-Forwarded-For)`** :
   * **Ce que c'est :** Ne jamais lire directement `req.headers['x-forwarded-for']` car cet en-tête peut être injecté ou forgé par un client malveillant. En configurant correctement `app.set('trust proxy', 1)`, Express inspecte la chaîne des proxies et fournit l'adresse IP client certifiée via `req.ip`.
 
 * **`Auto-Audit du Visualiseur & Échappement des Métacaractères SQL`** :
-  * **Ce que c'est :** Dans le tableau de bord [frontend/src/pages/admin/AdminAuditLogsPage.tsx](file:///c:/Users/asus/Desktop/projects/ADEI-Website/frontend/src/pages/admin/AdminAuditLogsPage.tsx), la consultation du journal déclenche elle-même un log `AUDIT_LOGS_VIEW`. De plus, le moteur de recherche échappe les caractères génériques SQL (`%` et `_`) et plafonne strictement les résultats à 100 enregistrements pour prévenir tout déni de service.
+  * **Ce que c'est :** Dans le tableau de bord [frontend/src/pages/admin/AdminAuditLogsPage.tsx](frontend/src/pages/admin/AdminAuditLogsPage.tsx), la consultation du journal déclenche elle-même un log `AUDIT_LOGS_VIEW`. De plus, le moteur de recherche échappe les caractères génériques SQL (`%` et `_`) et plafonne strictement les résultats à 100 enregistrements pour prévenir tout déni de service.
 
 * **`Rate Limiting Distribué sur PostgreSQL (PostgresRateLimitStore)`** :
-  * **Ce que c'est :** En architecture Serverless, les compteurs en mémoire se réinitialisent entre cold starts et requêtes parallèles. Le store personnalisé [server/middleware/rateLimiter.ts](file:///c:/Users/asus/Desktop/projects/ADEI-Website/server/middleware/rateLimiter.ts) persiste chaque quota dans la table `rate_limits` via une requête SQL atomique `INSERT ... ON CONFLICT ("key") DO UPDATE` (avec repli en mémoire en cas d'indisponibilité), couvrant `/login`, `/send-otp`, `/register`, `/feedbacks` et `/events/:id/register-guest`.
+  * **Ce que c'est :** En architecture Serverless, les compteurs en mémoire se réinitialisent entre cold starts et requêtes parallèles. Le store personnalisé [server/middleware/rateLimiter.ts](server/middleware/rateLimiter.ts) persiste chaque quota dans la table `rate_limits` via une requête SQL atomique `INSERT ... ON CONFLICT ("key") DO UPDATE` (avec repli en mémoire en cas d'indisponibilité), couvrant `/login`, `/send-otp`, `/register`, `/feedbacks` et `/events/:id/register-guest`.
 
 * **`Isolation Relationnelle des Clubs & Organisateurs (Sans Correspondance de Texte Libre)`** :
   * **Ce que c'est :** L'autorisation d'accès au tableau de bord président et aux listes d'émargement ne dépend jamais de recherches floues de sous-chaînes (`includes()`) sur des champs texte comme `user.classe` ou `event.organizer`. L'accès repose exclusivement sur des liens relationnels explicites dans `club_members`, `event.clubId`, `event.submittedBy` et `event_organizers`.
