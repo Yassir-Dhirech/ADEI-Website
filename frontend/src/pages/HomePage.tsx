@@ -138,83 +138,90 @@ export function HomePage() {
   ];
 
   return (
-    <div className="space-y-14">
-      {/* Cinematic Spotlight Hero */}
+    <div className="space-y-12 sm:space-y-16">
       <motion.section
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45 }}
-        className="relative overflow-hidden rounded-[2rem] border border-zinc-200/60 bg-zinc-950 px-6 py-16 text-white shadow-2xl sm:px-14 sm:py-24 dark:border-zinc-800"
+        className="relative grid min-h-[420px] overflow-hidden rounded-[2rem] border border-zinc-200/60 bg-zinc-950 text-white shadow-2xl lg:grid-cols-[1.05fr_.95fr] dark:border-zinc-800"
       >
         <img
           src="/images/hero-home.webp"
           alt=""
           aria-hidden="true"
-          className="absolute inset-0 h-full w-full object-cover opacity-30"
+          className="absolute inset-0 h-full w-full object-cover opacity-20"
         />
-        <div className="absolute inset-0 bg-gradient-to-br from-red-950/90 via-zinc-950/85 to-black/95" />
-        {/* Animated Spotlight Halo */}
-        <motion.div
-          aria-hidden="true"
-          animate={{ scale: [1, 1.15, 1], opacity: [0.35, 0.55, 0.35] }}
-          transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
-          className="pointer-events-none absolute -top-24 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-red-600/35 blur-3xl"
-        />
+        <div className="absolute inset-0 bg-gradient-to-br from-red-950/95 via-zinc-950/95 to-black/90" />
+        <div aria-hidden="true" className="absolute -left-24 -top-32 h-96 w-96 rounded-full bg-red-600/25 blur-3xl" />
 
-        <div className="relative z-10 mx-auto max-w-4xl text-center">
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-red-400/30 bg-red-500/15 px-4 py-1.5 text-xs font-semibold text-red-200 backdrop-blur">
-            <Sparkles className="h-3.5 w-3.5" /> Association Officielle des Étudiants Ingénieurs · ENSA Fès
+        <div className="relative z-10 flex flex-col items-start justify-center px-6 py-12 sm:px-10 lg:px-14 lg:py-16">
+          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-red-400/30 bg-red-500/15 px-4 py-1.5 text-xs font-semibold text-red-200 backdrop-blur">
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> L&apos;association des étudiants ingénieurs · ENSA Fès
           </div>
 
-          <h1 className="bg-gradient-to-b from-white via-white to-zinc-400 bg-clip-text text-4xl font-black tracking-tight text-transparent sm:text-6xl">
-            Vivez pleinement l&apos;expérience <span className="text-red-500">ENSA Fès</span>.
+          <h1 className="max-w-2xl text-4xl font-black leading-[1.05] tracking-tight sm:text-5xl xl:text-6xl">
+            La vie étudiante <span className="text-red-400">commence ici.</span>
           </h1>
 
-          <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-zinc-300 sm:text-base">
-            Clubs techniques, conférences, compétitions, drives académiques et représentation étudiante — toute la vie du campus réunie dans un seul portail moderne.
+          <p className="mt-5 max-w-xl text-sm leading-relaxed text-zinc-300 sm:text-base">
+            Retrouvez les événements, les initiatives et les ressources qui font vivre le campus de l&apos;ENSA Fès.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link to="/clubs">
-              <Button className="h-11 rounded-xl bg-red-600 px-6 text-sm font-semibold text-white shadow-lg shadow-red-600/30 hover:bg-red-700">
-                Découvrir les Clubs <ArrowRight className="h-4 w-4" />
+              <Button className="h-12 rounded-xl bg-red-600 px-6 text-sm font-semibold text-white shadow-lg shadow-red-600/30 hover:bg-red-700">
+                Explorer la vie étudiante <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>
-            <Link to="/ensa">
-              <Button variant="outline" className="h-11 rounded-xl border-white/25 bg-white/10 px-6 text-sm font-semibold text-white hover:bg-white/20">
-                Explorer les Filières
+            <Link to="/adei">
+              <Button variant="outline" className="h-12 rounded-xl border-white/25 bg-white/10 px-6 text-sm font-semibold text-white hover:bg-white/20">
+                À propos de l&apos;ADEI
               </Button>
             </Link>
+          </div>
+        </div>
+        <div className="relative z-10 hidden min-h-[340px] items-end p-6 sm:p-8 lg:flex">
+          <div className="absolute inset-5 overflow-hidden rounded-[1.6rem] border border-white/15">
+            <img src="/images/hero-home.webp" alt="Campus de l’ENSA Fès" className="h-full w-full object-cover opacity-70" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/10 to-transparent" />
+          </div>
+          <div className="relative m-2 w-full rounded-2xl border border-white/15 bg-zinc-950/60 p-5 backdrop-blur-md">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-red-300">Le campus en mouvement</p>
+            <p className="mt-2 text-xl font-extrabold">Apprendre, créer, partager.</p>
+            <p className="mt-1 text-sm text-zinc-300">Un espace pour découvrir ce qui se passe et prendre part aux projets étudiants.</p>
           </div>
         </div>
       </motion.section>
 
       <section aria-labelledby="quick-links-title" className="space-y-3">
-        <h2 id="quick-links-title" className="text-xs font-bold uppercase tracking-[0.18em] text-zinc-500">Accès rapides</h2>
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-red-600">Commencer ici</p>
+            <h2 id="quick-links-title" className="mt-1 text-xl font-extrabold tracking-tight sm:text-2xl">Que souhaitez-vous découvrir ?</h2>
+          </div>
+        </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {quickLinks.map((item) => (
-            <Link key={item.to} to={item.to} className="group inline-flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-zinc-200/80 bg-white px-4 py-3 text-sm font-semibold shadow-sm transition hover:-translate-y-0.5 hover:border-red-500/50 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900">
-              <span className="inline-flex items-center gap-3"><item.icon className="h-4 w-4 text-red-600" aria-hidden="true" />{item.label}</span>
-              <ArrowRight className="h-4 w-4 text-zinc-400 transition group-hover:translate-x-1 group-hover:text-red-600" aria-hidden="true" />
+            <Link key={item.to} to={item.to} className="group flex min-h-24 items-center justify-between gap-3 rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-red-500/40 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900">
+              <span className="flex items-center gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-500/10 text-red-600"><item.icon className="h-5 w-5" aria-hidden="true" /></span><span className="text-sm font-bold">{item.label}</span></span>
+              <ArrowRight className="h-4 w-4 shrink-0 text-zinc-400 transition group-hover:translate-x-1 group-hover:text-red-600" aria-hidden="true" />
             </Link>
           ))}
         </div>
       </section>
 
-      {/* Featured story is intentionally separate from navigation shortcuts. */}
       <section className="space-y-5">
-        <div className="flex items-end justify-between">
+        <div className="flex items-end justify-between gap-3">
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-red-600">Actualité mise en avant</p>
-            <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">À la une</h2>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-red-600">À suivre</p>
+            <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">À la une & actualités</h2>
           </div>
-          <Link to="/news" className="inline-flex items-center gap-1 text-sm font-semibold text-red-600 hover:underline">
-            Toutes les actualités <ArrowRight className="h-4 w-4" />
+          <Link to="/news?tab=news" className="inline-flex items-center gap-1 text-sm font-semibold text-red-600 hover:underline">
+            Toutes les actualités <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
 
-        <div>
-          {/* Big Featured Article Tile (7 cols) */}
+        <div className="grid gap-4 lg:grid-cols-[1.25fr_.75fr]">
           <motion.div
             whileHover={{ y: -3 }}
             role="button"
@@ -226,7 +233,7 @@ export function HomePage() {
                 setSelectedNews(featuredNews);
               }
             }}
-            className="group relative flex min-h-[360px] cursor-pointer flex-col justify-end overflow-hidden rounded-3xl border border-zinc-200/80 bg-zinc-900 p-7 text-white shadow-lg sm:p-10 dark:border-zinc-800"
+            className="group relative flex min-h-[340px] cursor-pointer flex-col justify-end overflow-hidden rounded-3xl border border-zinc-200/80 bg-zinc-900 p-6 text-white shadow-lg sm:p-9 dark:border-zinc-800"
           >
             <img
               src={featuredNews?.image ? getImageUrl(featuredNews.image, { width: 960 }) : '/images/hero-news.webp'}
@@ -249,27 +256,10 @@ export function HomePage() {
             </div>
           </motion.div>
 
-        </div>
-      </section>
-
-      <section className="space-y-4">
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-red-600">À découvrir</p>
-            <h2 className="text-2xl font-extrabold tracking-tight">Dernières actualités</h2>
-          </div>
-          <Link to="/news?tab=news" className="text-sm font-semibold text-red-600 hover:underline">Toutes les actualités →</Link>
-        </div>
-        {newsQuery.isLoading ? (
-          <CardSkeletonGrid count={3} />
-        ) : newsQuery.isError ? (
-          <QueryErrorState
-            title="Impossible de charger les actualités"
-            onRetry={() => void newsQuery.refetch()}
-          />
-        ) : secondaryNews.length > 0 ? (
           <div className="space-y-3">
-            {secondaryNews.map((item) => (
+            {newsQuery.isLoading ? <CardSkeletonGrid count={3} /> : newsQuery.isError ? (
+              <QueryErrorState title="Impossible de charger les actualités" onRetry={() => void newsQuery.refetch()} />
+            ) : secondaryNews.length > 0 ? secondaryNews.map((item) => (
               <motion.div
                 key={item.id}
                 whileHover={{ x: 3 }}
@@ -283,7 +273,7 @@ export function HomePage() {
                     setSelectedNews(item);
                   }
                 }}
-                className="group grid cursor-pointer gap-2 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm transition hover:border-red-500/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 sm:grid-cols-[9rem_1fr] sm:items-center sm:gap-5 dark:border-zinc-800 dark:bg-zinc-900"
+                className="group grid cursor-pointer gap-2 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm transition hover:border-red-500/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:border-zinc-800 dark:bg-zinc-900"
               >
                 <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 sm:flex-col sm:items-start">
                   <Badge variant="secondary">{item.category || 'ADEI'}</Badge>
@@ -294,9 +284,9 @@ export function HomePage() {
                   <p className="mt-1 line-clamp-2 text-sm text-zinc-500">{item.content}</p>
                 </div>
               </motion.div>
-            ))}
+            )) : <p className="rounded-2xl border border-dashed border-zinc-300 p-6 text-sm text-zinc-500 dark:border-zinc-800">Pas encore d’autre actualité. Revenez bientôt !</p>}
           </div>
-        ) : null}
+        </div>
       </section>
 
       {/* Events Timeline + Feedback Banner */}
