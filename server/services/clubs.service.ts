@@ -1,5 +1,5 @@
 import { Op } from 'sequelize';
-import { Club, ClubMember, User } from '../models';
+import { Club, ClubMember, Filiere, GuestClubApplication, User } from '../models';
 import { pickFields } from '../utils/sanitize';
 import { clearCache } from '../utils/cache';
 import { storageService } from './storage.service';
@@ -506,6 +506,62 @@ export async function applyToClub(
   return { ok: true, application, club };
 }
 
+export interface GuestClubApplicationInput {
+  firstName: string;
+  lastName: string;
+  phone: string;
+  filiereId: number;
+  classLevel: 'CP1' | 'CP2' | '1A' | '2A' | '3A';
+  motivation: string;
+  requestedPosition: 'member' | 'bureau';
+}
+
+export async function applyToClubAsGuest(
+  clubId: string | number,
+  input: GuestClubApplicationInput
+): Promise<{ ok: boolean; status?: number; message?: string; club?: Club }> {
+  const club = await Club.findByPk(clubId);
+  if (!club) return { ok: false, status: 404, message: 'Club non trouvé' };
+
+  const filiere = await Filiere.findByPk(input.filiereId);
+  if (!filiere || !filiere.isActive) {
+    return { ok: false, status: 400, message: 'La filière sélectionnée n’est plus disponible.' };
+  }
+  const validLevels = filiere.type === 'prepa' ? ['CP1', 'CP2'] : ['1A', '2A', '3A'];
+  if (!validLevels.includes(input.classLevel)) {
+    return { ok: false, status: 400, message: 'La classe ne correspond pas à la filière sélectionnée.' };
+  }
+
+  const phone = input.phone.replace(/[()\s.-]/g, '');
+  const academicYear = getCurrentAcademicYear();
+  const existing = await GuestClubApplication.findOne({ where: { clubId: club.id, phone, academicYear } });
+  if (existing?.status === 'pending') {
+    return { ok: false, status: 409, message: 'Une candidature avec ce numéro est déjà en attente pour ce club.' };
+  }
+  if (existing?.status === 'active') {
+    return { ok: false, status: 409, message: 'Une candidature associée à ce numéro a déjà été acceptée pour ce club.' };
+  }
+
+  const values = {
+    firstName: input.firstName.trim(),
+    lastName: input.lastName.trim(),
+    phone,
+    filiereId: filiere.id,
+    classLevel: input.classLevel,
+    motivation: input.motivation.trim(),
+    requestedPosition: input.requestedPosition,
+    consentedAt: new Date(),
+    status: 'pending' as const
+  };
+  if (existing) {
+    await existing.update(values);
+  } else {
+    await GuestClubApplication.create({ clubId: club.id, academicYear, ...values });
+  }
+
+  return { ok: true, club };
+}
+
 export async function listMyClubApplications(userId: number): Promise<ClubMember[]> {
   return ClubMember.findAll({
     where: { userId },
@@ -520,11 +576,11 @@ export async function listMyClubApplications(userId: number): Promise<ClubMember
   });
 }
 
-export async function listClubApplications(clubId: string | number): Promise<{ ok: boolean; status?: number; message?: string; applications?: ClubMember[] }> {
+export async function listClubApplications(clubId: string | number): Promise<{ ok: boolean; status?: number; message?: string; applications?: Array<Record<string, unknown>> }> {
   const club = await Club.findByPk(clubId, { attributes: ['id'] });
   if (!club) return { ok: false, status: 404, message: 'Club non trouvé' };
 
-  const applications = await ClubMember.findAll({
+  const memberApplications = await ClubMember.findAll({
     where: { clubId: club.id },
     include: [
       {
@@ -536,7 +592,60 @@ export async function listClubApplications(clubId: string | number): Promise<{ o
     order: [['createdAt', 'DESC']]
   });
 
+  const guestApplications = await GuestClubApplication.findAll({
+    where: { clubId: club.id },
+    include: [{ model: Filiere, as: 'filiereInfo', attributes: ['id', 'name', 'abbreviation'] }],
+    order: [['createdAt', 'DESC']]
+  });
+
+  const applications = [
+    ...memberApplications.map((application) => ({ ...application.toJSON(), applicationType: 'account' })),
+    ...guestApplications.map((application) => {
+      const guest = application.toJSON() as GuestClubApplication & { filiereInfo?: { id: number; name: string; abbreviation: string } | null };
+      return {
+        id: guest.id,
+        clubId: guest.clubId,
+        userId: null,
+        role: 'member',
+        requestedPosition: guest.requestedPosition,
+        academicYear: guest.academicYear,
+        status: guest.status,
+        pole: null,
+        motivation: guest.motivation,
+        createdAt: guest.createdAt,
+        applicationType: 'guest',
+        user: null,
+        guestApplicant: {
+          firstName: guest.firstName,
+          lastName: guest.lastName,
+          phone: guest.phone,
+          classLevel: guest.classLevel,
+          filiere: guest.filiereInfo
+        }
+      };
+    })
+  ].sort((a, b) => new Date(String(b.createdAt)).getTime() - new Date(String(a.createdAt)).getTime());
+
   return { ok: true, applications };
+}
+
+export async function reviewGuestClubApplication(
+  clubId: string | number,
+  applicationId: string | number,
+  status: 'active' | 'rejected'
+): Promise<{ ok: boolean; status?: number; message?: string; application?: GuestClubApplication; club?: Club }> {
+  const numericClubId = Number(clubId);
+  const application = await GuestClubApplication.findOne({ where: { id: Number(applicationId), clubId: numericClubId } });
+  if (!application) return { ok: false, status: 404, message: 'Candidature externe introuvable pour ce club.' };
+
+  const wasActive = application.status === 'active';
+  await application.update({ status });
+  const club = await Club.findByPk(numericClubId);
+  if (club && !wasActive && status === 'active') {
+    await club.increment('members');
+    clearCache('clubs');
+  }
+  return { ok: true, application, club: club || undefined };
 }
 
 export async function reviewClubApplication(

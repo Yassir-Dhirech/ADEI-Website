@@ -52,6 +52,16 @@ export const triggerWeeklyDigest = async (_req: Request, res: Response) => {
   }
 };
 
+export const triggerGuestClubApplicationCleanup = async (_req: Request, res: Response) => {
+  try {
+    const result = await cronService.cleanupExpiredGuestClubApplications();
+    return sendSuccess(res, result, { message: 'Nettoyage des anciennes candidatures terminé.' });
+  } catch (err) {
+    console.error('[cron.controller.triggerGuestClubApplicationCleanup]:', err);
+    return sendError(res, 500, 'SERVER_ERROR', 'Erreur lors du nettoyage des anciennes candidatures');
+  }
+};
+
 export const unsubscribeDigest = async (req: Request, res: Response) => {
   try {
     const token =

@@ -6,16 +6,19 @@ on:
     - cron: '15 * * * *'
     # Digest hebdomadaire : tous les lundis à 08:00 UTC (09:00 Maroc)
     - cron: '0 8 * * 1'
+    # Suppression des candidatures après la fin de leur année de mandat
+    - cron: '30 3 * * *'
   workflow_dispatch:
     inputs:
       job:
-        description: 'Job to run manually (event-reminders or weekly-digest)'
+        description: 'Job to run manually (event-reminders, weekly-digest, or guest-application-cleanup)'
         required: true
         default: 'event-reminders'
         type: choice
         options:
           - event-reminders
           - weekly-digest
+          - guest-application-cleanup
 
 jobs:
   trigger-cron:
@@ -25,16 +28,21 @@ jobs:
         id: check
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          REQUIRES_CRON_SECRET: ${{ github.event.schedule == '30 3 * * *' || github.event.inputs.job == 'guest-application-cleanup' }}
         run: |
           if [ -z "$CRON_SECRET" ]; then
             echo "configured=false" >> "$GITHUB_OUTPUT"
+            if [ "$REQUIRES_CRON_SECRET" = "true" ]; then
+              echo "CRON_SECRET is required for candidate cleanup; refusing to skip retention." >&2
+              exit 1
+            fi
             echo "CRON_SECRET secret is not configured yet; skipping scheduled call."
           else
             echo "configured=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Trigger 24h Event Reminders
-        if: steps.check.outputs.configured == 'true' && (github.event_name == 'schedule' || github.event.inputs.job == 'event-reminders')
+        if: steps.check.outputs.configured == 'true' && ((github.event_name == 'schedule' && github.event.schedule == '15 * * * *') || (github.event_name == 'workflow_dispatch' && github.event.inputs.job == 'event-reminders'))
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           API_BASE_URL: ${{ secrets.API_BASE_URL || 'https://adei-api-phi.vercel.app' }}
@@ -52,3 +60,13 @@ jobs:
           curl -fsSL -X POST \
             -H "Authorization: Bearer ${CRON_SECRET}" \
             "${API_BASE_URL}/api/cron/weekly-digest"
+
+      - name: Delete expired guest club applications
+        if: steps.check.outputs.configured == 'true' && ((github.event_name == 'schedule' && github.event.schedule == '30 3 * * *') || (github.event_name == 'workflow_dispatch' && github.event.inputs.job == 'guest-application-cleanup'))
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          API_BASE_URL: ${{ secrets.API_BASE_URL || 'https://adei-api-phi.vercel.app' }}
+        run: >
+          curl -fsSL -X POST
+          -H "Authorization: Bearer ${CRON_SECRET}"
+          "${API_BASE_URL}/api/cron/club-applications/cleanup"

@@ -130,6 +130,8 @@ describe('Batch 1 — Healthcheck, OG Link Previews, Global Search, Cron Securit
 
   describe('4. Protection Cron & Jeton de Désinscription Digest', () => {
     test('Refuse /api/cron/event-reminders si CRON_SECRET absent (503) ou invalide (401)', async () => {
+      const cleanupNoCfg = await request(app).post('/api/cron/club-applications/cleanup');
+      expect(cleanupNoCfg.statusCode).toBe(503);
       const resNoCfg = await request(app).post('/api/cron/event-reminders');
       expect(resNoCfg.statusCode).toBe(503);
 
