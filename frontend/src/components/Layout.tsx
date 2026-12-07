@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { Moon, Sun, Shield, User as UserIcon, LogOut, Menu, X, Crown, ChevronDown, Mail, MapPin, Search } from 'lucide-react';
+import { Moon, Sun, Shield, User as UserIcon, LogOut, Menu, X, Crown, ChevronDown, Mail, MapPin, Search, Phone } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
@@ -383,7 +383,8 @@ export function Layout() {
           <div className="space-y-2 text-sm text-zinc-700 dark:text-zinc-300">
             <h2 className="mb-2 text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Contact</h2>
             <p className="flex items-center gap-2 text-xs"><MapPin className="h-4 w-4 shrink-0 text-red-600" aria-hidden="true" /> Quartier Industriel Ain Chkef, Route Ben Souda, Fès</p>
-            <p className="flex items-center gap-2 text-xs"><Mail className="h-4 w-4 shrink-0 text-red-600" aria-hidden="true" /> admin@adei-ensaf.ma</p>
+            <a href="mailto:ade.ensa.fes@gmail.com" className="flex items-center gap-2 text-xs hover:text-red-600"><Mail className="h-4 w-4 shrink-0 text-red-600" aria-hidden="true" /> ade.ensa.fes@gmail.com</a>
+            <a href="tel:0629549292" className="flex items-center gap-2 text-xs hover:text-red-600"><Phone className="h-4 w-4 shrink-0 text-red-600" aria-hidden="true" /> 06 29 54 92 92</a>
           </div>
         </div>
         <div className="border-t border-zinc-200 py-4 text-center text-xs text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">

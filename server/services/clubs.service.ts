@@ -456,7 +456,7 @@ export async function rejectClubUpdate(
 export async function applyToClub(
   clubId: string | number,
   userId: number,
-  input: { motivation: string; pole?: string | null }
+  input: { motivation: string; pole?: string | null; requestedPosition: 'member' | 'bureau' }
 ): Promise<{ ok: boolean; status?: number; message?: string; application?: ClubMember; club?: Club }> {
   const club = await Club.findByPk(clubId);
   if (!club) return { ok: false, status: 404, message: 'Club non trouvé' };
@@ -485,6 +485,7 @@ export async function applyToClub(
     await existing.update({
       status: 'pending',
       role: 'member',
+      requestedPosition: input.requestedPosition,
       motivation: input.motivation.trim(),
       pole: input.pole ? input.pole.trim() : null
     });
@@ -495,6 +496,7 @@ export async function applyToClub(
     userId,
     clubId: club.id,
     role: 'member',
+    requestedPosition: input.requestedPosition,
     academicYear,
     status: 'pending',
     motivation: input.motivation.trim(),

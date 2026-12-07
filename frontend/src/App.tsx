@@ -183,6 +183,8 @@ export default function App() {
                         required: true
                       },
                       { name: 'email', label: 'Email', type: 'email', required: true },
+                      { name: 'phone', label: 'Téléphone public (optionnel)' },
+                      { name: 'linkedin', label: 'URL LinkedIn complète (optionnel)' },
                       { name: 'photo', label: 'Photo (JPG/PNG/WebP)', type: 'file', accept: 'image/*' }
                     ]}
                   />
