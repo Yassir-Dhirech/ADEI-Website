@@ -412,7 +412,7 @@ export function RegisterPage() {
         {/* Left Cinematic Panel */}
         <div className="relative hidden flex-col justify-between overflow-hidden bg-zinc-950 p-10 text-white md:col-span-5 md:flex">
           <img
-            src="/images/hero-login.png"
+            src="/images/hero-login.webp"
             alt=""
             aria-hidden="true"
             className="absolute inset-0 h-full w-full object-cover opacity-35"

@@ -55,6 +55,7 @@ export const OrganizersMultiSelect: React.FC<OrganizersMultiSelectProps> = ({
               {!disabled && (
                 <button
                   type="button"
+                  aria-label={`Retirer ${org}`}
                   onClick={() => removeOrganizer(org)}
                   className="rounded-full p-0.5 text-zinc-400 hover:text-red-600 hover:bg-zinc-100 dark:hover:bg-zinc-700 transition"
                   title={`Retirer ${org}`}
@@ -71,7 +72,11 @@ export const OrganizersMultiSelect: React.FC<OrganizersMultiSelectProps> = ({
         <div className="flex flex-col sm:flex-row gap-2">
           {/* Menu déroulant des clubs & institutions */}
           <div className="flex-1">
+            <label htmlFor="organizer-select" className="sr-only">
+              Ajouter un club ou une institution
+            </label>
             <select
+              id="organizer-select"
               value={selectValue}
               onChange={(e) => {
                 if (e.target.value) {
@@ -96,7 +101,11 @@ export const OrganizersMultiSelect: React.FC<OrganizersMultiSelectProps> = ({
 
           {/* Saisie d'un organisateur externe ou partenaire libre */}
           <div className="flex gap-1.5">
+            <label htmlFor="organizer-custom" className="sr-only">
+              Ajouter un autre partenaire
+            </label>
             <input
+              id="organizer-custom"
               type="text"
               value={customInput}
               onChange={(e) => setCustomInput(e.target.value)}
@@ -111,6 +120,7 @@ export const OrganizersMultiSelect: React.FC<OrganizersMultiSelectProps> = ({
             />
             <Button
               type="button"
+              aria-label="Ajouter le partenaire saisi"
               variant="outline"
               size="sm"
               onClick={() => addOrganizer(customInput)}
