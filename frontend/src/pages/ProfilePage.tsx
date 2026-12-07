@@ -7,7 +7,6 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock,
-  Download,
   Eye,
   EyeOff,
   KeyRound,
@@ -19,7 +18,6 @@ import {
 import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
 import { apiRequest } from '@/lib/api';
-import { downloadEventIcs } from '@/lib/calendar';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import type { ClubApplicationItem, EventItem } from '@/types/api';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -330,15 +328,6 @@ export function ProfilePage() {
                       {ev.date} · {ev.time} · {ev.location}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => downloadEventIcs(ev)}
-                    aria-label={`Télécharger l'agenda .ics pour ${ev.title}`}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-700 hover:border-red-400 hover:text-red-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
-                  >
-                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                    .ics
-                  </button>
                 </li>
               ))}
             </ul>

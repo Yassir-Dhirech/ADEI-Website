@@ -81,6 +81,7 @@ export interface ClubApplicationItem {
   userId: number;
   clubId: number;
   role: 'president' | 'manager' | 'member';
+  requestedPosition: 'member' | 'bureau';
   academicYear: string;
   status: 'pending' | 'active' | 'rejected' | 'left';
   pole?: string | null;
@@ -209,6 +210,8 @@ export interface AdeiMemberItem {
   roleId?: number | null;
   mandate?: string;
   email: string;
+  phone?: string | null;
+  linkedin?: string | null;
   photo?: string | null;
   roleInfo?: {
     id: number;
@@ -231,6 +234,7 @@ export interface FeedbackItem {
   status?: FeedbackStatus;
   adminResponse?: string | null;
   answeredAt?: string | null;
+  likesCount?: number;
   createdAt: string;
 }
 

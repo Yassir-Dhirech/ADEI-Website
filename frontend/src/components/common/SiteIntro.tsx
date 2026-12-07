@@ -63,6 +63,14 @@ export function SiteIntro() {
             }}
           />
 
+          <button
+            type="button"
+            onClick={() => setVisible(false)}
+            className="absolute right-5 top-5 z-20 rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-zinc-200 transition hover:border-red-400 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400"
+          >
+            Passer l’introduction
+          </button>
+
           {/* Subtle 3D perspective stage */}
           <div
             className="relative z-10 flex flex-col items-center text-center"
@@ -101,10 +109,10 @@ export function SiteIntro() {
                 ENSA Fès · Portail Officiel
               </span>
               <h2 className="text-3xl font-black tracking-tight sm:text-5xl">
-                ADEI <span className="text-red-500">ENSA Fès</span>
+                Bienvenue à l’ADEI <span className="text-red-500">ENSA Fès</span>
               </h2>
               <p className="text-sm font-medium text-zinc-300 sm:text-base">
-                Association des Étudiants Ingénieurs
+              L’association qui rassemble et représente les étudiants ingénieurs.
               </p>
             </motion.div>
 

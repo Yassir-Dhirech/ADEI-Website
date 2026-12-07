@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-import { Op } from 'sequelize';
+import { Op, col, fn } from 'sequelize';
 import { Feedback, User, FeedbackLike } from '../models';
 import type { FeedbackStatus } from '../models/Feedback';
 import { pickFields } from '../utils/sanitize';
@@ -7,7 +7,7 @@ import { JWT_SECRET } from '../middleware/auth';
 import { parsePagination, buildPaginationMeta, PaginationMeta } from '../utils/pagination';
 import { AuthUserPayload } from '../types/express';
 
-export async function listPublicFeedbacks(query: Record<string, unknown> = {}): Promise<{ data: Feedback[]; meta: PaginationMeta; fallback: boolean }> {
+export async function listPublicFeedbacks(query: Record<string, unknown> = {}): Promise<{ data: Array<Record<string, unknown> & { likesCount: number }>; meta: PaginationMeta; fallback: boolean }> {
   const { page, limit, offset } = parsePagination(query);
   const whereClause: Record<string, unknown> = { isPublished: true };
   if (typeof query.status === 'string' && ['received', 'in_progress', 'answered'].includes(query.status)) {
@@ -28,7 +28,20 @@ export async function listPublicFeedbacks(query: Record<string, unknown> = {}): 
       limit,
       offset
     });
-    return { data: rows, meta: buildPaginationMeta(count, page, limit), fallback: false };
+    const likeRows = rows.length
+      ? (await FeedbackLike.findAll({
+          attributes: ['feedbackId', [fn('COUNT', col('id')), 'likesCount']],
+          where: { feedbackId: { [Op.in]: rows.map((row) => row.id) } },
+          group: ['feedbackId'],
+          raw: true
+        })) as unknown as Array<{ feedbackId: number; likesCount: number | string }>
+      : [];
+    const likesByFeedback = new Map(likeRows.map((row) => [Number(row.feedbackId), Number(row.likesCount)]));
+    const data = rows.map((row) => ({
+      ...row.get({ plain: true }),
+      likesCount: likesByFeedback.get(row.id) ?? 0
+    }));
+    return { data, meta: buildPaginationMeta(count, page, limit), fallback: false };
   } catch {
     const { rows, count } = await Feedback.findAndCountAll({
       where: { isPublished: true },
@@ -37,7 +50,8 @@ export async function listPublicFeedbacks(query: Record<string, unknown> = {}): 
       limit,
       offset
     });
-    return { data: rows, meta: buildPaginationMeta(count, page, limit), fallback: true };
+    const data = rows.map((row) => ({ ...row.get({ plain: true }), likesCount: 0 }));
+    return { data, meta: buildPaginationMeta(count, page, limit), fallback: true };
   }
 }
 
