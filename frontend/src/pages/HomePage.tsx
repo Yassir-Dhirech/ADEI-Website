@@ -6,11 +6,9 @@ import { Clock,
   ArrowRight,
   Calendar,
   CalendarPlus,
-  Download,
   Archive,
   MapPin,
   Newspaper,
-  Users,
   GraduationCap,
   Sparkles,
   MessageSquareHeart,
@@ -19,12 +17,11 @@ import { Clock,
 } from 'lucide-react';
 import { apiRequest, getImageUrl } from '@/lib/api';
 import { usePageMeta } from '@/hooks/usePageMeta';
-import { buildGoogleCalendarUrl, downloadEventIcs } from '@/lib/calendar';
+import { buildGoogleCalendarUrl } from '@/lib/calendar';
 import { EventPhotoGallery } from '@/components/events/EventPhotoGallery';
-import { NumberTicker } from '@/components/common/NumberTicker';
 import { PartnerMarquee } from '@/components/common/PartnerMarquee';
 import { QueryErrorState } from '@/components/common/QueryErrorState';
-import type { NewsItem, EventItem, ClubItem, FiliereItem } from '@/types/api';
+import type { NewsItem, EventItem } from '@/types/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Modal, CardSkeletonGrid } from '@/components/ui';
@@ -124,32 +121,20 @@ export function HomePage() {
 
   const newsQuery = useQuery({ queryKey: ['news', 1, 4], queryFn: () => apiRequest<NewsItem[]>('/news?page=1&limit=4') });
   const eventsQuery = useQuery({ queryKey: ['events', 'home'], queryFn: () => apiRequest<EventItem[]>('/events?page=1&limit=12') });
-  const clubsQuery = useQuery({ queryKey: ['clubs'], queryFn: () => apiRequest<ClubItem[]>('/clubs') });
-  const filieresQuery = useQuery({ queryKey: ['filieres'], queryFn: () => apiRequest<FiliereItem[]>('/filieres') });
-
   const newsList = newsQuery.data?.data ?? [];
   const featuredNews = newsList[0] ?? null;
   const secondaryNews = newsList.slice(1, 4);
   const rawEvents = eventsQuery.data?.data ?? [];
-  const eventsList = [...rawEvents]
-    .sort((a, b) => {
-      const aPast = checkIsPast(a.date, a.time);
-      const bPast = checkIsPast(b.date, b.time);
-      // Les événements futurs passent en premier
-      if (aPast && !bPast) return 1;
-      if (!aPast && bPast) return -1;
-      // Événements futurs : triés du plus proche au plus lointain
-      if (!aPast && !bPast) return (a.date || '').localeCompare(b.date || '');
-      // Événements passés : triés du plus récent au plus ancien
-      return (b.date || '').localeCompare(a.date || '');
-    })
-    .slice(0, 4);  const clubsList = (clubsQuery.data?.data ?? []).slice(0, 6);
+  const eventsList = rawEvents
+    .filter((event) => !checkIsPast(event.date, event.time))
+    .sort((a, b) => (a.date || '').localeCompare(b.date || ''))
+    .slice(0, 3);
 
-  const stats = [
-    { label: 'Filières & CP', value: filieresQuery.data?.data.length ?? 0, icon: GraduationCap, to: '/ensa' },
-    { label: 'Clubs Étudiants', value: clubsQuery.data?.data.length ?? 0, icon: Users, to: '/clubs' },
-    { label: 'Actualités', value: newsQuery.data?.meta?.total ?? newsList.length, icon: Newspaper, to: '/news' },
-    { label: 'Événements', value: eventsQuery.data?.meta?.total ?? eventsList.length, icon: Calendar, to: '/events' }
+  const quickLinks = [
+    { label: 'Actualités', icon: Newspaper, to: '/news' },
+    { label: 'Événements', icon: Calendar, to: '/news?tab=events' },
+    { label: 'Filières', icon: GraduationCap, to: '/ensa' },
+    { label: 'Boîte à idées', icon: MessageSquareHeart, to: '/feedbacks' }
   ];
 
   return (
@@ -204,19 +189,31 @@ export function HomePage() {
         </div>
       </motion.section>
 
-      {/* Bento Grid: Featured News + Live Campus Pulse */}
+      <section aria-labelledby="quick-links-title" className="space-y-3">
+        <h2 id="quick-links-title" className="text-xs font-bold uppercase tracking-[0.18em] text-zinc-500">Accès rapides</h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {quickLinks.map((item) => (
+            <Link key={item.to} to={item.to} className="group inline-flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-zinc-200/80 bg-white px-4 py-3 text-sm font-semibold shadow-sm transition hover:-translate-y-0.5 hover:border-red-500/50 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900">
+              <span className="inline-flex items-center gap-3"><item.icon className="h-4 w-4 text-red-600" aria-hidden="true" />{item.label}</span>
+              <ArrowRight className="h-4 w-4 text-zinc-400 transition group-hover:translate-x-1 group-hover:text-red-600" aria-hidden="true" />
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Featured story is intentionally separate from navigation shortcuts. */}
       <section className="space-y-5">
         <div className="flex items-end justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-red-600">À la une</p>
-            <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Le Pouls du Campus</h2>
+            <p className="text-xs font-bold uppercase tracking-widest text-red-600">Actualité mise en avant</p>
+            <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">À la une</h2>
           </div>
           <Link to="/news" className="inline-flex items-center gap-1 text-sm font-semibold text-red-600 hover:underline">
             Toutes les actualités <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
 
-        <div className="grid gap-5 lg:grid-cols-12">
+        <div>
           {/* Big Featured Article Tile (7 cols) */}
           <motion.div
             whileHover={{ y: -3 }}
@@ -229,7 +226,7 @@ export function HomePage() {
                 setSelectedNews(featuredNews);
               }
             }}
-            className="group relative flex min-h-[320px] cursor-pointer flex-col justify-end overflow-hidden rounded-3xl border border-zinc-200/80 bg-zinc-900 p-7 text-white shadow-lg lg:col-span-7 dark:border-zinc-800"
+            className="group relative flex min-h-[360px] cursor-pointer flex-col justify-end overflow-hidden rounded-3xl border border-zinc-200/80 bg-zinc-900 p-7 text-white shadow-lg sm:p-10 dark:border-zinc-800"
           >
             <img
               src={featuredNews?.image ? getImageUrl(featuredNews.image, { width: 960 }) : '/images/hero-news.webp'}
@@ -252,39 +249,17 @@ export function HomePage() {
             </div>
           </motion.div>
 
-          {/* Right Bento Stack (5 cols): 2x2 Animated Stats + Feedback CTA */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:col-span-5">
-            {stats.map((s, idx) => (
-              <motion.div
-                key={s.label}
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: idx * 0.07 }}
-              >
-                <Link
-                  to={s.to}
-                  className="group flex h-full flex-col justify-between rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-red-500/60 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900"
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="rounded-2xl bg-red-500/10 p-2.5 text-red-600 dark:text-red-400">
-                      <s.icon className="h-5 w-5" />
-                    </div>
-                    <ArrowRight className="h-4 w-4 text-zinc-400 transition group-hover:translate-x-1 group-hover:text-red-600" />
-                  </div>
-                  <div className="mt-4">
-                    <p className="text-3xl font-black tracking-tight">
-                      <NumberTicker value={s.value} />
-                    </p>
-                    <p className="text-xs font-medium text-zinc-600 dark:text-zinc-400">{s.label}</p>
-                  </div>
-                </Link>
-              </motion.div>
-            ))}
-          </div>
         </div>
+      </section>
 
-        {/* Secondary News Row */}
+      <section className="space-y-4">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-red-600">À découvrir</p>
+            <h2 className="text-2xl font-extrabold tracking-tight">Dernières actualités</h2>
+          </div>
+          <Link to="/news?tab=news" className="text-sm font-semibold text-red-600 hover:underline">Toutes les actualités →</Link>
+        </div>
         {newsQuery.isLoading ? (
           <CardSkeletonGrid count={3} />
         ) : newsQuery.isError ? (
@@ -293,11 +268,11 @@ export function HomePage() {
             onRetry={() => void newsQuery.refetch()}
           />
         ) : secondaryNews.length > 0 ? (
-          <div className="grid gap-5 md:grid-cols-3">
+          <div className="space-y-3">
             {secondaryNews.map((item) => (
               <motion.div
                 key={item.id}
-                whileHover={{ y: -3 }}
+                whileHover={{ x: 3 }}
                 role="button"
                 tabIndex={0}
                 aria-label={`Lire l’actualité ${item.title}`}
@@ -308,14 +283,16 @@ export function HomePage() {
                     setSelectedNews(item);
                   }
                 }}
-                className="group cursor-pointer rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm transition hover:border-red-500/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:border-zinc-800 dark:bg-zinc-900"
+                className="group grid cursor-pointer gap-2 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm transition hover:border-red-500/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 sm:grid-cols-[9rem_1fr] sm:items-center sm:gap-5 dark:border-zinc-800 dark:bg-zinc-900"
               >
-                <div className="flex items-center justify-between text-xs text-zinc-500">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 sm:flex-col sm:items-start">
                   <Badge variant="secondary">{item.category || 'ADEI'}</Badge>
-                  <span>{item.date}</span>
+                  <time>{item.date}</time>
                 </div>
-                <h3 className="mt-3 font-bold group-hover:text-red-600">{item.title}</h3>
-                <p className="mt-1.5 line-clamp-2 text-sm text-zinc-500">{item.content}</p>
+                <div>
+                  <h3 className="font-bold group-hover:text-red-600">{item.title}</h3>
+                  <p className="mt-1 line-clamp-2 text-sm text-zinc-500">{item.content}</p>
+                </div>
               </motion.div>
             ))}
           </div>
@@ -422,39 +399,6 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Clubs Preview Strip */}
-      {clubsList.length > 0 && (
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-extrabold tracking-tight">Clubs Étudiants</h2>
-            <Link to="/clubs" className="text-sm font-semibold text-red-600 hover:underline">Voir tous les clubs →</Link>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {clubsList.map((club) => (
-              <Link
-                key={club.id}
-                to="/clubs"
-                className="flex items-center gap-3.5 rounded-2xl border border-zinc-200/80 bg-white p-4 transition hover:border-red-500/50 dark:border-zinc-800 dark:bg-zinc-900"
-              >
-                <img
-                  src={getImageUrl(club.image, { width: 120 })}
-                  alt={`Logo ${club.club}`}
-                  width={48}
-                  height={48}
-                  loading="lazy"
-                  decoding="async"
-                  className="h-12 w-12 rounded-xl object-cover"
-                />
-                <div className="min-w-0">
-                  <p className="truncate font-bold">{club.club}</p>
-                  <p className="truncate text-xs text-zinc-600 dark:text-zinc-400">{club.president}</p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
       <PartnerMarquee />
 
       {/* Detail Modals */}
@@ -514,14 +458,6 @@ export function HomePage() {
                 <CalendarPlus className="h-4 w-4 text-red-600" aria-hidden="true" />
                 Ajouter à Google Agenda
               </a>
-              <button
-                type="button"
-                onClick={() => downloadEventIcs(selectedEvent)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
-              >
-                <Download className="h-4 w-4 text-red-600" aria-hidden="true" />
-                Calendrier (.ics)
-              </button>
               {selectedEvent.link && (
                 <a
                   href={selectedEvent.link}

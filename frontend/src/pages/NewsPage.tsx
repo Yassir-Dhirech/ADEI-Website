@@ -9,7 +9,6 @@ import {
   Calendar,
   CalendarDays,
   CalendarPlus,
-  Download,
   Clock,
   MapPin,
   ArrowRight,
@@ -24,7 +23,7 @@ import {
 import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
 import { apiRequest, getCloudinarySrcSet, getImageUrl } from '@/lib/api';
-import { buildGoogleCalendarUrl, downloadEventIcs } from '@/lib/calendar';
+import { buildGoogleCalendarUrl } from '@/lib/calendar';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { EventPhotoGallery } from '@/components/events/EventPhotoGallery';
 import { EventMonthCalendar } from '@/components/events/EventMonthCalendar';
@@ -505,7 +504,7 @@ export function NewsPage() {
 
 
           {/* Unified Grid */}
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="space-y-3">
             {gridFeed.map((entry, idx) => {
               if (entry.kind === 'event') {
                 const ev = entry.item;
@@ -528,13 +527,13 @@ export function NewsPage() {
                         setSelectedEvent(ev);
                       }
                     }}
-                    className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition-all duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 ${
+                    className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition-all duration-300 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 sm:flex-row ${
                       isPast
                         ? 'border-zinc-300/80 bg-zinc-100/75 opacity-70 grayscale-[85%] hover:opacity-100 hover:grayscale-0 hover:bg-white dark:border-zinc-800/60 dark:bg-zinc-900/50 dark:hover:bg-zinc-900'
                         : 'border-zinc-200/80 bg-white shadow-sm hover:border-red-500/50 dark:border-zinc-800/80 dark:bg-zinc-900/90'
                     }`}
                   >
-                    <div className="relative h-48 overflow-hidden bg-zinc-900">
+                    <div className="relative h-44 shrink-0 overflow-hidden bg-zinc-900 sm:h-auto sm:w-52 lg:w-64">
                       <img
                         src={ev.image ? getImageUrl(ev.image, { width: 800 }) : '/images/default.jpg'}
                         srcSet={getCloudinarySrcSet(ev.image)}
@@ -630,13 +629,13 @@ export function NewsPage() {
                       setSelectedNews(news);
                     }
                   }}
-                  className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition-all duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 ${
+                  className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition-all duration-300 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 sm:flex-row ${
                     isNewsArchived
                       ? 'border-zinc-300/80 bg-zinc-100/75 opacity-70 grayscale-[85%] hover:opacity-100 hover:grayscale-0 hover:bg-white dark:border-zinc-800/60 dark:bg-zinc-900/50 dark:hover:bg-zinc-900'
                       : 'border-zinc-200/80 bg-white shadow-sm hover:border-red-500/50 dark:border-zinc-800/80 dark:bg-zinc-900/90'
                   }`}
                 >
-                  <div className="relative h-48 overflow-hidden bg-zinc-100 dark:bg-zinc-800">
+                  <div className="relative h-44 shrink-0 overflow-hidden bg-zinc-100 dark:bg-zinc-800 sm:h-auto sm:w-52 lg:w-64">
                     <img
                       src={news.image ? getImageUrl(news.image, { width: 800 }) : '/images/default.jpg'}
                       srcSet={getCloudinarySrcSet(news.image)}
@@ -1003,14 +1002,6 @@ export function NewsPage() {
                 <CalendarPlus className="h-4 w-4 text-red-600" aria-hidden="true" />
                 Ajouter à Google Agenda
               </a>
-              <button
-                type="button"
-                onClick={() => downloadEventIcs(selectedEvent)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
-              >
-                <Download className="h-4 w-4 text-red-600" aria-hidden="true" />
-                Calendrier (.ics)
-              </button>
               {selectedEvent.link && (
                 <a
                   href={selectedEvent.link}
@@ -1027,14 +1018,6 @@ export function NewsPage() {
 
             {/* Sticky mobile action bar */}
             <div className="sticky -bottom-5 z-10 -mx-5 flex items-center gap-2 border-t border-zinc-200/80 bg-white/95 px-5 py-3 backdrop-blur sm:hidden dark:border-zinc-800 dark:bg-zinc-900/95">
-              <button
-                type="button"
-                onClick={() => downloadEventIcs(selectedEvent)}
-                className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-800 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
-              >
-                <Download className="h-4 w-4 text-red-600" aria-hidden="true" />
-                Agenda (.ics)
-              </button>
               {!checkIsPast(selectedEvent.date, selectedEvent.time) && (
                 <button
                   type="button"

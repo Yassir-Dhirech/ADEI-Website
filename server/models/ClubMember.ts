@@ -2,6 +2,7 @@ import { DataTypes, Model, Optional } from 'sequelize';
 import sequelize from '../config/database';
 
 export type ClubMemberRole = 'president' | 'manager' | 'member';
+export type ClubRequestedPosition = 'member' | 'bureau';
 export type ClubMemberStatus = 'pending' | 'active' | 'rejected' | 'left';
 
 export interface ClubMemberAttributes {
@@ -9,6 +10,7 @@ export interface ClubMemberAttributes {
   userId: number;
   clubId: number;
   role: ClubMemberRole;
+  requestedPosition: ClubRequestedPosition;
   academicYear: string;
   status: ClubMemberStatus;
   pole: string | null;
@@ -19,7 +21,7 @@ export interface ClubMemberAttributes {
 
 export type ClubMemberCreationAttributes = Optional<
   ClubMemberAttributes,
-  'id' | 'role' | 'status' | 'pole' | 'motivation'
+  'id' | 'role' | 'requestedPosition' | 'status' | 'pole' | 'motivation'
 >;
 
 export class ClubMember
@@ -29,6 +31,7 @@ export class ClubMember
   declare userId: number;
   declare clubId: number;
   declare role: ClubMemberRole;
+  declare requestedPosition: ClubRequestedPosition;
   declare academicYear: string;
   declare status: ClubMemberStatus;
   declare pole: string | null;
@@ -56,6 +59,11 @@ ClubMember.init(
     },
     role: {
       type: DataTypes.ENUM('president', 'manager', 'member'),
+      allowNull: false,
+      defaultValue: 'member'
+    },
+    requestedPosition: {
+      type: DataTypes.STRING(20),
       allowNull: false,
       defaultValue: 'member'
     },

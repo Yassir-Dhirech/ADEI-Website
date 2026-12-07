@@ -294,7 +294,7 @@ export function FeedbacksPage() {
                             <Badge variant="secondary" className="capitalize">
                               {fb.type}
                             </Badge>
-                            <FeedbackStatusBadge status={fb.status} />
+                            {fb.status && fb.status !== 'received' && <FeedbackStatusBadge status={fb.status} />}
                           </div>
                           {fb.createdAt && (
                             <p className="text-[11px] text-zinc-600 dark:text-zinc-400">
@@ -324,7 +324,7 @@ export function FeedbacksPage() {
                         }`}
                       >
                         <Heart className={`h-3.5 w-3.5 ${likeState?.liked ? 'fill-red-600 text-red-600' : ''}`} />
-                        <span>{likeState ? likeState.count : 'Soutenir'}</span>
+                        <span>{likeState?.count ?? fb.likesCount ?? 0}</span>
                       </button>
                     </div>
 
