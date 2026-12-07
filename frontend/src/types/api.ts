@@ -78,7 +78,7 @@ export interface EventPhotoItem {
 
 export interface ClubApplicationItem {
   id: number;
-  userId: number;
+  userId: number | null;
   clubId: number;
   role: 'president' | 'manager' | 'member';
   requestedPosition: 'member' | 'bureau';
@@ -87,7 +87,15 @@ export interface ClubApplicationItem {
   pole?: string | null;
   motivation?: string | null;
   createdAt: string;
+  applicationType?: 'account' | 'guest';
   club?: { id: number; club: string; image?: string; president?: string } | null;
+  guestApplicant?: {
+    firstName: string;
+    lastName: string;
+    phone: string;
+    classLevel: 'CP1' | 'CP2' | '1A' | '2A' | '3A';
+    filiere: { id: number; name: string; abbreviation: string } | null;
+  } | null;
   user?: {
     id: number;
     username: string;

@@ -4,6 +4,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import {
   Search,
+  ArrowDown,
+  ArrowUp,
   FileText,
   ExternalLink,
   Calendar,
@@ -37,6 +39,8 @@ import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 type FeedTab = 'all' | 'news' | 'events';
+type FeedSort = 'date' | 'organizer' | 'domain';
+type FeedSortDirection = 'asc' | 'desc';
 
 type UnifiedItem =
   | { kind: 'news'; sortDate: string; item: NewsItem }
@@ -146,6 +150,8 @@ export function NewsPage() {
 
   const [search, setSearch] = useState('');
   const [timeFilter, setTimeFilter] = useState<'all' | 'upcoming' | 'past'>('all');
+  const [sortBy, setSortBy] = useState<FeedSort>('date');
+  const [sortDirection, setSortDirection] = useState<FeedSortDirection>('asc');
   const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
 
@@ -329,27 +335,27 @@ export function NewsPage() {
       }
     }
 
-        return list.sort((a, b) => {
-      const aTime = a.kind === 'event' ? a.item.time : undefined;
-      const bTime = b.kind === 'event' ? b.item.time : undefined;
-      const aPast = checkIsPast(a.sortDate, aTime);
-      const bPast = checkIsPast(b.sortDate, bTime);
-
-      // Dans la vue 'all' (Tout) : les éléments à venir passent obligatoirement en premier
-      if (timeFilter === 'all') {
-        if (aPast && !bPast) return 1;
-        if (!aPast && bPast) return -1;
+    return list.sort((a, b) => {
+      const organizerName = (entry: UnifiedItem) => entry.kind === 'event'
+        ? entry.item.organizer || entry.item.club?.club || 'ADEI'
+        : entry.item.organizer || 'ADEI';
+      const categoryName = (entry: UnifiedItem) => entry.item.category || 'Autre';
+      const direction = sortDirection === 'asc' ? 1 : -1;
+      if (sortBy === 'organizer') {
+        const byOrganizer = organizerName(a).localeCompare(organizerName(b), 'fr', { sensitivity: 'base' });
+        if (byOrganizer !== 0) return byOrganizer * direction;
       }
-
-      // Éléments à venir : classés par ordre chronologique (le plus proche en premier)
-      if (!aPast && !bPast) {
-        return (a.sortDate || '').localeCompare(b.sortDate || '');
+      if (sortBy === 'domain') {
+        const byDomain = categoryName(a).localeCompare(categoryName(b), 'fr', { sensitivity: 'base' });
+        if (byDomain !== 0) return byDomain * direction;
       }
-
-      // Éléments passés (archives) : classés du plus récent au plus ancien
-      return (b.sortDate || '').localeCompare(a.sortDate || '');
+      const dateOf = (entry: UnifiedItem) => parseSafeDate(
+        entry.sortDate,
+        entry.kind === 'event' ? entry.item.time : undefined
+      )?.getTime() ?? 0;
+      return (dateOf(a) - dateOf(b)) * direction;
     });
-  }, [activeTab, allNews, allEvents, search, timeFilter]);
+  }, [activeTab, allNews, allEvents, search, timeFilter, sortBy, sortDirection]);
 
     const gridFeed = feed;
 
@@ -450,6 +456,31 @@ export function NewsPage() {
                 </button>
               </div>
             )}
+
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white p-1 dark:border-zinc-700 dark:bg-zinc-900">
+              <label className="sr-only" htmlFor="feed-sort">Champ de tri</label>
+              <select
+                id="feed-sort"
+                value={sortBy}
+                onChange={(event) => setSortBy(event.target.value as FeedSort)}
+                className="h-8 rounded-full bg-transparent px-2 text-xs font-semibold text-zinc-700 outline-none focus-visible:ring-2 focus-visible:ring-red-500/30 dark:text-zinc-200"
+              >
+                <option value="date">Date</option>
+                <option value="organizer">Club / organisateur</option>
+                <option value="domain">Domaine</option>
+              </select>
+              <span className="h-5 w-px bg-zinc-200 dark:bg-zinc-700" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() => setSortDirection((direction) => direction === 'asc' ? 'desc' : 'asc')}
+                aria-label={`Ordre ${sortDirection === 'asc' ? 'croissant' : 'décroissant'}, cliquer pour inverser`}
+                title={`Ordre ${sortDirection === 'asc' ? 'croissant' : 'décroissant'}`}
+                className="inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-bold text-zinc-700 transition hover:bg-red-50 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-red-600 dark:text-zinc-200 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+              >
+                {sortDirection === 'asc' ? <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" /> : <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />}
+                {sortDirection === 'asc' ? 'Croissant' : 'Décroissant'}
+              </button>
+            </div>
 
             <Badge variant="secondary" className="gap-1.5 px-3 py-1 text-xs font-semibold">
               {timeFilter === 'past' ? (
