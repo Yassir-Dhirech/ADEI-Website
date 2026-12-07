@@ -1,7 +1,7 @@
 {
   "name": "adei-server",
   "version": "1.0.0",
-  "description": "ADEI Backend Server with MySQL",
+  "description": "ADEI Backend Server with PostgreSQL (primary database)",
   "main": "index.js",
   "scripts": {
     "start": "node dist/index.js",

@@ -158,7 +158,11 @@ export function AdminAuditLogsPage() {
       <div className="grid gap-3 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950 md:grid-cols-4">
         <div className="relative md:col-span-2">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
+          <label htmlFor="audit-search" className="sr-only">
+            Rechercher dans l’historique d’audit
+          </label>
           <Input
+            id="audit-search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Rechercher par acteur, email ou détail..."
@@ -167,7 +171,11 @@ export function AdminAuditLogsPage() {
         </div>
 
         <div>
+          <label htmlFor="audit-action-filter" className="sr-only">
+            Filtrer par action
+          </label>
           <select
+            id="audit-action-filter"
             value={actionFilter}
             onChange={(e) => {
               setActionFilter(e.target.value);
@@ -188,7 +196,11 @@ export function AdminAuditLogsPage() {
         </div>
 
         <div>
+          <label htmlFor="audit-resource-filter" className="sr-only">
+            Filtrer par ressource
+          </label>
           <select
+            id="audit-resource-filter"
             value={resourceFilter}
             onChange={(e) => {
               setResourceFilter(e.target.value);
@@ -294,6 +306,7 @@ export function AdminAuditLogsPage() {
                         className="h-7 w-7 p-0 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800"
                         onClick={() => setSelectedLog(log)}
                         title="Examiner l'enregistrement complet"
+                        aria-label="Examiner l'enregistrement complet"
                       >
                         <Eye className="h-3.5 w-3.5 text-zinc-600 dark:text-zinc-400" />
                       </Button>

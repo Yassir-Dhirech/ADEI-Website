@@ -17,7 +17,7 @@ export function PrivacyPage() {
         badge="Conformité CNDP · Loi n° 09-08"
         title="Politique de Confidentialité"
         subtitle="Transparence sur la collecte, le traitement et la protection de vos coordonnées au sein de l'ADEI ENSA Fès."
-        image="/images/hero-adei.png"
+        image="/images/hero-about.webp"
       />
 
       <div className="grid gap-6 md:grid-cols-2">

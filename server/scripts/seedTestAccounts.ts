@@ -4,27 +4,55 @@ import { sequelize, User, Club, ClubMember } from '../models';
 
 async function seedTestAccounts() {
   try {
-    await sequelize.authenticate();
-    console.log('✅ Connexion à la base de données PostgreSQL Neon réussie !');
+    // Safety checks run before connecting to or changing the database.
+    const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 
-    // Réaligner la séquence ID de PostgreSQL avec le max(id) réel
-    try {
-      await sequelize.query(`SELECT setval(pg_get_serial_sequence('users', 'id'), COALESCE(max(id), 1)) FROM "users";`);
-      await sequelize.query(`SELECT setval(pg_get_serial_sequence('clubs', 'id'), COALESCE(max(id), 1)) FROM "clubs";`);
-      await sequelize.query(`SELECT setval(pg_get_serial_sequence('events', 'id'), COALESCE(max(id), 1)) FROM "events";`);
-    } catch (seqErr) {
-      console.warn('Note réalignement séquence:', seqErr.message);
+    if (process.env.NODE_ENV !== 'test' || !testDatabaseUrl) {
+      throw new Error(
+        'This script can only run with NODE_ENV=test and TEST_DATABASE_URL set.'
+      );
     }
 
-    const adminPassword = process.env.ADMIN_PASSWORD || 'AdminADEI2026!';
-    const presidentPassword = 'President2026!';
-    const studentPassword = 'Student2026!';
+    const databaseName = new URL(testDatabaseUrl).pathname.replace(/^\//, '');
+
+    if (databaseName !== 'adei_test') {
+      throw new Error('TEST_DATABASE_URL must point to the adei_test database.');
+    }
+
+    // Supply unique test-only passwords through the environment.
+    const adminPassword = process.env.ADMIN_PASSWORD;
+    const presidentPassword = process.env.PRESIDENT_PASSWORD;
+    const studentPassword = process.env.STUDENT_PASSWORD;
+
+    if (!adminPassword || !presidentPassword || !studentPassword) {
+      throw new Error(
+        'Set ADMIN_PASSWORD, PRESIDENT_PASSWORD, and STUDENT_PASSWORD for test accounts.'
+      );
+    }
+
+    await sequelize.authenticate();
+    console.log('✅ Connected to the test database.');
+
+    // Realign PostgreSQL sequences with the current maximum IDs.
+    try {
+      await sequelize.query(
+        `SELECT setval(pg_get_serial_sequence('users', 'id'), COALESCE(max(id), 1)) FROM "users";`
+      );
+      await sequelize.query(
+        `SELECT setval(pg_get_serial_sequence('clubs', 'id'), COALESCE(max(id), 1)) FROM "clubs";`
+      );
+      await sequelize.query(
+        `SELECT setval(pg_get_serial_sequence('events', 'id'), COALESCE(max(id), 1)) FROM "events";`
+      );
+    } catch (seqErr) {
+      console.warn('Could not realign database sequences:', seqErr);
+    }
 
     const adminHash = await bcrypt.hash(adminPassword, 10);
     const presidentHash = await bcrypt.hash(presidentPassword, 10);
     const studentHash = await bcrypt.hash(studentPassword, 10);
 
-    // 1. Super Administrateur ADEI
+    // 1. Super Administrator
     const [adminUser] = await User.findOrCreate({
       where: { email: 'admin@adei-ensaf.ma' },
       defaults: {
@@ -35,17 +63,18 @@ async function seedTestAccounts() {
         is_bureau_adei: true
       }
     });
+
     await adminUser.update({
       password: adminHash,
       role: 'admin',
       is_bureau_adei: true
     });
-    console.log(`👑 Super Admin configuré :`);
-    console.log(`   Email:    admin@adei-ensaf.ma`);
-    console.log(`   Password: ${adminPassword}`);
 
-    // 2. Assurer l'existence d'un club cible
+    console.log('👑 Super Admin configured: admin@adei-ensaf.ma');
+
+    // 2. Ensure a club exists for the club-president account.
     let targetClub = await Club.findOne();
+
     if (!targetClub) {
       targetClub = await Club.create({
         club: 'Club Informatique & IA (CIT)',
@@ -53,11 +82,11 @@ async function seedTestAccounts() {
         annees_etude: '2ème année Génie Informatique',
         tel: '0661234567',
         email: 'tech.ai@adei-ensaf.ma',
-        description: 'Club officiel de développement et IA de l\'ENSAF'
+        description: "Club officiel de développement et IA de l'ENSAF"
       });
     }
 
-    // 3. Président de Club
+    // 3. Club President
     const [presidentUser] = await User.findOrCreate({
       where: { email: 'president.tech@adei-ensaf.ma' },
       defaults: {
@@ -68,12 +97,13 @@ async function seedTestAccounts() {
         is_president: true
       }
     });
+
     await presidentUser.update({
       password: presidentHash,
       is_president: true
     });
 
-    // Assigner le mandat de président actif (2025-2026)
+    // Assign the active club-president membership.
     try {
       await ClubMember.findOrCreate({
         where: {
@@ -90,15 +120,18 @@ async function seedTestAccounts() {
           pole: 'Bureau Exécutif'
         }
       });
-    } catch {
-      console.log('   (Note: La table club_members sera peuplée dès que la migration sera lancée)');
+    } catch (error) {
+      console.warn(
+        'Could not create club membership. Check that the club_members migration has run.',
+        error
+      );
     }
 
-    console.log(`🏢 Président de Club configuré :`);
-    console.log(`   Email:    president.tech@adei-ensaf.ma`);
-    console.log(`   Password: ${presidentPassword}`);
+    console.log(
+      '🏢 Club President configured: president.tech@adei-ensaf.ma'
+    );
 
-    // 4. Compte Étudiant Standard
+    // 4. Standard Student
     const [studentUser] = await User.findOrCreate({
       where: { email: 'etudiant@adei-ensaf.ma' },
       defaults: {
@@ -108,20 +141,19 @@ async function seedTestAccounts() {
         role: 'user'
       }
     });
+
     await studentUser.update({
       password: studentHash,
       role: 'user'
     });
-    console.log(`🎓 Étudiant configuré :`);
-    console.log(`   Email:    etudiant@adei-ensaf.ma`);
-    console.log(`   Password: ${studentPassword}`);
 
-    console.log('\n✨ Tous les comptes de test sont prêts et enregistrés en base !');
-    await sequelize.close();
-    process.exit(0);
+    console.log('🎓 Student configured: etudiant@adei-ensaf.ma');
+    console.log('✨ Test accounts are ready.');
   } catch (error) {
-    console.error('❌ Erreur lors de la configuration des comptes:', error);
-    process.exit(1);
+    console.error('❌ Could not configure test accounts:', error);
+    process.exitCode = 1;
+  } finally {
+    await sequelize.close();
   }
 }
 
