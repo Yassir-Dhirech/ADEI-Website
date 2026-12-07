@@ -20,6 +20,7 @@ import AuditLog from './AuditLog';
 import RateLimit from './RateLimit';
 import DriveLinkReport from './DriveLinkReport';
 import EventPhoto from './EventPhoto';
+import GuestClubApplication from './GuestClubApplication';
 
 // Associations
 Feedback.hasMany(FeedbackLike, { foreignKey: 'feedbackId', as: 'likes' });
@@ -31,6 +32,10 @@ User.hasMany(ClubMember, { foreignKey: 'userId', as: 'clubMemberships' });
 ClubMember.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 Club.hasMany(ClubMember, { foreignKey: 'clubId', as: 'clubMembers' });
 ClubMember.belongsTo(Club, { foreignKey: 'clubId', as: 'club' });
+Club.hasMany(GuestClubApplication, { foreignKey: 'clubId', as: 'guestClubApplications' });
+GuestClubApplication.belongsTo(Club, { foreignKey: 'clubId', as: 'club' });
+Filiere.hasMany(GuestClubApplication, { foreignKey: 'filiereId', as: 'guestClubApplications' });
+GuestClubApplication.belongsTo(Filiere, { foreignKey: 'filiereId', as: 'filiereInfo' });
 User.belongsToMany(Club, { through: ClubMember, foreignKey: 'userId', otherKey: 'clubId', as: 'clubs' });
 Club.belongsToMany(User, { through: ClubMember, foreignKey: 'clubId', otherKey: 'userId', as: 'users' });
 
@@ -95,6 +100,7 @@ export {
   AcademicYear,
   Section,
   ClubMember,
+  GuestClubApplication,
   EventRegistration,
   Otp,
   AuditLog,

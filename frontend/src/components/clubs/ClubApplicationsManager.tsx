@@ -24,15 +24,17 @@ export function ClubApplicationsManager({
 
   const reviewMutation = useMutation({
     mutationFn: ({
-      memberId,
+      applicationId,
+      applicationType,
       status,
       role
     }: {
-      memberId: number;
+      applicationId: number;
+      applicationType: 'account' | 'guest';
       status: 'active' | 'rejected';
       role?: 'member' | 'manager';
     }) =>
-      apiRequest(`/clubs/${clubId}/applications/${memberId}`, {
+      apiRequest(`/clubs/${clubId}/applications/${applicationType === 'guest' ? `guest/${applicationId}` : applicationId}`, {
         method: 'PATCH',
         body: JSON.stringify({ status, role })
       }),
@@ -111,8 +113,10 @@ export function ClubApplicationsManager({
               <div className="min-w-0 flex-1 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-bold text-zinc-900 dark:text-zinc-100">
-                    {app.user?.username || `Étudiant #${app.userId}`}
+                    {app.guestApplicant ? `${app.guestApplicant.firstName} ${app.guestApplicant.lastName}` : app.user?.username || `Étudiant #${app.userId}`}
                   </span>
+                  {app.applicationType === 'guest' && <Badge variant="outline" className="text-[11px]">Sans compte</Badge>}
+                  {app.guestApplicant?.filiere && <Badge variant="secondary" className="text-[11px]">{app.guestApplicant.filiere.abbreviation} · {app.guestApplicant.classLevel}</Badge>}
                   {app.user?.filiere && (
                     <Badge variant="secondary" className="text-[11px]">
                       {app.user.filiere} {app.user.classe || ''}
@@ -131,7 +135,7 @@ export function ClubApplicationsManager({
                   {app.status === 'active' && (
                     <Badge className="gap-1 bg-emerald-500/15 text-emerald-800 dark:text-emerald-300">
                       <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                      {app.role === 'manager' ? 'Responsable' : 'Membre'}
+                      {app.applicationType === 'guest' ? 'Acceptée · à contacter' : app.role === 'manager' ? 'Responsable' : 'Membre'}
                     </Badge>
                   )}
                   {app.status === 'rejected' && (
@@ -151,9 +155,9 @@ export function ClubApplicationsManager({
                       <Mail className="h-3.5 w-3.5 text-red-600" aria-hidden="true" /> {app.user.email}
                     </span>
                   )}
-                  {app.user?.phone && (
+                  {(app.guestApplicant?.phone || app.user?.phone) && (
                     <span className="inline-flex items-center gap-1">
-                      <Phone className="h-3.5 w-3.5 text-red-600" aria-hidden="true" /> {app.user.phone}
+                      <Phone className="h-3.5 w-3.5 text-red-600" aria-hidden="true" /> {app.guestApplicant?.phone || app.user?.phone}
                     </span>
                   )}
                 </div>
@@ -171,20 +175,20 @@ export function ClubApplicationsManager({
                     <Button
                       size="sm"
                       disabled={reviewMutation.isPending}
-                      onClick={() => reviewMutation.mutate({ memberId: app.id, status: 'active', role: 'member' })}
+                      onClick={() => reviewMutation.mutate({ applicationId: app.id, applicationType: app.applicationType || 'account', status: 'active', role: 'member' })}
                       className="gap-1 bg-emerald-600 text-xs text-white hover:bg-emerald-700"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> Accepter
                     </Button>
-                    <Button
+                    {app.applicationType !== 'guest' && <Button
                       size="sm"
                       variant="outline"
                       disabled={reviewMutation.isPending}
-                      onClick={() => reviewMutation.mutate({ memberId: app.id, status: 'active', role: 'manager' })}
+                      onClick={() => reviewMutation.mutate({ applicationId: app.id, applicationType: app.applicationType || 'account', status: 'active', role: 'manager' })}
                       className="text-xs"
                     >
                       + Resp.
-                    </Button>
+                    </Button>}
                   </>
                 )}
                 {app.status !== 'rejected' && (
@@ -192,7 +196,7 @@ export function ClubApplicationsManager({
                     size="sm"
                     variant="destructive"
                     disabled={reviewMutation.isPending}
-                    onClick={() => reviewMutation.mutate({ memberId: app.id, status: 'rejected' })}
+                    onClick={() => reviewMutation.mutate({ applicationId: app.id, applicationType: app.applicationType || 'account', status: 'rejected' })}
                     className="gap-1 text-xs"
                   >
                     <XCircle className="h-3.5 w-3.5" aria-hidden="true" /> Refuser

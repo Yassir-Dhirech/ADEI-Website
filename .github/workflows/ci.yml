@@ -103,6 +103,5 @@ jobs:
 
       - name: 🎭 Installer & Lancer les tests E2E Playwright
         run: |
-          npm install --no-save @playwright/test
           npx playwright install --with-deps chromium
-          npx playwright test
+          npm run test:e2e

@@ -1,5 +1,6 @@
 import { Op } from 'sequelize';
-import { Event, EventRegistration, News, User } from '../models';
+import { Event, EventRegistration, GuestClubApplication, News, User } from '../models';
+import { getCurrentAcademicYear } from './permissions.service';
 import {
   buildDigestUnsubscribeToken,
   escapeEmailHtml,
@@ -8,6 +9,37 @@ import {
   verifyDigestUnsubscribeToken
 } from './notification.service';
 
+/**
+ * Purge les candidatures invitées après la fin de leur année de mandat.
+ * Seul le job planifié protégé par CRON_SECRET déclenche cette suppression.
+ */
+export async function cleanupExpiredGuestClubApplications(): Promise<{
+  academicYear: string;
+  checked: number;
+  deleted: number;
+  skippedInvalidYear: number;
+}> {
+  const academicYear = getCurrentAcademicYear();
+  const currentStartYear = Number(academicYear.slice(0, 4));
+  const applications = await GuestClubApplication.findAll({
+    attributes: ['id', 'academicYear']
+  });
+  let skippedInvalidYear = 0;
+  const expiredIds = applications.flatMap((application) => {
+    const range = application.academicYear.match(/^\d{4}[/-](\d{4})$/);
+    if (!range) {
+      skippedInvalidYear += 1;
+      return [];
+    }
+    return Number(range[1]) <= currentStartYear ? [application.id] : [];
+  });
+
+  const deleted = expiredIds.length
+    ? await GuestClubApplication.destroy({ where: { id: { [Op.in]: expiredIds } } })
+    : 0;
+
+  return { academicYear, checked: applications.length, deleted, skippedInvalidYear };
+}
 /**
  * Analyse date ('YYYY-MM-DD') et heure ('HH:MM') en heure locale du Maroc (UTC+1).
  */

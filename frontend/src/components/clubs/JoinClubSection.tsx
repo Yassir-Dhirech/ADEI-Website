@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { CheckCircle2, Clock, Loader2, Send, UserPlus, XCircle } from 'lucide-react';
 import { apiRequest } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
-import type { ClubApplicationItem, ClubItem } from '@/types/api';
+import type { ClubApplicationItem, ClubItem, FiliereItem } from '@/types/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -51,22 +51,7 @@ export function JoinClubSection({ club }: { club: ClubItem }) {
   });
 
   if (!user) {
-    return (
-      <div className="flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-zinc-50 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800 dark:bg-zinc-900/60">
-        <div>
-          <p className="text-sm font-bold text-zinc-900 dark:text-zinc-100">Envie de rejoindre {club.club} ?</p>
-          <p className="text-xs text-zinc-600 dark:text-zinc-400">
-            Connectez-vous avec votre compte étudiant pour envoyer votre candidature.
-          </p>
-        </div>
-        <Link
-          to="/login"
-          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-700"
-        >
-          <UserPlus className="h-3.5 w-3.5" aria-hidden="true" /> Se connecter
-        </Link>
-      </div>
-    );
+    return <GuestClubApplicationForm club={club} />;
   }
 
   if (existing?.status === 'active') {
@@ -138,6 +123,16 @@ export function JoinClubSection({ club }: { club: ClubItem }) {
           }}
           className="space-y-3 border-t border-zinc-200 pt-3 dark:border-zinc-800"
         >
+          <div className="rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950/60">
+            <p className="text-xs font-bold text-zinc-800 dark:text-zinc-100">Informations reprises automatiquement de votre compte</p>
+            <div className="mt-2 grid gap-x-4 gap-y-1.5 text-xs text-zinc-600 sm:grid-cols-2 dark:text-zinc-400">
+              <p><span className="font-semibold">Identité :</span> {user.username}</p>
+              <p><span className="font-semibold">Email :</span> {user.email}</p>
+              <p><span className="font-semibold">Filière / classe :</span> {[user.filiere, user.classe].filter(Boolean).join(' · ') || 'Non renseignée'}</p>
+              <p><span className="font-semibold">Téléphone :</span> {user.phone || 'Non renseigné'}</p>
+            </div>
+            {(!user.phone || !user.filiere || !user.classe) && <Link to="/profile" className="mt-2 inline-flex text-xs font-semibold text-red-600 underline hover:text-red-700">Compléter mon profil</Link>}
+          </div>
           <div className="space-y-1">
             <Label htmlFor={`club-position-${club.id}`} className="text-xs">
               Poste souhaité
@@ -182,7 +177,7 @@ export function JoinClubSection({ club }: { club: ClubItem }) {
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-[11px] text-zinc-600 dark:text-zinc-400">
-              Vos nom, email et filière de profil seront partagés avec le président ({'/ '}
+              Les informations affichées de votre compte (identité, email, filière, classe et téléphone) seront partagées avec la présidence pour traiter votre demande ({' '}
               <Link to="/privacy" className="underline hover:text-red-600">
                 Loi 09-08
               </Link>
@@ -207,6 +202,121 @@ export function JoinClubSection({ club }: { club: ClubItem }) {
               </Button>
             </div>
           </div>
+        </form>
+      )}
+    </div>
+  );
+}
+
+interface GuestClassChoice {
+  value: string;
+  filiereId: number;
+  classLevel: 'CP1' | 'CP2' | '1A' | '2A' | '3A';
+}
+
+function GuestClubApplicationForm({ club }: { club: ClubItem }) {
+  const [openForm, setOpenForm] = useState(false);
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [classSearch, setClassSearch] = useState('');
+  const [selectedClass, setSelectedClass] = useState<GuestClassChoice | null>(null);
+  const [requestedPosition, setRequestedPosition] = useState<'member' | 'bureau'>('member');
+  const [motivation, setMotivation] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [website, setWebsite] = useState('');
+  const qc = useQueryClient();
+  const filieresQuery = useQuery({
+    queryKey: ['filieres', 'guest-club-application'],
+    queryFn: () => apiRequest<FiliereItem[]>('/filieres'),
+    enabled: openForm
+  });
+
+  const classChoices = useMemo<GuestClassChoice[]>(() => {
+    const levels = ['CP1', 'CP2', '1A', '2A', '3A'] as const;
+    return (filieresQuery.data?.data ?? [])
+      .filter((filiere) => filiere.isActive !== false)
+      .flatMap((filiere) => levels
+        .filter((level) => filiere.type === 'prepa' ? level.startsWith('CP') : !level.startsWith('CP'))
+        .map((classLevel) => ({
+          value: `${filiere.abbreviation} — ${classLevel}`,
+          filiereId: filiere.id,
+          classLevel
+        })));
+  }, [filieresQuery.data?.data]);
+
+  const guestMutation = useMutation({
+    mutationFn: () => {
+      if (!selectedClass) throw new Error('Choisissez une classe dans la liste proposée.');
+      return apiRequest<{ submitted: boolean }>(`/clubs/${club.id}/apply-guest`, {
+        method: 'POST',
+        body: JSON.stringify({
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          phone: phone.trim(),
+          filiereId: selectedClass.filiereId,
+          classLevel: selectedClass.classLevel,
+          requestedPosition,
+          motivation: motivation.trim(),
+          consent,
+          website
+        })
+      });
+    },
+    onSuccess: () => {
+      toast.success('Candidature transmise. La présidence pourra vous contacter par téléphone.');
+      setFirstName('');
+      setLastName('');
+      setPhone('');
+      setClassSearch('');
+      setSelectedClass(null);
+      setMotivation('');
+      setConsent(false);
+      setWebsite('');
+      setRequestedPosition('member');
+      setOpenForm(false);
+      qc.invalidateQueries({ queryKey: ['club', club.id, 'applications'] });
+    },
+    onError: (error: Error) => toast.error(error.message)
+  });
+
+  return (
+    <div className="space-y-3 rounded-2xl border border-zinc-200 bg-zinc-50/80 p-4 dark:border-zinc-800 dark:bg-zinc-900/60">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-sm font-bold text-zinc-900 dark:text-zinc-100">Envie de rejoindre {club.club} ?</p>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">Vous pouvez candidater avec ou sans compte étudiant.</p>
+        </div>
+        {!openForm && <Button type="button" size="sm" onClick={() => setOpenForm(true)} className="gap-1.5 bg-red-600 text-xs font-semibold text-white hover:bg-red-700"><UserPlus className="h-3.5 w-3.5" aria-hidden="true" /> Candidater sans compte</Button>}
+      </div>
+
+      {openForm && (
+        <form onSubmit={(event) => { event.preventDefault(); if (!selectedClass) { toast.error('Choisissez une classe proposée dans la liste.'); return; } if (!consent) { toast.error('Votre accord est nécessaire pour transmettre ces informations.'); return; } guestMutation.mutate(); }} className="space-y-4 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1"><Label htmlFor={`guest-first-${club.id}`}>Prénom *</Label><Input id={`guest-first-${club.id}`} autoComplete="given-name" maxLength={80} minLength={2} required value={firstName} onChange={(event) => setFirstName(event.target.value)} /></div>
+            <div className="space-y-1"><Label htmlFor={`guest-last-${club.id}`}>Nom *</Label><Input id={`guest-last-${club.id}`} autoComplete="family-name" maxLength={80} minLength={2} required value={lastName} onChange={(event) => setLastName(event.target.value)} /></div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1">
+              <Label htmlFor={`guest-class-${club.id}`}>Filière et classe *</Label>
+              <Input id={`guest-class-${club.id}`} list={`guest-classes-${club.id}`} autoComplete="off" maxLength={150} required value={classSearch} onChange={(event) => { const value = event.target.value; setClassSearch(value); setSelectedClass(classChoices.find((choice) => choice.value === value) ?? null); }} placeholder={filieresQuery.isLoading ? 'Chargement des classes…' : 'Rechercher une filière ou une classe'} />
+              <datalist id={`guest-classes-${club.id}`}>{classChoices.map((choice) => <option key={`${choice.filiereId}-${choice.classLevel}`} value={choice.value} />)}</datalist>
+              {filieresQuery.isError && <p className="text-xs text-red-600">Impossible de charger les filières. Réessayez dans un instant.</p>}
+            </div>
+            <div className="space-y-1"><Label htmlFor={`guest-phone-${club.id}`}>Numéro de téléphone *</Label><Input id={`guest-phone-${club.id}`} type="tel" inputMode="tel" autoComplete="tel" minLength={9} maxLength={20} pattern="\+?[0-9][0-9\s().-]{7,18}" required value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="06 12 34 56 78" /></div>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor={`guest-position-${club.id}`}>Poste souhaité</Label>
+            <select id={`guest-position-${club.id}`} value={requestedPosition} onChange={(event) => setRequestedPosition(event.target.value as 'member' | 'bureau')} className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-950"><option value="member">Membre</option><option value="bureau">Membre du bureau</option></select>
+          </div>
+          <div className="space-y-1"><Label htmlFor={`guest-motivation-${club.id}`}>Message de motivation *</Label><Textarea id={`guest-motivation-${club.id}`} minLength={20} maxLength={1000} rows={4} required value={motivation} onChange={(event) => setMotivation(event.target.value)} placeholder="Expliquez brièvement votre intérêt pour le club…" className="rounded-xl" /><p className="text-right text-[11px] text-zinc-500">{motivation.length}/1000</p></div>
+
+          <div className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden" aria-hidden="true"><label htmlFor={`guest-website-${club.id}`}>Ne pas remplir</label><input id={`guest-website-${club.id}`} name="website" type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(event) => setWebsite(event.target.value)} /></div>
+
+          <div className="rounded-xl border border-zinc-200 bg-white/70 p-3 dark:border-zinc-800 dark:bg-zinc-950/60">
+            <label htmlFor={`guest-consent-${club.id}`} className="flex cursor-pointer items-start gap-2 text-xs leading-relaxed text-zinc-700 dark:text-zinc-300"><input id={`guest-consent-${club.id}`} type="checkbox" required checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-0.5 h-4 w-4 accent-red-600" /><span>J’accepte que mon prénom et mon nom, mon téléphone, ma filière et ma classe, le rôle demandé et mon message de motivation soient transmis à la présidence de ce club uniquement pour examiner ma candidature. Ces informations ne seront pas affichées publiquement. <Link to="/privacy" className="font-semibold underline hover:text-red-600">Politique de confidentialité</Link>.</span></label>
+          </div>
+          <div className="flex flex-wrap items-center justify-end gap-2"><Button type="button" variant="outline" size="sm" onClick={() => setOpenForm(false)}>Annuler</Button><Button type="submit" size="sm" disabled={guestMutation.isPending || filieresQuery.isLoading || filieresQuery.isError || classChoices.length === 0} className="gap-1.5 bg-red-600 text-white hover:bg-red-700">{guestMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />} Envoyer ma candidature</Button></div>
         </form>
       )}
     </div>

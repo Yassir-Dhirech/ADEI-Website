@@ -48,6 +48,11 @@ export function PrivacyPage() {
               gestion d&apos;émargement et la logistique de l&apos;événement concerné.
             </li>
             <li>
+              <strong>Candidatures sans compte pour un club :</strong> prénom, nom, téléphone, filière, classe, rôle
+              demandé et message de motivation, utilisés uniquement pour examiner la candidature auprès du club choisi.
+              Ces informations ne sont pas affichées publiquement.
+            </li>
+            <li>
               <strong>Aucune revente ou cession :</strong> vos informations ne sont jamais vendues ni transmises à des tiers
               commerciaux.
             </li>
@@ -64,6 +69,10 @@ export function PrivacyPage() {
             production). Les codes OTP temporaires sont hachés cryptographiquement (HMAC-SHA256) et expirent après 5 minutes.
             Chaque export de liste d&apos;émargement est consigné dans un journal d&apos;audit interne.
           </p>
+          <p className="text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+            Les candidatures sans compte sont conservées jusqu&apos;à la fin de l&apos;année universitaire de dépôt, puis supprimées
+            par le nettoyage automatique quotidien.
+          </p>
         </Card>
 
         <Card className="space-y-3">
@@ -78,8 +87,8 @@ export function PrivacyPage() {
           </p>
           <p className="flex items-center gap-2 text-sm font-semibold text-red-600 dark:text-red-400">
             <Mail className="h-4 w-4" aria-hidden="true" />
-            <a href="mailto:admin@adei-ensaf.ma" className="underline">
-              admin@adei-ensaf.ma
+            <a href="mailto:ade.ensa.fes@gmail.com" className="underline">
+              ade.ensa.fes@gmail.com
             </a>
             <span className="text-zinc-500">·</span>
             <Link to="/contact" className="underline">

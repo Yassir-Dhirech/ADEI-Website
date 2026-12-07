@@ -148,11 +148,27 @@ export const clubJoinSchema = z.object({
   motivation: z.string().trim().min(10, 'Veuillez écrire une motivation (min. 10 caractères)').max(1000, 'Motivation trop longue (max 1000 caractères)'),
   requestedPosition: z.enum(['member', 'bureau']).default('member'),
   pole: optionalStr
-});
+}).strict();
+
+export const guestClubApplicationSchema = z.object({
+  firstName: z.string().trim().min(2, 'Prénom trop court').max(80).regex(/^[\p{L}\p{M}]+(?:[ '\u2019-][\p{L}\p{M}]+)*$/u, 'Prénom invalide'),
+  lastName: z.string().trim().min(2, 'Nom trop court').max(80).regex(/^[\p{L}\p{M}]+(?:[ '\u2019-][\p{L}\p{M}]+)*$/u, 'Nom invalide'),
+  phone: z.string().trim().min(9, 'Numéro de téléphone invalide').max(20).regex(/^\+?[0-9][0-9\s().-]{7,18}$/, 'Numéro de téléphone invalide'),
+  filiereId: z.coerce.number().int().positive('Filière invalide'),
+  classLevel: z.enum(['CP1', 'CP2', '1A', '2A', '3A']),
+  motivation: z.string().trim().min(20, 'Motivation trop courte (20 caractères minimum)').max(1000, 'Motivation trop longue (1000 caractères maximum)'),
+  requestedPosition: z.enum(['member', 'bureau']).default('member'),
+  consent: z.literal(true, { error: 'Votre accord est requis pour transmettre la candidature au club.' }),
+  website: z.string().max(200).optional().default('')
+}).strict();
 
 export const clubApplicationDecisionSchema = z.object({
   status: z.enum(['active', 'rejected']),
   role: z.enum(['member', 'manager']).optional()
+});
+
+export const guestClubApplicationDecisionSchema = z.object({
+  status: z.enum(['active', 'rejected'])
 });
 
 export const driveReportCreateSchema = z.object({
