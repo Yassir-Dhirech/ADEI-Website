@@ -7,6 +7,14 @@ import { Layout } from '@/components/Layout';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { SiteIntro } from '@/components/common/SiteIntro';
 
+function getCurrentAcademicMandate() {
+  const parts = new Intl.DateTimeFormat('en', { timeZone: 'Africa/Casablanca', year: 'numeric', month: 'numeric' }).formatToParts(new Date());
+  const year = Number(parts.find((part) => part.type === 'year')?.value);
+  const month = Number(parts.find((part) => part.type === 'month')?.value);
+  const start = month >= 9 ? year : year - 1;
+  return `${start}/${start + 1}`;
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function lazyPage<TModule extends Record<string, any>>(
   loader: () => Promise<TModule>,
@@ -179,7 +187,7 @@ export default function App() {
                       {
                         name: 'mandate',
                         label: 'Mandat / Année (ex: 2025/2026)',
-                        defaultValue: '2025/2026',
+                        defaultValue: getCurrentAcademicMandate(),
                         required: true
                       },
                       { name: 'email', label: 'Email', type: 'email', required: true },

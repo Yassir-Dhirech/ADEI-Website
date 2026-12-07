@@ -16,6 +16,21 @@ import { PageHero, CardSkeletonGrid, Modal } from '@/components/ui';
 
 const EMPTY_MEMBERS: AdeiMemberItem[] = [];
 
+function academicMandateForToday() {
+  const parts = new Intl.DateTimeFormat('en', { timeZone: 'Africa/Casablanca', year: 'numeric', month: 'numeric' }).formatToParts(new Date());
+  const year = Number(parts.find((part) => part.type === 'year')?.value);
+  const month = Number(parts.find((part) => part.type === 'month')?.value);
+  const academicStart = month >= 9 ? year : year - 1;
+  return `${academicStart}/${academicStart + 1}`;
+}
+
+function mandateStartYear(value: string) {
+  const match = value.match(/(20\d{2})/);
+  return match ? Number(match[1]) : 0;
+}
+
+const CURRENT_ACADEMIC_MANDATE = academicMandateForToday();
+
 function getInitials(name: string) {
   return name.split(' ').filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || 'AD';
 }
@@ -43,18 +58,21 @@ export function AdeiPage() {
     queryFn: () => apiRequest<AdeiMemberItem[]>('/adei-members')
   });
   const members = membersQuery.data?.data ?? EMPTY_MEMBERS;
+  const currentMandate = CURRENT_ACADEMIC_MANDATE;
   const mandates = useMemo(() => {
-    const years = new Set(members.map((member) => member.mandate || '2025/2026'));
-    return Array.from(years).sort((a, b) => b.localeCompare(a));
-  }, [members]);
+    const years = new Set(members.map((member) => member.mandate?.trim()).filter((value): value is string => Boolean(value)));
+    const sorted = Array.from(years).sort((a, b) => mandateStartYear(b) - mandateStartYear(a) || b.localeCompare(a));
+    if (sorted.includes(currentMandate)) return [currentMandate, ...sorted.filter((mandate) => mandate !== currentMandate)];
+    return sorted.length > 0 ? sorted : [currentMandate];
+  }, [members, currentMandate]);
 
   const [mandateIndex, setMandateIndex] = useState(0);
   const [selectedMember, setSelectedMember] = useState<AdeiMemberItem | null>(null);
   const currentIndex = Math.min(mandateIndex, Math.max(0, mandates.length - 1));
-  const activeMandate = mandates[currentIndex] || '2025/2026';
+  const activeMandate = mandates[currentIndex] || currentMandate;
   const mandateMembers = useMemo(
-    () => members.filter((member) => (member.mandate || '2025/2026') === activeMandate),
-    [members, activeMandate]
+    () => members.filter((member) => (member.mandate?.trim() || currentMandate) === activeMandate),
+    [members, activeMandate, currentMandate]
   );
   const presidency = mandateMembers.filter((member) => /president/i.test(member.role));
   const otherMembers = mandateMembers.filter((member) => !/president/i.test(member.role));
@@ -86,7 +104,7 @@ export function AdeiPage() {
               <Award className="h-4 w-4" aria-hidden="true" /> Équipe ADEI
             </p>
             <h2 id="adei-board-heading" className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">Les bureaux ADEI</h2>
-            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Le mandat actuel s’affiche en premier. Utilisez les flèches pour consulter les équipes précédentes.</p>
+            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Le mandat de l’année en cours s’affiche en premier. Les flèches permettent de consulter les anciens bureaux.</p>
           </div>
           {user?.role === 'admin' && (
             <Link to="/admin/adei-members" className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-600 hover:text-white dark:text-red-400">
@@ -95,7 +113,7 @@ export function AdeiPage() {
           )}
         </div>
 
-        {mandates.length > 0 && (
+        {!membersQuery.isLoading && !membersQuery.isError && (
           <div className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-950">
             <button
               type="button"
@@ -107,8 +125,8 @@ export function AdeiPage() {
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </button>
             <div className="min-w-0 text-center" aria-live="polite">
-              <Badge className={currentIndex === 0 ? 'bg-emerald-600 text-white' : 'bg-zinc-700 text-white'}>
-                {currentIndex === 0 ? 'Mandat actuel' : 'Archive'}
+              <Badge className={activeMandate === currentMandate ? 'bg-emerald-600 text-white' : currentIndex === 0 ? 'bg-blue-700 text-white' : 'bg-zinc-700 text-white'}>
+                {activeMandate === currentMandate ? 'Mandat actuel' : currentIndex === 0 ? 'Bureau le plus récent' : 'Archive'}
               </Badge>
               <p className="mt-1 text-lg font-extrabold">Bureau {activeMandate}</p>
               <p className="text-xs text-zinc-500">{mandateMembers.length} membre{mandateMembers.length > 1 ? 's' : ''}</p>
@@ -130,8 +148,11 @@ export function AdeiPage() {
         ) : membersQuery.isError ? (
           <QueryErrorState title="Impossible de charger les membres du bureau" onRetry={() => void membersQuery.refetch()} />
         ) : mandateMembers.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-zinc-300 py-14 text-center text-sm text-zinc-500 dark:border-zinc-800">
-            Aucun membre ADEI enregistré pour ce mandat.
+          <div className="rounded-3xl border border-dashed border-zinc-300 bg-zinc-50 px-6 py-12 text-center dark:border-zinc-800 dark:bg-zinc-900/60">
+            <Users className="mx-auto h-8 w-8 text-zinc-400" aria-hidden="true" />
+            <h3 className="mt-3 font-bold">Aucun membre enregistré pour le mandat {activeMandate}</h3>
+            <p className="mx-auto mt-1 max-w-md text-sm text-zinc-500">Les informations du bureau s’afficheront ici dès qu’elles auront été ajoutées dans l’administration ADEI.</p>
+            {user?.role === 'admin' && <Link to="/admin/adei-members" className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white hover:bg-red-700"><Settings2 className="h-4 w-4" aria-hidden="true" /> Ajouter les membres du bureau</Link>}
           </div>
         ) : (
           <div className="space-y-7">

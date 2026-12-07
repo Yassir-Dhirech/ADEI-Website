@@ -2,6 +2,14 @@ import { ADEIMember, AdeiRole } from '../models';
 import { pickFields } from '../utils/sanitize';
 import { storageService } from './storage.service';
 
+function currentAcademicMandate(): string {
+  const parts = new Intl.DateTimeFormat('en', { timeZone: 'Africa/Casablanca', year: 'numeric', month: 'numeric' }).formatToParts(new Date());
+  const year = Number(parts.find((part) => part.type === 'year')?.value);
+  const month = Number(parts.find((part) => part.type === 'month')?.value);
+  const start = month >= 9 ? year : year - 1;
+  return `${start}/${start + 1}`;
+}
+
 async function attachRoleId(data: Record<string, unknown>): Promise<void> {
   if (typeof data.role === 'string' && !data.roleId) {
     const matched = await AdeiRole.findOne({ where: { name: data.role } });
@@ -23,7 +31,7 @@ export async function listMembers(): Promise<ADEIMember[]> {
 
 export async function createMember(body: Record<string, unknown>, file?: Express.Multer.File): Promise<ADEIMember> {
   const data = pickFields(body, 'adei-members');
-  if (!data.mandate) data.mandate = '2025/2026';
+  if (!data.mandate) data.mandate = currentAcademicMandate();
   await attachRoleId(data);
   if (file) {
     const res = await storageService.saveFile(file, 'adei-members');
