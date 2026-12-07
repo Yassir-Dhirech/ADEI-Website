@@ -162,7 +162,7 @@ export function HomePage() {
         className="relative overflow-hidden rounded-[2rem] border border-zinc-200/60 bg-zinc-950 px-6 py-16 text-white shadow-2xl sm:px-14 sm:py-24 dark:border-zinc-800"
       >
         <img
-          src="/images/hero-home.png"
+          src="/images/hero-home.webp"
           alt=""
           aria-hidden="true"
           className="absolute inset-0 h-full w-full object-cover opacity-30"
@@ -232,7 +232,7 @@ export function HomePage() {
             className="group relative flex min-h-[320px] cursor-pointer flex-col justify-end overflow-hidden rounded-3xl border border-zinc-200/80 bg-zinc-900 p-7 text-white shadow-lg lg:col-span-7 dark:border-zinc-800"
           >
             <img
-              src={featuredNews?.image ? getImageUrl(featuredNews.image, { width: 960 }) : '/images/hero-news.png'}
+              src={featuredNews?.image ? getImageUrl(featuredNews.image, { width: 960 }) : '/images/hero-news.webp'}
               alt={featuredNews?.title || 'Actualités ADEI'}
               decoding="async"
               className="absolute inset-0 h-full w-full object-cover opacity-55 transition duration-500 group-hover:scale-105"
@@ -298,8 +298,17 @@ export function HomePage() {
               <motion.div
                 key={item.id}
                 whileHover={{ y: -3 }}
+                role="button"
+                tabIndex={0}
+                aria-label={`Lire l’actualité ${item.title}`}
                 onClick={() => setSelectedNews(item)}
-                className="group cursor-pointer rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm transition hover:border-red-500/50 dark:border-zinc-800 dark:bg-zinc-900"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSelectedNews(item);
+                  }
+                }}
+                className="group cursor-pointer rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm transition hover:border-red-500/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:border-zinc-800 dark:bg-zinc-900"
               >
                 <div className="flex items-center justify-between text-xs text-zinc-500">
                   <Badge variant="secondary">{item.category || 'ADEI'}</Badge>
@@ -334,8 +343,17 @@ export function HomePage() {
                   <motion.div
                     key={ev.id}
                     whileHover={{ x: 4 }}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Afficher les détails de l’événement ${ev.title}`}
                     onClick={() => setSelectedEvent(ev)}
-                    className={`flex cursor-pointer flex-col gap-3 rounded-2xl border p-4 shadow-sm transition-all duration-300 sm:flex-row sm:items-center sm:justify-between ${
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedEvent(ev);
+                      }
+                    }}
+                    className={`flex cursor-pointer flex-col gap-3 rounded-2xl border p-4 shadow-sm transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 sm:flex-row sm:items-center sm:justify-between ${
                       isPast
                         ? 'border-zinc-300/80 bg-zinc-100/70 opacity-70 grayscale-[85%] hover:opacity-100 hover:grayscale-0 hover:bg-white dark:border-zinc-800/60 dark:bg-zinc-900/50 dark:hover:bg-zinc-900'
                         : 'border-zinc-200/80 bg-white hover:border-red-500/50 dark:border-zinc-800 dark:bg-zinc-900'

@@ -360,7 +360,7 @@ export function NewsPage() {
         badge="Vie du Campus ENSA Fès"
         title="Actualités & Événements"
         subtitle="Retrouvez au même endroit les annonces officielles, hackathons, forums entreprises, workshops et moments forts de l'ADEI."
-        image="/images/hero-news.png"
+        image="/images/hero-news.webp"
       />
 
       {/* Unified Controls Bar: Toggle Tabs + Search + Category Chips */}
@@ -518,8 +518,17 @@ export function NewsPage() {
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: Math.min(idx * 0.04, 0.25) }}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Afficher les détails de l’événement ${ev.title}`}
                     onClick={() => setSelectedEvent(ev)}
-                    className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition-all duration-300 hover:-translate-y-1 hover:shadow-lg ${
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedEvent(ev);
+                      }
+                    }}
+                    className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition-all duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 ${
                       isPast
                         ? 'border-zinc-300/80 bg-zinc-100/75 opacity-70 grayscale-[85%] hover:opacity-100 hover:grayscale-0 hover:bg-white dark:border-zinc-800/60 dark:bg-zinc-900/50 dark:hover:bg-zinc-900'
                         : 'border-zinc-200/80 bg-white shadow-sm hover:border-red-500/50 dark:border-zinc-800/80 dark:bg-zinc-900/90'
@@ -611,8 +620,17 @@ export function NewsPage() {
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: Math.min(idx * 0.04, 0.25) }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Lire l’actualité ${news.title}`}
                   onClick={() => setSelectedNews(news)}
-                  className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition-all duration-300 hover:-translate-y-1 hover:shadow-lg ${
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedNews(news);
+                    }
+                  }}
+                  className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition-all duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 ${
                     isNewsArchived
                       ? 'border-zinc-300/80 bg-zinc-100/75 opacity-70 grayscale-[85%] hover:opacity-100 hover:grayscale-0 hover:bg-white dark:border-zinc-800/60 dark:bg-zinc-900/50 dark:hover:bg-zinc-900'
                       : 'border-zinc-200/80 bg-white shadow-sm hover:border-red-500/50 dark:border-zinc-800/80 dark:bg-zinc-900/90'

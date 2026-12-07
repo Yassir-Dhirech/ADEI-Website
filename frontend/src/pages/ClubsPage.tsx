@@ -37,7 +37,7 @@ export function ClubsPage() {
         badge="Vie Associative · ENSA Fès"
         title="Les Clubs Étudiants"
         subtitle="IA, cybersécurité, robotique, débat, entrepreneuriat, théâtre et sport — trouvez votre équipe et lancez des projets concrets."
-        image="/images/hero-clubs.png"
+        image="/images/hero-clubs.webp"
       />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -74,7 +74,16 @@ export function ClubsPage() {
               transition={{ delay: Math.min(idx * 0.04, 0.25) }}
               whileHover={{ y: -4 }}
               onClick={() => setSelected(c)}
-              className="group relative flex cursor-pointer flex-col overflow-hidden rounded-3xl border border-zinc-200/80 bg-white shadow-sm transition hover:border-red-500/50 hover:shadow-xl dark:border-zinc-800 dark:bg-zinc-900"
+              role="button"
+              tabIndex={0}
+              aria-label={`Afficher les détails du club ${c.club}`}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setSelected(c);
+                }
+              }}
+              className="group relative flex cursor-pointer flex-col overflow-hidden rounded-3xl border border-zinc-200/80 bg-white shadow-sm transition hover:border-red-500/50 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:border-zinc-800 dark:bg-zinc-900"
             >
               {/* Subtle top crimson accent bar */}
               <div className="h-1.5 w-full bg-gradient-to-r from-red-600 via-rose-500 to-zinc-800 opacity-75 transition group-hover:opacity-100" />

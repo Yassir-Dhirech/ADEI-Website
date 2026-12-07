@@ -97,7 +97,7 @@ export function FeedbacksPage() {
         badge="Boîte à Idées"
         title="Vos Avis & Recommandations"
         subtitle="Partagez vos idées pour améliorer la vie étudiante à l'ENSA Fès. Chaque message est lu par l'ADEI et modéré avant publication."
-        image="/images/hero-messages.png"
+        image="/images/hero-messages.webp"
       />
 
       <div className="grid gap-8 lg:grid-cols-12">

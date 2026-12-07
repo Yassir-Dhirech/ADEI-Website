@@ -96,7 +96,7 @@ export function AdeiPage() {
         badge="Bureau Exécutif & Historique"
         title="L'Équipe ADEI & Nos Partenaires"
         subtitle="Découvrez le bureau exécutif actuel, l'historique des anciens bureaux qui ont bâti l'ADEI ENSA Fès, ainsi que nos partenaires officiels."
-        image="/images/hero-about.png"
+        image="/images/hero-about.webp"
       />
 
       <Tabs defaultValue="members" className="space-y-6">
