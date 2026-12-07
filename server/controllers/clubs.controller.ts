@@ -205,9 +205,9 @@ export const joinClub = async (req: Request, res: Response) => {
   try {
     const userId = req.user!.id || req.user!.userId!;
     const clubId = String(req.params.id);
-    const { motivation, pole } = req.body;
+    const { motivation, pole, requestedPosition } = req.body;
 
-    const result = await clubsService.applyToClub(clubId, userId, { motivation, pole });
+    const result = await clubsService.applyToClub(clubId, userId, { motivation, pole, requestedPosition });
     if (!result.ok) {
       return sendError(res, result.status || 400, result.status === 409 ? 'CONFLICT' : 'BAD_REQUEST', result.message || 'Erreur');
     }
@@ -219,6 +219,7 @@ export const joinClub = async (req: Request, res: Response) => {
         title: 'Nouvelle demande d’adhésion reçue',
         bodyContent: `
           <p>L'étudiant(e) <strong>${escapeEmailHtml(req.user?.username || 'Étudiant')}</strong> souhaite rejoindre votre club <strong>${escapeEmailHtml(result.club.club)}</strong>.</p>
+          <p>Poste souhaité : <strong>${requestedPosition === 'bureau' ? 'Membre du bureau' : 'Membre'}</strong></p>
           ${pole ? `<p>Pôle visé : <strong>${escapeEmailHtml(pole)}</strong></p>` : ''}
           <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin: 14px 0;">
             <p style="margin: 0; font-size: 13px;">${escapeEmailHtml(motivation)}</p>

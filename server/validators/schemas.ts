@@ -146,6 +146,7 @@ export const feedbackStatusUpdateSchema = z.object({
 // Club recruitment & broken Drive reporting
 export const clubJoinSchema = z.object({
   motivation: z.string().trim().min(10, 'Veuillez écrire une motivation (min. 10 caractères)').max(1000, 'Motivation trop longue (max 1000 caractères)'),
+  requestedPosition: z.enum(['member', 'bureau']).default('member'),
   pole: optionalStr
 });
 
@@ -185,7 +186,9 @@ export const adeiMemberCreateSchema = z.object({
   role: z.string().trim().min(2, 'Rôle requis'),
   roleId: z.coerce.number().int().optional().nullable(),
   mandate: z.string().trim().min(4, 'Mandat requis (ex: 2025/2026)').max(20).optional(),
-  email: z.string().trim().email('Email invalide')
+  email: z.string().trim().email('Email invalide'),
+  phone: optionalStr,
+  linkedin: optionalUrl
 });
 export const adeiMemberUpdateSchema = adeiMemberCreateSchema.partial();
 

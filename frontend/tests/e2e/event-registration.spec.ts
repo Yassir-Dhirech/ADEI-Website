@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-test.describe('Inscription événement & calendrier (/news?tab=events)', () => {
-  test('affiche le modal événement, les liens calendrier et valide une inscription invité', async ({ page }) => {
+test.describe('Inscription événement (/news?tab=events)', () => {
+  test('affiche le modal, conserve Google Agenda sans export .ics et valide une inscription invité', async ({ page }) => {
     await page.addInitScript(() => {
       window.localStorage.setItem('adei_intro_last_seen_at', String(Date.now()));
     });
@@ -58,7 +58,7 @@ test.describe('Inscription événement & calendrier (/news?tab=events)', () => {
     await page.getByText('Forum ADEI 2026').first().click();
 
     await expect(page.getByRole('link', { name: /Ajouter à Google Agenda/i })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Calendrier \(\.ics\)/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Calendrier \(\.ics\)/i })).toHaveCount(0);
 
     await page.locator('#guest-name').fill('Karim Benali');
     await page.locator('#guest-email').fill('karim@usmba.ac.ma');

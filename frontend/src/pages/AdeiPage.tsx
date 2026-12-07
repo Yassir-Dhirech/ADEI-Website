@@ -2,389 +2,237 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import {
-  Mail,
-  ExternalLink,
-  Award,
-  Handshake,
-  Crown,
-  History,
-  Shield,
-  Users,
-  Settings2
-} from 'lucide-react';
+import { ArrowLeft, ArrowRight, Award, ExternalLink, Mail, Phone, Settings2, Users } from 'lucide-react';
 import { apiRequest, getImageUrl } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { QueryErrorState } from '@/components/common/QueryErrorState';
-import type { AdeiMemberItem, PartnerItem } from '@/types/api';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { PartnerMarquee } from '@/components/common/PartnerMarquee';
+import { FeedbackAchievementsSection } from '@/components/feedback/FeedbackAchievementsSection';
+import type { AdeiMemberItem } from '@/types/api';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
-import { PageHero, CardSkeletonGrid } from '@/components/ui';
+import { PageHero, CardSkeletonGrid, Modal } from '@/components/ui';
+
+const EMPTY_MEMBERS: AdeiMemberItem[] = [];
 
 function getInitials(name: string) {
-  return (
-    name
-      .split(' ')
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase())
-      .join('') || 'AD'
-  );
+  return name.split(' ').filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || 'AD';
 }
 
-function classifyMember(m: AdeiMemberItem): 'presidency' | 'executive' | 'team' {
-  const roleLower = m.role.toLowerCase();
-  if (roleLower === 'president' || roleLower === 'vice president') return 'presidency';
-  if (
-    m.roleInfo?.tier === 1 ||
-    /secrétaire|trésorier|conseiller/i.test(m.role)
-  ) {
-    return 'executive';
+function safeWebsite(value?: string | null): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null;
+  } catch {
+    return null;
   }
-  return 'team';
 }
 
 export function AdeiPage() {
   usePageMeta({
-    title: 'Bureau & Partenaires ADEI',
-    description:
-      'Découvrez les membres du bureau exécutif de l’ADEI ENSA Fès, ses pôles étudiants et nos partenaires institutionnels et entreprises.'
+    title: 'ADEI & Bureaux',
+    description: 'Découvrez le rôle de l’ADEI ENSA Fès, les actions menées et les membres du bureau actuel et des mandats précédents.',
+    path: '/adei'
   });
+
   const { user } = useAuth();
   const membersQuery = useQuery({
     queryKey: ['adei-members'],
     queryFn: () => apiRequest<AdeiMemberItem[]>('/adei-members')
   });
-  const partnersQuery = useQuery({
-    queryKey: ['partners'],
-    queryFn: () => apiRequest<PartnerItem[]>('/partners')
-  });
-
-  const members = membersQuery.data?.data ?? [];
-  const partners = partnersQuery.data?.data ?? [];
-
-  // Extract unique mandates sorted newest first (e.g. "2025/2026", "2024/2025", "2023/2024")
+  const members = membersQuery.data?.data ?? EMPTY_MEMBERS;
   const mandates = useMemo(() => {
-    const set = new Set<string>();
-    members.forEach((m) => set.add(m.mandate || '2025/2026'));
-    return Array.from(set).sort((a, b) => b.localeCompare(a));
+    const years = new Set(members.map((member) => member.mandate || '2025/2026'));
+    return Array.from(years).sort((a, b) => b.localeCompare(a));
   }, [members]);
 
-  const [selectedMandate, setSelectedMandate] = useState<string>('');
-  const activeMandate =
-    selectedMandate && mandates.includes(selectedMandate)
-      ? selectedMandate
-      : mandates[0] || '2025/2026';
-
-  const currentMandate = mandates[0] || '2025/2026';
-
+  const [mandateIndex, setMandateIndex] = useState(0);
+  const [selectedMember, setSelectedMember] = useState<AdeiMemberItem | null>(null);
+  const currentIndex = Math.min(mandateIndex, Math.max(0, mandates.length - 1));
+  const activeMandate = mandates[currentIndex] || '2025/2026';
   const mandateMembers = useMemo(
-    () => members.filter((m) => (m.mandate || '2025/2026') === activeMandate),
+    () => members.filter((member) => (member.mandate || '2025/2026') === activeMandate),
     [members, activeMandate]
   );
-
-  const presidency = mandateMembers.filter((m) => classifyMember(m) === 'presidency');
-  const executive = mandateMembers.filter((m) => classifyMember(m) === 'executive');
-  const team = mandateMembers.filter((m) => classifyMember(m) === 'team');
+  const presidency = mandateMembers.filter((member) => /president/i.test(member.role));
+  const otherMembers = mandateMembers.filter((member) => !/president/i.test(member.role));
+  const linkedinUrl = safeWebsite(selectedMember?.linkedin);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <PageHero
-        badge="Bureau Exécutif & Historique"
-        title="L'Équipe ADEI & Nos Partenaires"
-        subtitle="Découvrez le bureau exécutif actuel, l'historique des anciens bureaux qui ont bâti l'ADEI ENSA Fès, ainsi que nos partenaires officiels."
+        badge="Association des étudiants ingénieurs"
+        title="ADEI ENSA Fès"
+        subtitle="Découvrez l’association, les actions menées et les équipes qui représentent les étudiants ingénieurs."
         image="/images/hero-about.webp"
       />
 
-      <Tabs defaultValue="members" className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <TabsList className="h-11 rounded-xl p-1">
-            <TabsTrigger value="members" className="gap-2 rounded-lg px-5">
-              <Award className="h-4 w-4" /> Bureaux ADEI ({mandates.length || 1})
-            </TabsTrigger>
-            <TabsTrigger value="partners" className="gap-2 rounded-lg px-5">
-              <Handshake className="h-4 w-4" /> Partenaires ({partners.length})
-            </TabsTrigger>
-          </TabsList>
+      <section className="rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-sm sm:p-8 dark:border-zinc-800 dark:bg-zinc-900">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-red-600">Qui sommes-nous ?</p>
+        <h2 className="mt-2 text-2xl font-extrabold tracking-tight">Une association au service des étudiants</h2>
+        <p className="mt-3 max-w-4xl text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+          L’ADEI représente les étudiants ingénieurs de l’ENSA Fès et contribue à faire vivre le campus. Elle facilite les échanges entre les étudiants, l’école, les clubs et les partenaires, et porte les initiatives qui améliorent la vie étudiante.
+        </p>
+      </section>
 
+      <FeedbackAchievementsSection />
+
+      <section aria-labelledby="adei-board-heading" className="space-y-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-red-600">
+              <Award className="h-4 w-4" aria-hidden="true" /> Équipe ADEI
+            </p>
+            <h2 id="adei-board-heading" className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">Les bureaux ADEI</h2>
+            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Le mandat actuel s’affiche en premier. Utilisez les flèches pour consulter les équipes précédentes.</p>
+          </div>
           {user?.role === 'admin' && (
-            <Link
-              to="/admin/adei-members"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-600 hover:text-white dark:text-red-400"
-            >
-              <Settings2 className="h-3.5 w-3.5" /> Gérer les mandats (Admin)
+            <Link to="/admin/adei-members" className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-600 hover:text-white dark:text-red-400">
+              <Settings2 className="h-3.5 w-3.5" aria-hidden="true" /> Gérer les mandats
             </Link>
           )}
         </div>
 
-        <TabsContent value="members" className="space-y-8">
-          {/* Mandate Year Switcher */}
-          {mandates.length > 0 && (
-            <div className="rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-sm dark:border-zinc-800/80 dark:bg-zinc-900/80">
-              <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <History className="h-4 w-4 text-red-600" />
-                  <h2 className="text-sm font-bold uppercase tracking-wider text-zinc-500">
-                    Choisir un mandat
-                  </h2>
-                </div>
-                <span className="text-xs text-zinc-500">
-                  {mandateMembers.length} membre{mandateMembers.length > 1 ? 's' : ''} sur ce mandat
-                </span>
-              </div>
+        {mandates.length > 0 && (
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-950">
+            <button
+              type="button"
+              onClick={() => setMandateIndex((index) => Math.min(index + 1, mandates.length - 1))}
+              disabled={currentIndex >= mandates.length - 1}
+              aria-label="Afficher le mandat précédent, plus ancien"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-white transition hover:border-red-400 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:bg-zinc-900"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <div className="min-w-0 text-center" aria-live="polite">
+              <Badge className={currentIndex === 0 ? 'bg-emerald-600 text-white' : 'bg-zinc-700 text-white'}>
+                {currentIndex === 0 ? 'Mandat actuel' : 'Archive'}
+              </Badge>
+              <p className="mt-1 text-lg font-extrabold">Bureau {activeMandate}</p>
+              <p className="text-xs text-zinc-500">{mandateMembers.length} membre{mandateMembers.length > 1 ? 's' : ''}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMandateIndex((index) => Math.max(index - 1, 0))}
+              disabled={currentIndex === 0}
+              aria-label="Afficher le mandat suivant, plus récent"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-white transition hover:border-red-400 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-700 dark:bg-zinc-900"
+            >
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        )}
 
-              <div className="relative space-y-3 pl-5 before:absolute before:bottom-2 before:left-1.5 before:top-2 before:w-0.5 before:bg-zinc-200 dark:before:bg-zinc-800 sm:flex sm:flex-wrap sm:gap-2.5 sm:space-y-0 sm:pl-0 sm:before:hidden">
-                {mandates.map((mandate) => {
-                  const isSelected = mandate === activeMandate;
-                  const isCurrent = mandate === currentMandate;
-                  const countForMandate = members.filter((m) => (m.mandate || '2025/2026') === mandate).length;
-                  const presidentForMandate = members.find(
-                    (m) => (m.mandate || '2025/2026') === mandate && m.role.toLowerCase() === 'president'
-                  );
-                  return (
-                    <button
-                      key={mandate}
+        {membersQuery.isLoading ? (
+          <CardSkeletonGrid count={4} />
+        ) : membersQuery.isError ? (
+          <QueryErrorState title="Impossible de charger les membres du bureau" onRetry={() => void membersQuery.refetch()} />
+        ) : mandateMembers.length === 0 ? (
+          <div className="rounded-3xl border border-dashed border-zinc-300 py-14 text-center text-sm text-zinc-500 dark:border-zinc-800">
+            Aucun membre ADEI enregistré pour ce mandat.
+          </div>
+        ) : (
+          <div className="space-y-7">
+            {presidency.length > 0 && (
+              <section className="space-y-3">
+                <h3 className="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest text-red-600">Présidence</h3>
+                <div className="mx-auto grid max-w-3xl gap-4 sm:grid-cols-2">
+                  {presidency.map((member, index) => (
+                    <motion.button
+                      key={member.id}
                       type="button"
-                      onClick={() => setSelectedMandate(mandate)}
-                      className={`relative flex w-full min-h-11 cursor-pointer items-center justify-between gap-2.5 rounded-2xl border px-4 py-2.5 text-left text-sm font-bold transition sm:w-auto ${
-                        isSelected
-                          ? 'border-red-600 bg-red-600 text-white shadow-md shadow-red-600/20'
-                          : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-red-400 hover:bg-white dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300'
-                      }`}
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: index * 0.05 }}
+                      whileHover={{ y: -3 }}
+                      onClick={() => setSelectedMember(member)}
+                      aria-label={`Afficher les coordonnées de ${member.name}, ${member.role}`}
+                      className="flex min-h-48 w-full flex-col items-center justify-center rounded-3xl border border-red-500/35 bg-white p-6 text-center shadow-sm transition hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:bg-zinc-900"
                     >
-                      <span
-                        aria-hidden="true"
-                        className={`absolute -left-5 top-1/2 h-3 w-3 -translate-y-1/2 rounded-full border-2 sm:hidden ${
-                          isSelected
-                            ? 'border-red-600 bg-red-600'
-                            : 'border-zinc-300 bg-white dark:border-zinc-700 dark:bg-zinc-900'
-                        }`}
-                      />
-                      <div>
-                        <span className="block leading-tight">Bureau {mandate}</span>
-                        <span
-                          className={`block text-[11px] font-medium ${
-                            isSelected ? 'text-red-100' : 'text-zinc-600 dark:text-zinc-400'
-                          }`}
-                        >
-                          {presidentForMandate ? `Prés. ${presidentForMandate.name} · ` : ''}
-                          {countForMandate} membre{countForMandate > 1 ? 's' : ''}
-                        </span>
-                      </div>
-                      {isCurrent && (
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
-                            isSelected
-                              ? 'bg-white/20 text-white'
-                              : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
-                          }`}
-                        >
-                          Actuel
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
+                      <Avatar className="h-20 w-20 border-2 border-red-500/30">
+                        {member.photo && <AvatarImage src={getImageUrl(member.photo)} alt={member.name} />}
+                        <AvatarFallback className="bg-red-500/10 font-bold text-red-600">{getInitials(member.name)}</AvatarFallback>
+                      </Avatar>
+                      <span className="mt-3 text-base font-extrabold">{member.name}</span>
+                      <Badge className="mt-1 bg-red-600 text-white">{member.role}</Badge>
+                      <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-red-600">Voir les coordonnées <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
+                    </motion.button>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {otherMembers.length > 0 && (
+              <section className="space-y-3">
+                <h3 className="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest text-zinc-500">
+                  <Users className="h-4 w-4 text-red-600" aria-hidden="true" /> Bureau &amp; pôles
+                </h3>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {otherMembers.map((member, index) => (
+                    <motion.button
+                      key={member.id}
+                      type="button"
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: Math.min(index * 0.04, 0.2) }}
+                      whileHover={{ y: -2 }}
+                      onClick={() => setSelectedMember(member)}
+                      aria-label={`Afficher les coordonnées de ${member.name}, ${member.role}`}
+                      className="flex min-h-24 w-full items-center gap-3 rounded-2xl border border-zinc-200/80 bg-white p-4 text-left shadow-sm transition hover:border-red-500/40 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:border-zinc-800 dark:bg-zinc-900"
+                    >
+                      <Avatar className="h-14 w-14 shrink-0 border border-zinc-200 dark:border-zinc-700">
+                        {member.photo && <AvatarImage src={getImageUrl(member.photo)} alt={member.name} />}
+                        <AvatarFallback className="bg-zinc-100 text-sm font-bold dark:bg-zinc-800">{getInitials(member.name)}</AvatarFallback>
+                      </Avatar>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-extrabold">{member.name}</span>
+                        <span className="mt-0.5 block truncate text-xs font-semibold text-red-600 dark:text-red-400">{member.role}</span>
+                        <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-500">Coordonnées <ArrowRight className="h-3 w-3" aria-hidden="true" /></span>
+                      </span>
+                    </motion.button>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+      </section>
+
+      <PartnerMarquee showLink={false} />
+
+      <Modal open={Boolean(selectedMember)} onClose={() => setSelectedMember(null)} title={selectedMember?.name || 'Coordonnées'}>
+        {selectedMember && (
+          <div className="space-y-5">
+            <div className="flex items-center gap-4">
+              <Avatar className="h-20 w-20 border border-zinc-200 dark:border-zinc-700">
+                {selectedMember.photo && <AvatarImage src={getImageUrl(selectedMember.photo)} alt={selectedMember.name} />}
+                <AvatarFallback className="bg-red-500/10 text-lg font-bold text-red-600">{getInitials(selectedMember.name)}</AvatarFallback>
+              </Avatar>
+              <div>
+                <Badge>{selectedMember.role}</Badge>
+                <p className="mt-2 text-xs text-zinc-500">Mandat {selectedMember.mandate || activeMandate}</p>
               </div>
             </div>
-          )}
-
-          {membersQuery.isLoading ? (
-            <CardSkeletonGrid count={4} />
-          ) : membersQuery.isError ? (
-            <QueryErrorState title="Impossible de charger les membres du bureau" onRetry={() => void membersQuery.refetch()} />
-          ) : mandateMembers.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-zinc-300 py-14 text-center text-sm text-zinc-500 dark:border-zinc-800">
-              Aucun membre ADEI enregistré pour le moment.
-            </div>
-          ) : (
-            <div className="space-y-10">
-              {/* Mandate Title Header */}
-              <div className="text-center">
-                <Badge className="mb-2 bg-red-500/10 text-red-600 dark:text-red-400">
-                  {activeMandate === currentMandate ? 'Mandat en cours' : 'Archive du Bureau'}
-                </Badge>
-                <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-                  Bureau Exécutif — Année {activeMandate}
-                </h2>
-              </div>
-
-              {/* TIER 1: PRÉSIDENCE */}
-              {presidency.length > 0 && (
-                <section className="space-y-4">
-                  <div className="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest text-red-600">
-                    <Crown className="h-4 w-4" /> Présidence
-                  </div>
-                  <div className="mx-auto grid max-w-3xl gap-6 sm:grid-cols-2">
-                    {presidency.map((m, idx) => (
-                      <motion.div
-                        key={m.id}
-                        initial={{ opacity: 0, y: 14 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: idx * 0.06 }}
-                        whileHover={{ y: -4 }}
-                        className="relative overflow-hidden rounded-3xl border border-red-500/35 bg-white shadow-md transition hover:shadow-xl dark:bg-zinc-900"
-                      >
-                        <div className="h-20 bg-gradient-to-r from-red-600 via-red-700 to-zinc-900" />
-                        <div className="-mt-12 flex flex-col items-center px-6 pb-6 text-center">
-                          <Avatar className="h-24 w-24 border-4 border-white shadow-lg dark:border-zinc-900">
-                            {m.photo && <AvatarImage src={getImageUrl(m.photo)} alt={m.name} />}
-                            <AvatarFallback className="bg-red-600 text-xl font-extrabold text-white">
-                              {getInitials(m.name)}
-                            </AvatarFallback>
-                          </Avatar>
-                          <h3 className="mt-3 text-lg font-extrabold">{m.name}</h3>
-                          <Badge className="mt-1.5 bg-red-600 text-white">{m.role}</Badge>
-                          <a
-                            href={`mailto:${m.email}`}
-                            className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-3.5 py-1.5 text-xs font-medium text-zinc-600 transition hover:bg-red-500/10 hover:text-red-600 dark:bg-zinc-800 dark:text-zinc-300"
-                          >
-                            <Mail className="h-3.5 w-3.5" /> {m.email}
-                          </a>
-                        </div>
-                      </motion.div>
-                    ))}
-                  </div>
-                </section>
+            <div className="space-y-2 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+              <a href={`mailto:${selectedMember.email}`} className="flex min-h-11 items-center gap-2 rounded-xl bg-zinc-50 px-3 text-sm font-medium hover:text-red-600 dark:bg-zinc-800">
+                <Mail className="h-4 w-4 text-red-600" aria-hidden="true" /> {selectedMember.email}
+              </a>
+              {selectedMember.phone && (
+                <a href={`tel:${selectedMember.phone.replace(/[^+\d]/g, '')}`} className="flex min-h-11 items-center gap-2 rounded-xl bg-zinc-50 px-3 text-sm font-medium hover:text-red-600 dark:bg-zinc-800">
+                  <Phone className="h-4 w-4 text-red-600" aria-hidden="true" /> {selectedMember.phone}
+                </a>
               )}
-
-              {/* TIER 2: SECRÉTARIAT & TRÉSORERIE */}
-              {executive.length > 0 && (
-                <section className="space-y-4">
-                  <div className="flex items-center gap-3">
-                    <Separator className="flex-1" />
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-zinc-500">
-                      <Shield className="h-3.5 w-3.5 text-red-600" /> Secrétariat, Trésorerie & Conseil
-                    </span>
-                    <Separator className="flex-1" />
-                  </div>
-                  <div className="mx-auto grid max-w-5xl gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                    {executive.map((m, idx) => (
-                      <motion.div
-                        key={m.id}
-                        initial={{ opacity: 0, y: 12 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: Math.min(idx * 0.05, 0.2) }}
-                        whileHover={{ y: -3 }}
-                        className="flex flex-col items-center gap-3 rounded-3xl border border-zinc-200/80 bg-white p-6 text-center shadow-sm transition hover:border-red-500/40 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900"
-                      >
-                        <Avatar className="h-20 w-20 border-2 border-red-500/30">
-                          {m.photo && <AvatarImage src={getImageUrl(m.photo)} alt={m.name} />}
-                          <AvatarFallback className="bg-red-500/10 text-base font-bold text-red-600 dark:text-red-400">
-                            {getInitials(m.name)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <h3 className="text-base font-extrabold">{m.name}</h3>
-                          <Badge variant="secondary" className="mt-1.5 bg-red-500/10 text-red-600 dark:text-red-400">
-                            {m.role}
-                          </Badge>
-                        </div>
-                        <a
-                          href={`mailto:${m.email}`}
-                          className="inline-flex items-center gap-1.5 text-xs text-zinc-500 hover:text-red-600"
-                        >
-                          <Mail className="h-3.5 w-3.5" /> {m.email}
-                        </a>
-                      </motion.div>
-                    ))}
-                  </div>
-                </section>
-              )}
-
-              {/* TIER 3: PÔLES & RESPONSABLES */}
-              {team.length > 0 && (
-                <section className="space-y-4">
-                  <div className="flex items-center gap-3">
-                    <Separator className="flex-1" />
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-zinc-500">
-                      <Users className="h-3.5 w-3.5 text-red-600" /> Pôles & Responsables
-                    </span>
-                    <Separator className="flex-1" />
-                  </div>
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    {team.map((m, idx) => (
-                      <motion.div
-                        key={m.id}
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: Math.min(idx * 0.04, 0.2) }}
-                        whileHover={{ y: -3 }}
-                        className="flex items-center gap-3.5 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm transition hover:border-red-500/40 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900"
-                      >
-                        <Avatar className="h-14 w-14 shrink-0 border border-zinc-200 dark:border-zinc-700">
-                          {m.photo && <AvatarImage src={getImageUrl(m.photo)} alt={m.name} />}
-                          <AvatarFallback className="bg-zinc-100 text-sm font-bold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
-                            {getInitials(m.name)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="min-w-0 flex-1">
-                          <h3 className="truncate text-sm font-extrabold">{m.name}</h3>
-                          <p className="truncate text-xs font-semibold text-red-600 dark:text-red-400">
-                            {m.role}
-                          </p>
-                          <a
-                            href={`mailto:${m.email}`}
-                            className="mt-1 inline-flex items-center gap-1 truncate text-[11px] text-zinc-500 hover:text-red-600"
-                          >
-                            <Mail className="h-3 w-3 shrink-0" />
-                            <span className="truncate">{m.email}</span>
-                          </a>
-                        </div>
-                      </motion.div>
-                    ))}
-                  </div>
-                </section>
+              {linkedinUrl && (
+                <a href={linkedinUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-2 rounded-xl bg-zinc-50 px-3 text-sm font-medium hover:text-red-600 dark:bg-zinc-800">
+                  <ExternalLink className="h-4 w-4 text-red-600" aria-hidden="true" /> LinkedIn
+                </a>
               )}
             </div>
-          )}
-        </TabsContent>
-
-        <TabsContent value="partners">
-          {partnersQuery.isLoading ? (
-            <CardSkeletonGrid count={4} />
-          ) : partnersQuery.isError ? (
-            <QueryErrorState title="Impossible de charger les partenaires" onRetry={() => void partnersQuery.refetch()} />
-          ) : partners.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-zinc-300 py-14 text-center text-sm text-zinc-500 dark:border-zinc-800">
-              Aucun partenaire affiché pour le moment.
-            </div>
-          ) : (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {partners.map((p, idx) => (
-                <motion.div
-                  key={p.id}
-                  initial={{ opacity: 0, y: 12 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: Math.min(idx * 0.04, 0.25) }}
-                  whileHover={{ y: -4 }}
-                  className="flex flex-col items-center justify-between gap-4 rounded-3xl border border-zinc-200/80 bg-white p-6 text-center shadow-sm transition hover:border-red-500/50 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900"
-                >
-                  {p.logo && <img src={getImageUrl(p.logo)} alt={p.name} className="h-16 object-contain" />}
-                  <div className="space-y-1">
-                    <h3 className="font-extrabold">{p.name}</h3>
-                    {p.description && <p className="line-clamp-2 text-xs text-zinc-500">{p.description}</p>}
-                  </div>
-                  {p.website && (
-                    <a
-                      href={p.website}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-red-500/10 px-3.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-600 hover:text-white"
-                    >
-                      Visiter <ExternalLink className="h-3 w-3" />
-                    </a>
-                  )}
-                </motion.div>
-              ))}
-            </div>
-          )}
-        </TabsContent>
-      </Tabs>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

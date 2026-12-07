@@ -16,6 +16,7 @@ export function JoinClubSection({ club }: { club: ClubItem }) {
   const qc = useQueryClient();
   const [openForm, setOpenForm] = useState(false);
   const [pole, setPole] = useState('');
+  const [requestedPosition, setRequestedPosition] = useState<'member' | 'bureau'>('member');
   const [motivation, setMotivation] = useState('');
 
   const { data: myAppsRes } = useQuery({
@@ -34,12 +35,14 @@ export function JoinClubSection({ club }: { club: ClubItem }) {
         method: 'POST',
         body: JSON.stringify({
           motivation: motivation.trim(),
+          requestedPosition,
           pole: pole.trim() || undefined
         })
       }),
     onSuccess: () => {
       toast.success(`Candidature envoyée à ${club.club} !`);
       setPole('');
+      setRequestedPosition('member');
       setMotivation('');
       setOpenForm(false);
       qc.invalidateQueries({ queryKey: ['clubs', 'my-applications'] });
@@ -84,6 +87,9 @@ export function JoinClubSection({ club }: { club: ClubItem }) {
         <p className="flex items-center gap-1.5 font-bold">
           <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
           Candidature en attente de validation par la présidence
+        </p>
+        <p className="text-zinc-700 dark:text-zinc-300">
+          Poste souhaité : {existing.requestedPosition === 'bureau' ? 'Membre du bureau' : 'Membre'}
         </p>
         {existing.pole && (
           <p className="text-zinc-700 dark:text-zinc-300">Pôle souhaité : {existing.pole}</p>
@@ -132,6 +138,21 @@ export function JoinClubSection({ club }: { club: ClubItem }) {
           }}
           className="space-y-3 border-t border-zinc-200 pt-3 dark:border-zinc-800"
         >
+          <div className="space-y-1">
+            <Label htmlFor={`club-position-${club.id}`} className="text-xs">
+              Poste souhaité
+            </Label>
+            <select
+              id={`club-position-${club.id}`}
+              value={requestedPosition}
+              onChange={(e) => setRequestedPosition(e.target.value as 'member' | 'bureau')}
+              className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-950"
+            >
+              <option value="member">Membre</option>
+              <option value="bureau">Membre du bureau</option>
+            </select>
+            <p className="text-[11px] text-zinc-500">La présidence du club examinera votre choix avant toute attribution de rôle.</p>
+          </div>
           <div className="space-y-1">
             <Label htmlFor={`club-pole-${club.id}`} className="text-xs">
               Pôle / Cellule souhaité(e) (optionnel)
