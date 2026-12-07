@@ -22,7 +22,7 @@ Official full-stack platform for **ADEI** (*Association des Étudiants Ingénieu
         │  /api/* (HTTP/JSON + httpOnly JWT Cookie: credentials: 'include')
         ▼
 [ Express API Engine (Node.js 20 + TypeScript) ]
-   ├── Middleware: CORS, RateLimit, Express req.ip, Zod .strict(), Auth Cookie
+   ├── Middleware: CORS, RateLimit, Express req.ip, Zod validation, Auth Cookie
    ├── Business Logic & Services (OTP HMAC-SHA256, Cloudinary Storage, Audit Log)
    └── Sequelize ORM 6 (TypeScript Models & Migrations)
         │
@@ -156,7 +156,7 @@ If you prefer running everything in isolated Docker containers:
 | **CSV Formula Injection Defense** | RFC 4180 sanitizer escaping cells starting with `=`, `+`, `-`, `@`, `\t` with `'` to neutralize DDE formula execution in Excel. | [frontend/src/lib/csv.ts](frontend/src/lib/csv.ts) |
 | **Immutable Institutional Audit Trail** | Immutable `audit_logs` table tracking user approvals, role changes, roster exports, logins, and deletions. Server-side fail-closed execution on critical governance actions. | [server/services/audit.service.ts](server/services/audit.service.ts) |
 | **IP Trust-Proxy Isolation** | Real client IP extracted safely via Express `req.ip` behind reverse proxies without trusting spoofable raw headers. | [server/app.ts](server/app.ts) |
-| **Strict Request Validation** | Zod schemas with `.strict()` reject unknown or unauthorized properties during registration and submission. | [server/validators/schemas.ts](server/validators/schemas.ts) |
+| **Request Validation** | Zod validates declared fields; registration and guest application schemas reject unknown fields. | [server/validators/schemas.ts](server/validators/schemas.ts) |
 | **Cookie Authentication** | Session token stored in `httpOnly` secure cookies (`SameSite=None; Secure` in production), immunizing tokens against XSS. | [server/middleware/auth.ts](server/middleware/auth.ts) |
 
 ---
