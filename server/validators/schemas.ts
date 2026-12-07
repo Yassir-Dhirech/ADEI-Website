@@ -148,7 +148,7 @@ export const clubJoinSchema = z.object({
   motivation: z.string().trim().min(10, 'Veuillez écrire une motivation (min. 10 caractères)').max(1000, 'Motivation trop longue (max 1000 caractères)'),
   requestedPosition: z.enum(['member', 'bureau']).default('member'),
   pole: optionalStr
-});
+}).strict();
 
 export const guestClubApplicationSchema = z.object({
   firstName: z.string().trim().min(2, 'Prénom trop court').max(80).regex(/^[\p{L}\p{M}]+(?:[ '\u2019-][\p{L}\p{M}]+)*$/u, 'Prénom invalide'),
@@ -160,7 +160,7 @@ export const guestClubApplicationSchema = z.object({
   requestedPosition: z.enum(['member', 'bureau']).default('member'),
   consent: z.literal(true, { error: 'Votre accord est requis pour transmettre la candidature au club.' }),
   website: z.string().max(200).optional().default('')
-});
+}).strict();
 
 export const clubApplicationDecisionSchema = z.object({
   status: z.enum(['active', 'rejected']),

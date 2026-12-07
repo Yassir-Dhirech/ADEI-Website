@@ -9,4 +9,6 @@ router.post('/event-reminders', cronController.requireCronSecret, cronController
 router.get('/weekly-digest', cronController.requireCronSecret, cronController.triggerWeeklyDigest);
 router.post('/weekly-digest', cronController.requireCronSecret, cronController.triggerWeeklyDigest);
 
+router.post('/club-applications/cleanup', cronController.requireCronSecret, cronController.triggerGuestClubApplicationCleanup);
+
 export default router;

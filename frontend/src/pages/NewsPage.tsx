@@ -6,6 +6,7 @@ import {
   Search,
   ArrowDown,
   ArrowUp,
+  RotateCcw,
   FileText,
   ExternalLink,
   Calendar,
@@ -46,6 +47,20 @@ type UnifiedItem =
   | { kind: 'news'; sortDate: string; item: NewsItem }
   | { kind: 'event'; sortDate: string; item: EventItem };
 
+async function fetchAllPages<T>(endpoint: string): Promise<T[]> {
+  const allItems: T[] = [];
+  let page = 1;
+  let totalPages = 1;
+
+  do {
+    const response = await apiRequest<T[]>(endpoint + '?page=' + page + '&limit=100');
+    allItems.push(...response.data);
+    totalPages = response.meta?.totalPages ?? 1;
+    page += 1;
+  } while (page <= totalPages);
+
+  return allItems;
+}
 function parseSafeDate(dateStr?: string | null, timeStr?: string | null): Date | null {
   if (!dateStr || typeof dateStr !== 'string') return null;
   const trimmed = dateStr.trim();
@@ -277,16 +292,16 @@ export function NewsPage() {
 
   const newsQuery = useQuery({
     queryKey: ['news', 'unified'],
-    queryFn: () => apiRequest<NewsItem[]>('/news?page=1&limit=50')
+    queryFn: () => fetchAllPages<NewsItem>('/news')
   });
 
   const eventsQuery = useQuery({
     queryKey: ['events', 'unified'],
-    queryFn: () => apiRequest<EventItem[]>('/events?page=1&limit=50')
+    queryFn: () => fetchAllPages<EventItem>('/events')
   });
 
-  const allNews = newsQuery.data?.data ?? [];
-  const allEvents = eventsQuery.data?.data ?? [];
+  const allNews = newsQuery.data ?? [];
+  const allEvents = eventsQuery.data ?? [];
   const isLoading = newsQuery.isLoading || eventsQuery.isLoading;
 
   const setTab = (next: FeedTab) => {
@@ -481,6 +496,20 @@ export function NewsPage() {
                 {sortDirection === 'asc' ? 'Croissant' : 'Décroissant'}
               </button>
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSortBy('date');
+                setSortDirection('asc');
+              }}
+              aria-label="Réinitialiser le tri par date croissante"
+              title="Réinitialiser le tri par date croissante"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-700 transition hover:border-red-300 hover:bg-red-50 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-red-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-red-800 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Réinitialiser le tri</span>
+              <span className="sm:hidden">Réinitialiser</span>
+            </button>
 
             <Badge variant="secondary" className="gap-1.5 px-3 py-1 text-xs font-semibold">
               {timeFilter === 'past' ? (
