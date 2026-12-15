@@ -7,6 +7,7 @@ export interface AuthUserPayload {
   role: 'admin' | 'user';
   email?: string;
   username?: string;
+  is_president?: boolean;
 }
 
 /**
@@ -65,7 +66,8 @@ export async function canManageClub(
     }
   });
 
-  return membership !== null;
+  if (!membership) return false;
+  return membership.role !== 'president' || user.is_president !== false;
 }
 
 /**
