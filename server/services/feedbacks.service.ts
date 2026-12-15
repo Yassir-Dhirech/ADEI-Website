@@ -1,11 +1,8 @@
-import jwt from 'jsonwebtoken';
 import { Op, col, fn } from 'sequelize';
 import { Feedback, User, FeedbackLike } from '../models';
 import type { FeedbackStatus } from '../models/Feedback';
 import { pickFields } from '../utils/sanitize';
-import { JWT_SECRET } from '../middleware/auth';
 import { parsePagination, buildPaginationMeta, PaginationMeta } from '../utils/pagination';
-import { AuthUserPayload } from '../types/express';
 
 export async function listPublicFeedbacks(query: Record<string, unknown> = {}): Promise<{ data: Array<Record<string, unknown> & { likesCount: number }>; meta: PaginationMeta; fallback: boolean }> {
   const { page, limit, offset } = parsePagination(query);
@@ -86,22 +83,9 @@ export async function listAllFeedbacks(query: Record<string, unknown> = {}): Pro
   return { data: rows, meta: buildPaginationMeta(count, page, limit) };
 }
 
-export async function createFeedback(body: Record<string, unknown>, token?: string | null): Promise<Feedback> {
+export async function createFeedback(body: Record<string, unknown>, userId?: number): Promise<Feedback> {
   const data = pickFields(body, 'feedbacks');
-  if (token) {
-    try {
-      const decoded = jwt.verify(token, JWT_SECRET) as AuthUserPayload;
-      const targetUserId = decoded.id || decoded.userId;
-      if (targetUserId) {
-        const userExists = await User.findByPk(targetUserId, { attributes: ['id'] });
-        if (userExists) {
-          data.userId = targetUserId;
-        }
-      }
-    } catch {
-      // Token invalide ou utilisateur introuvable : feedback anonyme autorisé
-    }
-  }
+  if (userId) data.userId = userId;
   try {
     return await Feedback.create(data);
   } catch (err: unknown) {

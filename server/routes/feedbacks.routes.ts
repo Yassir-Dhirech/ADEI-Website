@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import * as feedbacksController from '../controllers/feedbacks.controller';
-import { authMiddleware, adminMiddleware } from '../middleware/auth';
+import { authMiddleware, adminMiddleware, optionalAuthMiddleware } from '../middleware/auth';
 import { asyncWrapper } from '../middleware/errorHandler';
 import { validate } from '../middleware/validate';
 import { createLimiter } from '../middleware/rateLimiter';
@@ -18,7 +18,7 @@ const feedbackLimiter = createLimiter({
 router.get('/public', asyncWrapper(feedbacksController.getPublic));
 router.get('/achievements', asyncWrapper(feedbacksController.getAchievements));
 router.get('/', authMiddleware, adminMiddleware, feedbacksController.getAll);
-router.post('/', feedbackLimiter, validate(feedbackCreateSchema), feedbacksController.create);
+router.post('/', feedbackLimiter, optionalAuthMiddleware, validate(feedbackCreateSchema), feedbacksController.create);
 router.put('/:id/read', authMiddleware, adminMiddleware, feedbacksController.markRead);
 router.put('/:id/publish', authMiddleware, adminMiddleware, feedbacksController.publish);
 router.patch('/:id/status', authMiddleware, adminMiddleware, validate(feedbackStatusUpdateSchema), feedbacksController.updateStatus);

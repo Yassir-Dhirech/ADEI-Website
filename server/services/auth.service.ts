@@ -35,13 +35,15 @@ export async function authenticate(email: string, password: string): Promise<Aut
     return { success: false, code: 'ACCOUNT_PENDING' };
   }
 
-  if (user.status === 'rejected') {
+  if (user.status !== 'active') {
     return { success: false, code: 'ACCOUNT_REJECTED' };
   }
 
   const token = jwt.sign(
     {
       id: user.id,
+      type: 'access',
+      sessionVersion: user.sessionVersion,
       username: user.username,
       email: user.email,
       role: user.role,
