@@ -32,9 +32,11 @@ export async function apiRequest<T>(
   options: RequestInit = {}
 ): Promise<ApiResponse<T>> {
   const isFormData = options.body instanceof FormData;
-  const headers: HeadersInit = isFormData
-    ? { ...(options.headers || {}) }
-    : { 'Content-Type': 'application/json', ...(options.headers || {}) };
+  const headers = new Headers(options.headers);
+  if (!isFormData && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  if (!['GET', 'HEAD', 'OPTIONS'].includes((options.method || 'GET').toUpperCase())) {
+    headers.set('X-Requested-With', 'ADEI-Web');
+  }
 
   const res = await fetch(`${API_BASE}/api${endpoint}`, {
     ...options,

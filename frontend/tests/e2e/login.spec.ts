@@ -7,6 +7,7 @@ test.describe('Authentification étudiante (/login)', () => {
     });
 
     let authenticated = false;
+    let csrfHeader: string | undefined;
     const student = {
       id: 7,
       username: 'Sara El Amrani',
@@ -38,6 +39,7 @@ test.describe('Authentification étudiante (/login)', () => {
     });
 
     await page.route('**/api/login', async (route) => {
+      csrfHeader = route.request().headers()['x-requested-with'];
       const payload = route.request().postDataJSON() as { email: string; password: string };
       if (payload.password === 'SecretPass123!') {
         authenticated = true;
@@ -63,5 +65,6 @@ test.describe('Authentification étudiante (/login)', () => {
     await page.getByRole('button', { name: /Se connecter/i }).click();
 
     await expect(page).toHaveURL(/\/profile$/);
+    expect(csrfHeader).toBe('ADEI-Web');
   });
 });

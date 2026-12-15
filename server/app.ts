@@ -6,6 +6,8 @@ import env from './config/env';
 import sequelize from './config/database';
 import { UPLOAD_DIR } from './config/upload';
 import { errorMiddleware, notFoundMiddleware } from './middleware/errorHandler';
+import { csrfProtection, isAllowedOrigin } from './middleware/csrf';
+import { securityHeaders } from './middleware/securityHeaders';
 
 import filieresRoutes from './routes/filieres.routes';
 import adeiMembersRoutes from './routes/adeiMembers.routes';
@@ -25,6 +27,8 @@ import cronRoutes from './routes/cron.routes';
 import * as cronController from './controllers/cron.controller';
 
 const app = express();
+app.disable('x-powered-by');
+app.use(securityHeaders);
 
 if (process.env.TRUST_PROXY) {
   const hops = parseInt(process.env.TRUST_PROXY, 10);
@@ -34,22 +38,7 @@ if (process.env.TRUST_PROXY) {
 app.use(cors({
   origin: (origin, callback) => {
     if (!origin) return callback(null, true);
-    if (env.isDevelopment && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
-      return callback(null, true);
-    }
-    const isAllowed = env.CORS_ORIGINS.some((allowedOrigin) => {
-      if (allowedOrigin === origin) return true;
-      if (allowedOrigin.includes('*')) {
-        const regex = new RegExp('^' + allowedOrigin.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$');
-        return regex.test(origin);
-      }
-      return false;
-    });
-    if (isAllowed) {
-      return callback(null, true);
-    }
-    console.warn(`[CORS] Blocked request from unauthorized origin: ${origin}`);
-    return callback(new Error('Not allowed by CORS'));
+    return callback(null, isAllowedOrigin(origin, true));
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -57,8 +46,9 @@ app.use(cors({
   optionsSuccessStatus: 200
 }));
 
-app.use(express.json());
 app.use(cookieParser());
+app.use(csrfProtection);
+app.use(express.json());
 app.use('/uploads', express.static(UPLOAD_DIR));
 
 // Interception de sécurité : Si des erreurs de configuration existent sur Vercel, les afficher clairement
