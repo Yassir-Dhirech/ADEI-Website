@@ -4,7 +4,7 @@ import fs from 'fs';
 import { Request, Response, NextFunction } from 'express';
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const FileType = require('file-type') as {
-  fromFile: (filePath: string) => Promise<{ ext: string; mime: string } | undefined>;
+  fileTypeFromFile: (filePath: string) => Promise<{ ext: string; mime: string } | undefined>;
 };
 
 export const SERVER_ROOT = path.resolve(__dirname, '..');
@@ -110,7 +110,7 @@ export const validateUploadedFiles = async (req: Request, res: Response, next: N
         continue;
       }
 
-      const detected = await FileType.fromFile(file.path);
+      const detected = await FileType.fileTypeFromFile(file.path);
       const isDocxAsZip = Boolean(detected && detected.mime === 'application/zip' && ext === '.docx');
 
       if (!detected || (!ALLOWED_REAL_MIMES.has(detected.mime) && !isDocxAsZip)) {
