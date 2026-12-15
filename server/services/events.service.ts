@@ -8,6 +8,12 @@ import { findClubForUser } from './clubs.service';
 
 type UploadedFields = Record<string, Express.Multer.File[]> | Express.Multer.File[] | undefined;
 
+export function formatPublicEvent(json: Record<string, unknown>): Record<string, unknown> {
+  const fields = ['id', 'title', 'description', 'date', 'time', 'location', 'category', 'clubId', 'organizer',
+    'image', 'document', 'link', 'order_display', 'status', 'createdAt', 'updatedAt', 'club'] as const;
+  return Object.fromEntries(fields.filter((field) => json[field] !== undefined).map((field) => [field, json[field]]));
+}
+
 function getFieldFile(files: UploadedFields, field: string): Express.Multer.File | undefined {
   if (!files || Array.isArray(files)) return undefined;
   return files[field]?.[0];
@@ -124,7 +130,7 @@ export async function listEvents(
       const json = ev.toJSON() as Record<string, unknown>;
       const regs = (json.registrations || []) as Array<{ id: number; userId: number }>;
       return {
-        ...json,
+        ...formatPublicEvent(json),
         registrationsCount: regs.length,
         isRegistered: currentUserId ? regs.some((r) => r.userId === currentUserId) : false
       };
@@ -136,13 +142,14 @@ export async function listEvents(
   } catch (err) {
     console.warn('[listEvents] Status fallback:', err instanceof Error ? err.message : err);
     const { rows, count } = await Event.findAndCountAll({
+      where: { status: 'approved' },
       order: [['order_display', 'ASC'], ['createdAt', 'DESC']],
       include: [{ model: Club, as: 'club', attributes: ['id', 'club', 'president'], required: false }],
       limit,
       offset
     });
     const result = {
-      data: rows.map((r) => r.toJSON() as Record<string, unknown>),
+      data: rows.filter((r) => r.status === 'approved').map((r) => formatPublicEvent(r.toJSON() as Record<string, unknown>)),
       meta: buildPaginationMeta(count, page, limit)
     };
     return { ...result, cached: false };
@@ -208,13 +215,12 @@ export async function reorderEvent(id: string | number, direction: string): Prom
 export async function getEventById(id: string | number): Promise<Event | null> {
   return Event.findByPk(id, {
     include: [
-      { model: Club, as: 'club', attributes: ['id', 'club', 'president'], required: false },
-      { model: User, as: 'submitter', attributes: ['id', 'username', 'email'], required: false }
+      { model: Club, as: 'club', attributes: ['id', 'club', 'president'], required: false }
     ]
   });
 }
 
-export async function listEventsForUser(userId: number): Promise<Event[]> {
+export async function listEventsForUser(userId: number): Promise<Array<Record<string, unknown>>> {
   const userClub = await findClubForUser(userId);
   let whereClause: Record<string, unknown> = { submittedBy: userId };
 
@@ -239,7 +245,7 @@ export async function listEventsForUser(userId: number): Promise<Event[]> {
     };
   }
 
-  return Event.findAll({
+  const events = await Event.findAll({
     where: whereClause,
     order: [['createdAt', 'DESC']],
     include: [
@@ -247,17 +253,16 @@ export async function listEventsForUser(userId: number): Promise<Event[]> {
       {
         model: EventRegistration,
         as: 'registrations',
-        attributes: ['id', 'userId', 'guestName', 'guestEmail', 'guestPhone', 'guestFiliere', 'createdAt'],
-        required: false,
-        include: [
-          {
-            model: User,
-            as: 'user',
-            attributes: ['id', 'username', 'email', 'phone', 'filiere', 'classe']
-          }
-        ]
+        attributes: ['id'],
+        required: false
       }
     ]
+  });
+  return events.map((event) => {
+    const json = event.toJSON() as Record<string, unknown>;
+    const registrations = (json.registrations || []) as unknown[];
+    const { registrations: _removed, ...details } = json;
+    return { ...details, registrationsCount: registrations.length };
   });
 }
 
@@ -288,7 +293,7 @@ export async function toggleEventRegistration(
   userId: number
 ): Promise<{ ok: boolean; status?: number; message?: string; registered: boolean; count: number }> {
   const event = await Event.findByPk(eventId);
-  if (!event) {
+  if (!event || event.status !== 'approved') {
     return { ok: false, status: 404, message: 'Événement non trouvé', registered: false, count: 0 };
   }
 
@@ -326,7 +331,7 @@ export async function registerGuestForEvent(
   }
 ): Promise<{ ok: boolean; status?: number; message?: string; count: number }> {
   const event = await Event.findByPk(eventId);
-  if (!event) {
+  if (!event || event.status !== 'approved') {
     return { ok: false, status: 404, message: 'Événement non trouvé', count: 0 };
   }
 
@@ -349,29 +354,10 @@ export async function registerGuestForEvent(
     };
   }
 
-  const userWithEmail = await User.findOne({ where: { email } });
-  if (userWithEmail) {
-    const userReg = await EventRegistration.findOne({
-      where: {
-        eventId: Number(eventId),
-        userId: userWithEmail.id
-      }
-    });
-    if (userReg) {
-      const totalCount = await EventRegistration.count({ where: { eventId: Number(eventId) } });
-      return {
-        ok: false,
-        status: 400,
-        message: 'Vous êtes déjà inscrit(e) à cet événement avec votre compte étudiant.',
-        count: totalCount
-      };
-    }
-  }
-
   try {
     await EventRegistration.create({
       eventId: Number(eventId),
-      userId: userWithEmail ? userWithEmail.id : null,
+      userId: null,
       guestName: guestData.guestName.trim(),
       guestEmail: email,
       guestPhone: guestData.guestPhone ? guestData.guestPhone.trim() : null,

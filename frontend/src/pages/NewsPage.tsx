@@ -4,12 +4,14 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import {
   Search,
+  ArrowDown,
+  ArrowUp,
+  RotateCcw,
   FileText,
   ExternalLink,
   Calendar,
   CalendarDays,
   CalendarPlus,
-  Download,
   Clock,
   MapPin,
   ArrowRight,
@@ -24,7 +26,7 @@ import {
 import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
 import { apiRequest, getCloudinarySrcSet, getImageUrl } from '@/lib/api';
-import { buildGoogleCalendarUrl, downloadEventIcs } from '@/lib/calendar';
+import { buildGoogleCalendarUrl } from '@/lib/calendar';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { EventPhotoGallery } from '@/components/events/EventPhotoGallery';
 import { EventMonthCalendar } from '@/components/events/EventMonthCalendar';
@@ -38,11 +40,27 @@ import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 type FeedTab = 'all' | 'news' | 'events';
+type FeedSort = 'date' | 'organizer' | 'domain';
+type FeedSortDirection = 'asc' | 'desc';
 
 type UnifiedItem =
   | { kind: 'news'; sortDate: string; item: NewsItem }
   | { kind: 'event'; sortDate: string; item: EventItem };
 
+async function fetchAllPages<T>(endpoint: string): Promise<T[]> {
+  const allItems: T[] = [];
+  let page = 1;
+  let totalPages = 1;
+
+  do {
+    const response = await apiRequest<T[]>(endpoint + '?page=' + page + '&limit=100');
+    allItems.push(...response.data);
+    totalPages = response.meta?.totalPages ?? 1;
+    page += 1;
+  } while (page <= totalPages);
+
+  return allItems;
+}
 function parseSafeDate(dateStr?: string | null, timeStr?: string | null): Date | null {
   if (!dateStr || typeof dateStr !== 'string') return null;
   const trimmed = dateStr.trim();
@@ -147,6 +165,8 @@ export function NewsPage() {
 
   const [search, setSearch] = useState('');
   const [timeFilter, setTimeFilter] = useState<'all' | 'upcoming' | 'past'>('all');
+  const [sortBy, setSortBy] = useState<FeedSort>('date');
+  const [sortDirection, setSortDirection] = useState<FeedSortDirection>('asc');
   const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
 
@@ -272,16 +292,16 @@ export function NewsPage() {
 
   const newsQuery = useQuery({
     queryKey: ['news', 'unified'],
-    queryFn: () => apiRequest<NewsItem[]>('/news?page=1&limit=50')
+    queryFn: () => fetchAllPages<NewsItem>('/news')
   });
 
   const eventsQuery = useQuery({
     queryKey: ['events', 'unified'],
-    queryFn: () => apiRequest<EventItem[]>('/events?page=1&limit=50')
+    queryFn: () => fetchAllPages<EventItem>('/events')
   });
 
-  const allNews = newsQuery.data?.data ?? [];
-  const allEvents = eventsQuery.data?.data ?? [];
+  const allNews = newsQuery.data ?? [];
+  const allEvents = eventsQuery.data ?? [];
   const isLoading = newsQuery.isLoading || eventsQuery.isLoading;
 
   const setTab = (next: FeedTab) => {
@@ -330,27 +350,27 @@ export function NewsPage() {
       }
     }
 
-        return list.sort((a, b) => {
-      const aTime = a.kind === 'event' ? a.item.time : undefined;
-      const bTime = b.kind === 'event' ? b.item.time : undefined;
-      const aPast = checkIsPast(a.sortDate, aTime);
-      const bPast = checkIsPast(b.sortDate, bTime);
-
-      // Dans la vue 'all' (Tout) : les éléments à venir passent obligatoirement en premier
-      if (timeFilter === 'all') {
-        if (aPast && !bPast) return 1;
-        if (!aPast && bPast) return -1;
+    return list.sort((a, b) => {
+      const organizerName = (entry: UnifiedItem) => entry.kind === 'event'
+        ? entry.item.organizer || entry.item.club?.club || 'ADEI'
+        : entry.item.organizer || 'ADEI';
+      const categoryName = (entry: UnifiedItem) => entry.item.category || 'Autre';
+      const direction = sortDirection === 'asc' ? 1 : -1;
+      if (sortBy === 'organizer') {
+        const byOrganizer = organizerName(a).localeCompare(organizerName(b), 'fr', { sensitivity: 'base' });
+        if (byOrganizer !== 0) return byOrganizer * direction;
       }
-
-      // Éléments à venir : classés par ordre chronologique (le plus proche en premier)
-      if (!aPast && !bPast) {
-        return (a.sortDate || '').localeCompare(b.sortDate || '');
+      if (sortBy === 'domain') {
+        const byDomain = categoryName(a).localeCompare(categoryName(b), 'fr', { sensitivity: 'base' });
+        if (byDomain !== 0) return byDomain * direction;
       }
-
-      // Éléments passés (archives) : classés du plus récent au plus ancien
-      return (b.sortDate || '').localeCompare(a.sortDate || '');
+      const dateOf = (entry: UnifiedItem) => parseSafeDate(
+        entry.sortDate,
+        entry.kind === 'event' ? entry.item.time : undefined
+      )?.getTime() ?? 0;
+      return (dateOf(a) - dateOf(b)) * direction;
     });
-  }, [activeTab, allNews, allEvents, search, timeFilter]);
+  }, [activeTab, allNews, allEvents, search, timeFilter, sortBy, sortDirection]);
 
     const gridFeed = feed;
 
@@ -360,7 +380,7 @@ export function NewsPage() {
         badge="Vie du Campus ENSA Fès"
         title="Actualités & Événements"
         subtitle="Retrouvez au même endroit les annonces officielles, hackathons, forums entreprises, workshops et moments forts de l'ADEI."
-        image="/images/hero-news.png"
+        image="/images/hero-news.webp"
       />
 
       {/* Unified Controls Bar: Toggle Tabs + Search + Category Chips */}
@@ -452,6 +472,45 @@ export function NewsPage() {
               </div>
             )}
 
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white p-1 dark:border-zinc-700 dark:bg-zinc-900">
+              <label className="sr-only" htmlFor="feed-sort">Champ de tri</label>
+              <select
+                id="feed-sort"
+                value={sortBy}
+                onChange={(event) => setSortBy(event.target.value as FeedSort)}
+                className="h-8 rounded-full bg-transparent px-2 text-xs font-semibold text-zinc-700 outline-none focus-visible:ring-2 focus-visible:ring-red-500/30 dark:text-zinc-200"
+              >
+                <option value="date">Date</option>
+                <option value="organizer">Club / organisateur</option>
+                <option value="domain">Domaine</option>
+              </select>
+              <span className="h-5 w-px bg-zinc-200 dark:bg-zinc-700" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() => setSortDirection((direction) => direction === 'asc' ? 'desc' : 'asc')}
+                aria-label={`Ordre ${sortDirection === 'asc' ? 'croissant' : 'décroissant'}, cliquer pour inverser`}
+                title={`Ordre ${sortDirection === 'asc' ? 'croissant' : 'décroissant'}`}
+                className="inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-bold text-zinc-700 transition hover:bg-red-50 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-red-600 dark:text-zinc-200 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+              >
+                {sortDirection === 'asc' ? <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" /> : <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />}
+                {sortDirection === 'asc' ? 'Croissant' : 'Décroissant'}
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSortBy('date');
+                setSortDirection('asc');
+              }}
+              aria-label="Réinitialiser le tri par date croissante"
+              title="Réinitialiser le tri par date croissante"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-700 transition hover:border-red-300 hover:bg-red-50 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-red-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-red-800 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Réinitialiser le tri</span>
+              <span className="sm:hidden">Réinitialiser</span>
+            </button>
+
             <Badge variant="secondary" className="gap-1.5 px-3 py-1 text-xs font-semibold">
               {timeFilter === 'past' ? (
                 <Archive className="h-3.5 w-3.5 text-zinc-500" />
@@ -505,7 +564,7 @@ export function NewsPage() {
 
 
           {/* Unified Grid */}
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="space-y-3">
             {gridFeed.map((entry, idx) => {
               if (entry.kind === 'event') {
                 const ev = entry.item;
@@ -518,14 +577,23 @@ export function NewsPage() {
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: Math.min(idx * 0.04, 0.25) }}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Afficher les détails de l’événement ${ev.title}`}
                     onClick={() => setSelectedEvent(ev)}
-                    className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition-all duration-300 hover:-translate-y-1 hover:shadow-lg ${
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedEvent(ev);
+                      }
+                    }}
+                    className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition-all duration-300 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 sm:flex-row ${
                       isPast
                         ? 'border-zinc-300/80 bg-zinc-100/75 opacity-70 grayscale-[85%] hover:opacity-100 hover:grayscale-0 hover:bg-white dark:border-zinc-800/60 dark:bg-zinc-900/50 dark:hover:bg-zinc-900'
                         : 'border-zinc-200/80 bg-white shadow-sm hover:border-red-500/50 dark:border-zinc-800/80 dark:bg-zinc-900/90'
                     }`}
                   >
-                    <div className="relative h-48 overflow-hidden bg-zinc-900">
+                    <div className="relative h-44 shrink-0 overflow-hidden bg-zinc-900 sm:h-auto sm:w-52 lg:w-64">
                       <img
                         src={ev.image ? getImageUrl(ev.image, { width: 800 }) : '/images/default.jpg'}
                         srcSet={getCloudinarySrcSet(ev.image)}
@@ -611,14 +679,23 @@ export function NewsPage() {
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: Math.min(idx * 0.04, 0.25) }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Lire l’actualité ${news.title}`}
                   onClick={() => setSelectedNews(news)}
-                  className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition-all duration-300 hover:-translate-y-1 hover:shadow-lg ${
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedNews(news);
+                    }
+                  }}
+                  className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition-all duration-300 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 sm:flex-row ${
                     isNewsArchived
                       ? 'border-zinc-300/80 bg-zinc-100/75 opacity-70 grayscale-[85%] hover:opacity-100 hover:grayscale-0 hover:bg-white dark:border-zinc-800/60 dark:bg-zinc-900/50 dark:hover:bg-zinc-900'
                       : 'border-zinc-200/80 bg-white shadow-sm hover:border-red-500/50 dark:border-zinc-800/80 dark:bg-zinc-900/90'
                   }`}
                 >
-                  <div className="relative h-48 overflow-hidden bg-zinc-100 dark:bg-zinc-800">
+                  <div className="relative h-44 shrink-0 overflow-hidden bg-zinc-100 dark:bg-zinc-800 sm:h-auto sm:w-52 lg:w-64">
                     <img
                       src={news.image ? getImageUrl(news.image, { width: 800 }) : '/images/default.jpg'}
                       srcSet={getCloudinarySrcSet(news.image)}
@@ -985,14 +1062,6 @@ export function NewsPage() {
                 <CalendarPlus className="h-4 w-4 text-red-600" aria-hidden="true" />
                 Ajouter à Google Agenda
               </a>
-              <button
-                type="button"
-                onClick={() => downloadEventIcs(selectedEvent)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
-              >
-                <Download className="h-4 w-4 text-red-600" aria-hidden="true" />
-                Calendrier (.ics)
-              </button>
               {selectedEvent.link && (
                 <a
                   href={selectedEvent.link}
@@ -1009,14 +1078,6 @@ export function NewsPage() {
 
             {/* Sticky mobile action bar */}
             <div className="sticky -bottom-5 z-10 -mx-5 flex items-center gap-2 border-t border-zinc-200/80 bg-white/95 px-5 py-3 backdrop-blur sm:hidden dark:border-zinc-800 dark:bg-zinc-900/95">
-              <button
-                type="button"
-                onClick={() => downloadEventIcs(selectedEvent)}
-                className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-800 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
-              >
-                <Download className="h-4 w-4 text-red-600" aria-hidden="true" />
-                Agenda (.ics)
-              </button>
               {!checkIsPast(selectedEvent.date, selectedEvent.time) && (
                 <button
                   type="button"

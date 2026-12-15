@@ -55,8 +55,8 @@ export function EnsaPage() {
     description:
       'Consultez les filières prépa et cycle ingénieur de l’ENSA Fès, explorez les Google Drives de cours et contactez vos délégués.'
   });
-  // Filtre Principal (Niveau 1) : 'all' (par défaut pour la page) | 'prepa' | 'ci'
-  const [mainFilter, setMainFilter] = useState<'all' | 'prepa' | 'ci'>('all');
+  // La page affiche le cycle préparatoire par défaut; le cycle ingénieur reste accessible via son onglet.
+  const [mainFilter, setMainFilter] = useState<'prepa' | 'ci'>('prepa');
 
   // Sous-filtre Année (Niveau 2, actif uniquement si mainFilter === 'ci') : '1A' (défaut) | '2A' | '3A'
   const [ciYearFilter, setCiYearFilter] = useState<'1A' | '2A' | '3A'>('1A');
@@ -255,27 +255,13 @@ export function EnsaPage() {
         badge="Excellence Académique"
         title="ENSA Fès — Filières & Classes"
         subtitle="Explorez le Cycle Préparatoire et chaque promotion du Cycle Ingénieur avec accès direct aux délégués et drives de cours de votre classe."
-        image="/images/hero-about.png"
+        image="/images/hero-about.webp"
       />
 
       {/* Barre de filtres dans un seul cadre compact + Recherche */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         {/* Le cadre unique pour tous les filtres */}
         <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-zinc-100 p-1 dark:bg-zinc-800/80">
-          <motion.button
-            whileTap={{ scale: 0.97 }}
-            type="button"
-            onClick={() => setMainFilter('all')}
-            className={cn(
-              "rounded-lg px-3.5 py-1.5 text-xs font-semibold transition",
-              mainFilter === 'all'
-                ? "bg-white text-zinc-900 shadow-xs dark:bg-zinc-900 dark:text-zinc-50"
-                : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-            )}
-          >
-            Toutes
-          </motion.button>
-
           <motion.button
             whileTap={{ scale: 0.97 }}
             type="button"
@@ -381,7 +367,11 @@ export function EnsaPage() {
 
           <div className="relative w-full sm:w-64">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" aria-hidden="true" />
+            <label htmlFor="ensa-quick-search" className="sr-only">
+              Rechercher une filière, un module ou un délégué
+            </label>
             <Input
+              id="ensa-quick-search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Rechercher filière, module, délégué..."

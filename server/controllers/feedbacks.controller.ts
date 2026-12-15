@@ -29,10 +29,7 @@ export const getAll = async (req: Request, res: Response) => {
 
 export const create = async (req: Request, res: Response) => {
   try {
-    const cookieToken = req.cookies?.adei_token as string | undefined;
-    const authHeader = req.headers.authorization;
-    const headerToken = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : null;
-    const feedback = await feedbacksService.createFeedback(req.body, cookieToken || headerToken);
+    const feedback = await feedbacksService.createFeedback(req.body, req.user?.id);
     return sendSuccess(res, feedback, { status: 201, message: 'Votre feedback a été envoyé avec succès!' });
   } catch (error) {
     console.error('[Feedbacks create error]:', error);

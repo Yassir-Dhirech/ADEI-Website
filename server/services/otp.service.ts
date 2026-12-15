@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import nodemailer from 'nodemailer';
 import { Op } from 'sequelize';
 import { Otp } from '../models';
+import { OtpPurpose } from '../models/Otp';
 
 export function hashOtp(code: string): string {
   const salt = process.env.JWT_SECRET || 'adei_otp_hmac_secret_key';
@@ -10,30 +11,35 @@ export function hashOtp(code: string): string {
 
 export async function generateAndSendOtp(
   email: string,
-  purpose: 'register' | 'reset' = 'register'
+  purpose: OtpPurpose
 ): Promise<{ success: boolean; message: string; devOtp?: string }> {
   const normalizedEmail = email.trim().toLowerCase();
-  const code = String(Math.floor(100000 + Math.random() * 900000));
+  const hasSmtp = Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+  const isProduction = process.env.NODE_ENV === 'production';
+  if (isProduction && !hasSmtp) {
+    throw new Error('Service email indisponible');
+  }
+  const code = String(crypto.randomInt(100000, 1000000));
   const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
 
   // Supprimer les anciens codes non vérifiés pour cette adresse
   await Otp.destroy({
     where: {
       email: normalizedEmail,
+      purpose,
       verified: false
     }
   });
 
   // Sauvegarder le hash HMAC-SHA256 du code dans Neon PostgreSQL
-  await Otp.create({
+  const record = await Otp.create({
     email: normalizedEmail,
+    purpose,
     code: hashOtp(code),
     expires_at: expiresAt,
     verified: false,
     attempts: 0
   });
-
-  const hasSmtp = Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
 
   if (hasSmtp) {
     try {
@@ -113,6 +119,10 @@ export async function generateAndSendOtp(
       return { success: true, message: 'Code de vérification envoyé avec succès !' };
     } catch (err) {
       console.error("Erreur lors de l'envoi de l'email SMTP :", err);
+      if (isProduction) {
+        await record.destroy();
+        throw new Error('Service email indisponible');
+      }
       // Fallback gracieux pour ne pas bloquer si le serveur SMTP a un problème réseau
       return {
         success: true,
@@ -134,13 +144,14 @@ export async function generateAndSendOtp(
   };
 }
 
-export async function verifyOtpCode(email: string, code: string): Promise<boolean> {
+export async function verifyOtpCode(email: string, code: string, purpose: OtpPurpose): Promise<boolean> {
   const normalizedEmail = email.trim().toLowerCase();
   const trimmedCode = code.trim();
 
   const record = await Otp.findOne({
     where: {
       email: normalizedEmail,
+      purpose,
       verified: false,
       expires_at: { [Op.gt]: new Date() }
     },
@@ -158,16 +169,23 @@ export async function verifyOtpCode(email: string, code: string): Promise<boolea
   }
 
   const expectedHash = hashOtp(trimmedCode);
-  const isMatch = record.code === expectedHash || record.code === trimmedCode;
+  const stored = Buffer.from(record.code, 'utf8');
+  const expected = Buffer.from(expectedHash, 'utf8');
+  const isMatch = stored.length === expected.length && crypto.timingSafeEqual(stored, expected);
 
   if (!isMatch) {
-    await record.increment('attempts');
+    await Otp.increment('attempts', {
+      where: { id: record.id, verified: false, attempts: { [Op.lt]: 5 }, expires_at: { [Op.gt]: new Date() } }
+    });
     return false;
   }
 
   // Marquer comme vérifié pour éviter les réutilisations de code
-  await record.update({ verified: true });
-  return true;
+  const [updated] = await Otp.update(
+    { verified: true },
+    { where: { id: record.id, purpose, verified: false, attempts: { [Op.lt]: 5 }, expires_at: { [Op.gt]: new Date() } } }
+  );
+  return updated === 1;
 }
 
 export async function sendAccountApprovalEmail(email: string, username: string): Promise<boolean> {

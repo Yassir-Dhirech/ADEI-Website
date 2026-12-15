@@ -76,14 +76,16 @@ describe('2. Gestion des droits de club (canManageClub)', () => {
       username: 'president_cit',
       email: 'pres_cit@ensaf.ma',
       password: 'HashPassword123!',
-      role: 'user'
+      role: 'user',
+      is_president: true
     });
 
     otherClubPresident = await User.create({
       username: 'president_musique',
       email: 'pres_musique@ensaf.ma',
       password: 'HashPassword123!',
-      role: 'user'
+      role: 'user',
+      is_president: true
     });
 
     regularMemberUser = await User.create({
@@ -303,7 +305,7 @@ describe('5. Isolation des listes d inscrits (Rosters) et Déduplication des Inv
     });
 
     pres1Token = jwt.sign(
-      { id: pres1User.id, username: pres1User.username, email: pres1User.email, role: 'user' },
+      { id: pres1User.id, username: pres1User.username, email: pres1User.email, role: 'user', type: 'access', sessionVersion: pres1User.sessionVersion },
       env.JWT_SECRET || 'test_secret_for_jwt_signing_min_32_characters'
     );
 
@@ -326,7 +328,7 @@ describe('5. Isolation des listes d inscrits (Rosters) et Déduplication des Inv
     });
 
     pres2Token = jwt.sign(
-      { id: pres2User.id, username: pres2User.username, email: pres2User.email, role: 'user' },
+      { id: pres2User.id, username: pres2User.username, email: pres2User.email, role: 'user', type: 'access', sessionVersion: pres2User.sessionVersion },
       env.JWT_SECRET || 'test_secret_for_jwt_signing_min_32_characters'
     );
 
@@ -433,7 +435,7 @@ describe('5. Isolation des listes d inscrits (Rosters) et Déduplication des Inv
     });
 
     const pretendToken = jwt.sign(
-      { id: pretendPresident.id, username: pretendPresident.username, email: pretendPresident.email, role: 'user' },
+      { id: pretendPresident.id, username: pretendPresident.username, email: pretendPresident.email, role: 'user', type: 'access', sessionVersion: pretendPresident.sessionVersion },
       env.JWT_SECRET || 'test_secret_for_jwt_signing_min_32_characters'
     );
 

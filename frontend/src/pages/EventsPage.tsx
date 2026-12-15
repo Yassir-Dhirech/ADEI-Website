@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { Search, MapPin, Clock, ExternalLink, CalendarDays, ArrowRight, Users, Archive } from 'lucide-react';
-import { apiRequest, getImageUrl } from '@/lib/api';
+import { apiRequest, getCloudinarySrcSet, getImageUrl } from '@/lib/api';
 import type { EventItem } from '@/types/api';
 import { PageHero, Modal, CardSkeletonGrid } from '@/components/ui';
 import { Badge } from '@/components/ui/badge';
@@ -128,7 +128,7 @@ export function EventsPage() {
         badge="Agenda Étudiant"
         title="Événements & Activités"
         subtitle="Workshops, hackathons, forums entreprises, compétitions sportives et soirées culturelles à l'ENSA Fès."
-        image="/images/hero-news.png"
+        image="/images/hero-news.webp"
       />
 
       {/* Search & Filter bar */}
@@ -195,7 +195,16 @@ export function EventsPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: Math.min(idx * 0.04, 0.25) }}
                 onClick={() => setSelected(ev)}
-                className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition-all duration-300 hover:-translate-y-1 hover:shadow-lg ${
+                role="button"
+                tabIndex={0}
+                aria-label={`Afficher les détails de l’événement ${ev.title}`}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSelected(ev);
+                  }
+                }}
+                className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition-all duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 ${
                   isPast
                     ? 'border-zinc-300/80 bg-zinc-100/75 opacity-70 grayscale-[85%] hover:opacity-100 hover:grayscale-0 hover:bg-white dark:border-zinc-800/60 dark:bg-zinc-900/50 dark:hover:bg-zinc-900'
                     : 'border-zinc-200/80 bg-white shadow-sm hover:border-red-500/50 dark:border-zinc-800/80 dark:bg-zinc-900/90'
@@ -203,8 +212,12 @@ export function EventsPage() {
               >
                 <div className="relative h-48 overflow-hidden bg-zinc-900">
                   <img
-                    src={ev.image ? getImageUrl(ev.image) : '/images/default.jpg'}
+                    src={ev.image ? getImageUrl(ev.image, { width: 800 }) : '/images/default.jpg'}
+                    srcSet={getCloudinarySrcSet(ev.image)}
+                    sizes="(max-width: 768px) 100vw, 33vw"
                     alt={ev.title}
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />

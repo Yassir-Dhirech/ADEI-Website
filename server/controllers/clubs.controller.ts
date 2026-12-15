@@ -4,9 +4,9 @@ import { Club } from '../models';
 import { sendSuccess, sendError } from '../utils/response';
 import { logAction } from '../services/audit.service';
 
-export const getAll = async (_req: Request, res: Response) => {
+export const getAll = async (req: Request, res: Response) => {
   try {
-    const data = await clubsService.listClubs();
+    const data = await clubsService.listClubs(req.user?.role === 'admin');
     return sendSuccess(res, data, { meta: { total: data.length } });
   } catch (err) {
     console.error('[clubs.controller.getAll error]:', err);
@@ -205,9 +205,9 @@ export const joinClub = async (req: Request, res: Response) => {
   try {
     const userId = req.user!.id || req.user!.userId!;
     const clubId = String(req.params.id);
-    const { motivation, pole } = req.body;
+    const { motivation, pole, requestedPosition } = req.body;
 
-    const result = await clubsService.applyToClub(clubId, userId, { motivation, pole });
+    const result = await clubsService.applyToClub(clubId, userId, { motivation, pole, requestedPosition });
     if (!result.ok) {
       return sendError(res, result.status || 400, result.status === 409 ? 'CONFLICT' : 'BAD_REQUEST', result.message || 'Erreur');
     }
@@ -219,6 +219,7 @@ export const joinClub = async (req: Request, res: Response) => {
         title: 'Nouvelle demande d’adhésion reçue',
         bodyContent: `
           <p>L'étudiant(e) <strong>${escapeEmailHtml(req.user?.username || 'Étudiant')}</strong> souhaite rejoindre votre club <strong>${escapeEmailHtml(result.club.club)}</strong>.</p>
+          <p>Poste souhaité : <strong>${requestedPosition === 'bureau' ? 'Membre du bureau' : 'Membre'}</strong></p>
           ${pole ? `<p>Pôle visé : <strong>${escapeEmailHtml(pole)}</strong></p>` : ''}
           <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin: 14px 0;">
             <p style="margin: 0; font-size: 13px;">${escapeEmailHtml(motivation)}</p>
@@ -234,6 +235,44 @@ export const joinClub = async (req: Request, res: Response) => {
     });
   } catch {
     return sendError(res, 500, 'SERVER_ERROR', "Erreur lors de l'envoi de votre candidature");
+  }
+};
+
+export const joinClubAsGuest = async (req: Request, res: Response) => {
+  try {
+    const clubId = String(req.params.id);
+    const { website, consent, ...applicationInput } = req.body;
+    // Honeypot: bots receive the same generic confirmation without creating a record.
+    if (website) {
+      return sendSuccess(res, { submitted: true }, { status: 201, message: 'Votre candidature a été transmise au club.' });
+    }
+    if (consent !== true) {
+      return sendError(res, 400, 'VALIDATION_ERROR', 'Votre accord est requis pour transmettre la candidature au club.');
+    }
+
+    const result = await clubsService.applyToClubAsGuest(clubId, applicationInput);
+    if (!result.ok) {
+      const status = result.status || 400;
+      return sendError(res, status, status === 409 ? 'CONFLICT' : status === 404 ? 'NOT_FOUND' : 'BAD_REQUEST', result.message || 'Erreur');
+    }
+
+    const { requestedPosition } = applicationInput;
+    if (result.club?.email) {
+      void sendInstitutionalEmail({
+        to: result.club.email,
+        subject: `[ADEI Clubs] Nouvelle candidature externe — ${result.club.club}`,
+        title: 'Nouvelle candidature sans compte étudiant',
+        bodyContent: `<p>Une nouvelle candidature externe attend votre examen pour le club <strong>${escapeEmailHtml(result.club.club)}</strong>.</p><p>Poste souhaité : <strong>${requestedPosition === 'bureau' ? 'Membre du bureau' : 'Membre'}</strong></p><p>Les coordonnées personnelles et le message sont disponibles uniquement dans l’espace sécurisé de gestion des candidatures.</p>`,
+        actionButton: { label: 'Gérer les candidatures', url: `${PORTAL_URL}/president/dashboard` }
+      });
+    }
+
+    return sendSuccess(res, { submitted: true }, {
+      status: 201,
+      message: 'Votre candidature a été transmise à la présidence du club, qui pourra vous contacter par téléphone.'
+    });
+  } catch {
+    return sendError(res, 500, 'SERVER_ERROR', 'Erreur lors de l’envoi de votre candidature.');
   }
 };
 
@@ -312,5 +351,43 @@ export const reviewApplication = async (req: Request, res: Response) => {
     });
   } catch {
     return sendError(res, 500, 'SERVER_ERROR', 'Erreur lors du traitement de la candidature');
+  }
+};
+
+export const reviewGuestApplication = async (req: Request, res: Response) => {
+  try {
+    const clubId = String(req.params.id);
+    const applicationId = String(req.params.applicationId);
+    const allowed = await canManageClub(req.user, clubId);
+    if (!allowed) {
+      return sendError(res, 403, 'FORBIDDEN', "Vous n'êtes pas autorisé à gérer les candidatures de ce club");
+    }
+
+    const { status } = req.body;
+    const result = await clubsService.reviewGuestClubApplication(clubId, applicationId, status);
+    if (!result.ok) {
+      return sendError(res, result.status || 400, result.status === 404 ? 'NOT_FOUND' : 'BAD_REQUEST', result.message || 'Erreur');
+    }
+
+    const reviewerId = req.user?.id || req.user?.userId;
+    await logAction({
+      userId: reviewerId ? Number(reviewerId) : null,
+      actorEmail: req.user?.email || null,
+      actorRole: req.user?.role || 'user',
+      action: 'GUEST_CLUB_APPLICATION_REVIEW',
+      resourceType: 'guest_club_application',
+      resourceId: applicationId,
+      details: { clubId, decision: status },
+      ipAddress: req.ip || null,
+      userAgent: req.headers['user-agent'] || null
+    });
+
+    return sendSuccess(res, { reviewed: true }, {
+      message: status === 'active'
+        ? 'Candidature acceptée. Contactez le candidat par téléphone pour la suite.'
+        : 'Candidature refusée.'
+    });
+  } catch {
+    return sendError(res, 500, 'SERVER_ERROR', 'Erreur lors du traitement de la candidature externe.');
   }
 };

@@ -78,15 +78,24 @@ export interface EventPhotoItem {
 
 export interface ClubApplicationItem {
   id: number;
-  userId: number;
+  userId: number | null;
   clubId: number;
   role: 'president' | 'manager' | 'member';
+  requestedPosition: 'member' | 'bureau';
   academicYear: string;
   status: 'pending' | 'active' | 'rejected' | 'left';
   pole?: string | null;
   motivation?: string | null;
   createdAt: string;
+  applicationType?: 'account' | 'guest';
   club?: { id: number; club: string; image?: string; president?: string } | null;
+  guestApplicant?: {
+    firstName: string;
+    lastName: string;
+    phone: string;
+    classLevel: 'CP1' | 'CP2' | '1A' | '2A' | '3A';
+    filiere: { id: number; name: string; abbreviation: string } | null;
+  } | null;
   user?: {
     id: number;
     username: string;
@@ -209,6 +218,8 @@ export interface AdeiMemberItem {
   roleId?: number | null;
   mandate?: string;
   email: string;
+  phone?: string | null;
+  linkedin?: string | null;
   photo?: string | null;
   roleInfo?: {
     id: number;
@@ -231,6 +242,7 @@ export interface FeedbackItem {
   status?: FeedbackStatus;
   adminResponse?: string | null;
   answeredAt?: string | null;
+  likesCount?: number;
   createdAt: string;
 }
 

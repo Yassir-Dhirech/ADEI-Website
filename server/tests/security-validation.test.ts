@@ -1,4 +1,4 @@
-import { registerSchema, eventGuestRegisterSchema } from '../validators/schemas';
+import { registerSchema, eventGuestRegisterSchema, clubJoinSchema, guestClubApplicationSchema } from '../validators/schemas';
 import { hashOtp } from '../services/otp.service';
 import sequelize from '../config/database';
 import { PostgresRateLimitStore } from '../middleware/rateLimiter';
@@ -86,6 +86,35 @@ describe('Contrôles de Sécurité — Validation des Inscriptions et Protection
     expect(result.success).toBe(true);
   });
 
+  test('clubJoinSchema rejette les propriétés inattendues dans une candidature de membre', () => {
+    const result = clubJoinSchema.safeParse({
+      motivation: 'Je souhaite contribuer aux projets du club.',
+      requestedPosition: 'member',
+      status: 'active'
+    });
+    expect(result.success).toBe(false);
+  });
+
+  test('guestClubApplicationSchema accepte une candidature valide et rejette les champs ajoutés', () => {
+    const guestPayload = {
+      firstName: 'Sara',
+      lastName: 'Amrani',
+      phone: '0612345678',
+      filiereId: 2,
+      classLevel: '1A',
+      motivation: 'Je souhaite rejoindre le club pour participer aux projets et ateliers.',
+      consent: true,
+      website: ''
+    };
+    const validResult = guestClubApplicationSchema.safeParse(guestPayload);
+    expect(validResult.success).toBe(true);
+
+    const maliciousResult = guestClubApplicationSchema.safeParse({
+      ...guestPayload,
+      status: 'active'
+    });
+    expect(maliciousResult.success).toBe(false);
+  });
   describe('Protection contre l injection de formules CSV (Formula Injection)', () => {
     function sanitizeCsvCell(value: unknown): string {
       if (value === null || value === undefined) return '""';
