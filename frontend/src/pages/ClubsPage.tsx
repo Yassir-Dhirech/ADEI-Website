@@ -131,7 +131,7 @@ export function ClubsPage() {
         </div>
       )}
 
-      <Modal open={Boolean(selected)} onClose={() => setSelected(null)} title={selected?.club || ''}>
+      <Modal open={Boolean(selected)} onClose={() => setSelected(null)} title={selected?.club || ''} compactOnMobile>
         {selected && (
           <div className="space-y-5">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center">

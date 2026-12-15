@@ -208,19 +208,24 @@ export function JoinClubSection({ club }: { club: ClubItem }) {
   );
 }
 
-interface GuestClassChoice {
-  value: string;
-  filiereId: number;
-  classLevel: 'CP1' | 'CP2' | '1A' | '2A' | '3A';
-}
+type ClassLevel = 'CP1' | 'CP2' | '1A' | '2A' | '3A';
+type CycleType = 'prepa' | 'filiere';
+
+const levelsByCycle: Record<CycleType, ClassLevel[]> = {
+  prepa: ['CP1', 'CP2'],
+  filiere: ['1A', '2A', '3A']
+};
 
 function GuestClubApplicationForm({ club }: { club: ClubItem }) {
   const [openForm, setOpenForm] = useState(false);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
-  const [classSearch, setClassSearch] = useState('');
-  const [selectedClass, setSelectedClass] = useState<GuestClassChoice | null>(null);
+  const [cycle, setCycle] = useState<CycleType>('prepa');
+  const [filiereSearch, setFiliereSearch] = useState('');
+  const [filiereId, setFiliereId] = useState('');
+  const [classLevel, setClassLevel] = useState<ClassLevel | ''>('');
+  const [formError, setFormError] = useState('');
   const [requestedPosition, setRequestedPosition] = useState<'member' | 'bureau'>('member');
   const [motivation, setMotivation] = useState('');
   const [consent, setConsent] = useState(false);
@@ -232,30 +237,26 @@ function GuestClubApplicationForm({ club }: { club: ClubItem }) {
     enabled: openForm
   });
 
-  const classChoices = useMemo<GuestClassChoice[]>(() => {
-    const levels = ['CP1', 'CP2', '1A', '2A', '3A'] as const;
-    return (filieresQuery.data?.data ?? [])
-      .filter((filiere) => filiere.isActive !== false)
-      .flatMap((filiere) => levels
-        .filter((level) => filiere.type === 'prepa' ? level.startsWith('CP') : !level.startsWith('CP'))
-        .map((classLevel) => ({
-          value: `${filiere.abbreviation} — ${classLevel}`,
-          filiereId: filiere.id,
-          classLevel
-        })));
-  }, [filieresQuery.data?.data]);
+  const filiereChoices = useMemo(() => {
+    const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const search = normalize(filiereSearch);
+    return (filieresQuery.data?.data ?? []).filter((filiere) =>
+      filiere.isActive !== false && filiere.type === cycle &&
+      (!search || normalize(filiere.name + ' ' + filiere.abbreviation).includes(search))
+    );
+  }, [filieresQuery.data?.data, cycle, filiereSearch]);
 
   const guestMutation = useMutation({
     mutationFn: () => {
-      if (!selectedClass) throw new Error('Choisissez une classe dans la liste proposée.');
+      if (!filiereId || !classLevel) throw new Error('Choisissez une filière et une classe.');
       return apiRequest<{ submitted: boolean }>(`/clubs/${club.id}/apply-guest`, {
         method: 'POST',
         body: JSON.stringify({
           firstName: firstName.trim(),
           lastName: lastName.trim(),
           phone: phone.trim(),
-          filiereId: selectedClass.filiereId,
-          classLevel: selectedClass.classLevel,
+          filiereId: Number(filiereId),
+          classLevel,
           requestedPosition,
           motivation: motivation.trim(),
           consent,
@@ -268,8 +269,11 @@ function GuestClubApplicationForm({ club }: { club: ClubItem }) {
       setFirstName('');
       setLastName('');
       setPhone('');
-      setClassSearch('');
-      setSelectedClass(null);
+      setCycle('prepa');
+      setFiliereSearch('');
+      setFiliereId('');
+      setClassLevel('');
+      setFormError('');
       setMotivation('');
       setConsent(false);
       setWebsite('');
@@ -277,11 +281,14 @@ function GuestClubApplicationForm({ club }: { club: ClubItem }) {
       setOpenForm(false);
       qc.invalidateQueries({ queryKey: ['club', club.id, 'applications'] });
     },
-    onError: (error: Error) => toast.error(error.message)
+    onError: (error: Error) => {
+      setFormError(error.message);
+      toast.error(error.message);
+    }
   });
 
   return (
-    <div className="space-y-3 rounded-2xl border border-zinc-200 bg-zinc-50/80 p-4 dark:border-zinc-800 dark:bg-zinc-900/60">
+    <div className="space-y-3 rounded-2xl border border-zinc-200 bg-zinc-50/80 p-3 sm:p-4 dark:border-zinc-800 dark:bg-zinc-900/60">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm font-bold text-zinc-900 dark:text-zinc-100">Envie de rejoindre {club.club} ?</p>
@@ -291,23 +298,70 @@ function GuestClubApplicationForm({ club }: { club: ClubItem }) {
       </div>
 
       {openForm && (
-        <form onSubmit={(event) => { event.preventDefault(); if (!selectedClass) { toast.error('Choisissez une classe proposée dans la liste.'); return; } if (!consent) { toast.error('Votre accord est nécessaire pour transmettre ces informations.'); return; } guestMutation.mutate(); }} className="space-y-4 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          setFormError('');
+          if (!filiereId || !classLevel) {
+            setFormError('Choisissez une filière et une classe dans les listes.');
+            return;
+          }
+          if (motivation.trim().length < 20) {
+            setFormError('Écrivez au moins 20 caractères pour votre motivation.');
+            return;
+          }
+          if (!consent) {
+            setFormError('Votre accord est nécessaire pour transmettre la candidature.');
+            return;
+          }
+          guestMutation.mutate();
+        }} className="space-y-4 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">Les champs marqués d’un astérisque sont obligatoires.</p>
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1"><Label htmlFor={`guest-first-${club.id}`}>Prénom *</Label><Input id={`guest-first-${club.id}`} autoComplete="given-name" maxLength={80} minLength={2} required value={firstName} onChange={(event) => setFirstName(event.target.value)} /></div>
-            <div className="space-y-1"><Label htmlFor={`guest-last-${club.id}`}>Nom *</Label><Input id={`guest-last-${club.id}`} autoComplete="family-name" maxLength={80} minLength={2} required value={lastName} onChange={(event) => setLastName(event.target.value)} /></div>
+            <div className="space-y-1"><Label htmlFor={`guest-first-${club.id}`}>Prénom *</Label><Input id={`guest-first-${club.id}`} className="h-11" autoComplete="given-name" maxLength={80} minLength={2} required value={firstName} onChange={(event) => setFirstName(event.target.value)} /></div>
+            <div className="space-y-1"><Label htmlFor={`guest-last-${club.id}`}>Nom *</Label><Input id={`guest-last-${club.id}`} className="h-11" autoComplete="family-name" maxLength={80} minLength={2} required value={lastName} onChange={(event) => setLastName(event.target.value)} /></div>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-3">
             <div className="space-y-1">
-              <Label htmlFor={`guest-class-${club.id}`}>Filière et classe *</Label>
-              <Input id={`guest-class-${club.id}`} list={`guest-classes-${club.id}`} autoComplete="off" maxLength={150} required value={classSearch} onChange={(event) => { const value = event.target.value; setClassSearch(value); setSelectedClass(classChoices.find((choice) => choice.value === value) ?? null); }} placeholder={filieresQuery.isLoading ? 'Chargement des classes…' : 'Rechercher une filière ou une classe'} />
-              <datalist id={`guest-classes-${club.id}`}>{classChoices.map((choice) => <option key={`${choice.filiereId}-${choice.classLevel}`} value={choice.value} />)}</datalist>
-              {filieresQuery.isError && <p className="text-xs text-red-600">Impossible de charger les filières. Réessayez dans un instant.</p>}
+              <Label htmlFor={`guest-cycle-${club.id}`}>Cycle *</Label>
+              <select id={`guest-cycle-${club.id}`} className="h-11 w-full rounded-xl border border-zinc-200 bg-white px-3 text-base dark:border-zinc-700 dark:bg-zinc-950" value={cycle} onChange={(event) => {
+                setCycle(event.target.value as CycleType);
+                setFiliereSearch('');
+                setFiliereId('');
+                setClassLevel('');
+              }}>
+                <option value="prepa">Cycle préparatoire</option>
+                <option value="filiere">Cycle ingénieur</option>
+              </select>
             </div>
-            <div className="space-y-1"><Label htmlFor={`guest-phone-${club.id}`}>Numéro de téléphone *</Label><Input id={`guest-phone-${club.id}`} type="tel" inputMode="tel" autoComplete="tel" minLength={9} maxLength={20} pattern="\+?[0-9][0-9\s().-]{7,18}" required value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="06 12 34 56 78" /></div>
+            <div className="space-y-1">
+              <Label htmlFor={`guest-search-${club.id}`}>Rechercher une filière</Label>
+              <Input id={`guest-search-${club.id}`} className="h-11" type="search" value={filiereSearch} onChange={(event) => {
+                setFiliereSearch(event.target.value);
+                setFiliereId('');
+                setClassLevel('');
+              }} placeholder="Nom ou abréviation" />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor={`guest-filiere-${club.id}`}>Filière *</Label>
+              <select id={`guest-filiere-${club.id}`} required disabled={filieresQuery.isLoading || filieresQuery.isError || !filiereChoices.length} className="h-11 w-full rounded-xl border border-zinc-200 bg-white px-3 text-base disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-950" value={filiereId} onChange={(event) => { setFiliereId(event.target.value); setClassLevel(''); }}>
+                <option value="">{filieresQuery.isLoading ? 'Chargement…' : 'Choisir une filière'}</option>
+                {filiereChoices.map((filiere) => <option key={filiere.id} value={filiere.id}>{filiere.name} ({filiere.abbreviation})</option>)}
+              </select>
+              {filieresQuery.isError && <p role="alert" className="text-sm text-red-600">Impossible de charger les filières. <button type="button" className="underline" onClick={() => void filieresQuery.refetch()}>Réessayer</button></p>}
+              {!filieresQuery.isLoading && !filieresQuery.isError && !filiereChoices.length && <p className="text-sm text-zinc-600 dark:text-zinc-400">Aucune filière ne correspond à cette recherche.</p>}
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor={`guest-class-${club.id}`}>Classe *</Label>
+              <select id={`guest-class-${club.id}`} required disabled={!filiereId} className="h-11 w-full rounded-xl border border-zinc-200 bg-white px-3 text-base disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-950" value={classLevel} onChange={(event) => setClassLevel(event.target.value as ClassLevel | '')}>
+                <option value="">Choisir une classe</option>
+                {levelsByCycle[cycle].map((level) => <option key={level} value={level}>{level}</option>)}
+              </select>
+            </div>
+            <div className="space-y-1"><Label htmlFor={`guest-phone-${club.id}`}>Numéro de téléphone *</Label><Input id={`guest-phone-${club.id}`} className="h-11" type="tel" inputMode="tel" autoComplete="tel" minLength={9} maxLength={20} pattern="\+?[0-9][0-9\s().-]{7,18}" required value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="06 12 34 56 78" /></div>
           </div>
           <div className="space-y-1">
             <Label htmlFor={`guest-position-${club.id}`}>Poste souhaité</Label>
-            <select id={`guest-position-${club.id}`} value={requestedPosition} onChange={(event) => setRequestedPosition(event.target.value as 'member' | 'bureau')} className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-950"><option value="member">Membre</option><option value="bureau">Membre du bureau</option></select>
+            <select id={`guest-position-${club.id}`} value={requestedPosition} onChange={(event) => setRequestedPosition(event.target.value as 'member' | 'bureau')} className="h-11 w-full rounded-xl border border-zinc-200 bg-white px-3 text-base dark:border-zinc-700 dark:bg-zinc-950"><option value="member">Membre</option><option value="bureau">Membre du bureau</option></select>
           </div>
           <div className="space-y-1"><Label htmlFor={`guest-motivation-${club.id}`}>Message de motivation *</Label><Textarea id={`guest-motivation-${club.id}`} minLength={20} maxLength={1000} rows={4} required value={motivation} onChange={(event) => setMotivation(event.target.value)} placeholder="Expliquez brièvement votre intérêt pour le club…" className="rounded-xl" /><p className="text-right text-[11px] text-zinc-500">{motivation.length}/1000</p></div>
 
@@ -316,7 +370,8 @@ function GuestClubApplicationForm({ club }: { club: ClubItem }) {
           <div className="rounded-xl border border-zinc-200 bg-white/70 p-3 dark:border-zinc-800 dark:bg-zinc-950/60">
             <label htmlFor={`guest-consent-${club.id}`} className="flex cursor-pointer items-start gap-2 text-xs leading-relaxed text-zinc-700 dark:text-zinc-300"><input id={`guest-consent-${club.id}`} type="checkbox" required checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-0.5 h-4 w-4 accent-red-600" /><span>J’accepte que mon prénom et mon nom, mon téléphone, ma filière et ma classe, le rôle demandé et mon message de motivation soient transmis à la présidence de ce club uniquement pour examiner ma candidature. Ces informations ne seront pas affichées publiquement. <Link to="/privacy" className="font-semibold underline hover:text-red-600">Politique de confidentialité</Link>.</span></label>
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-2"><Button type="button" variant="outline" size="sm" onClick={() => setOpenForm(false)}>Annuler</Button><Button type="submit" size="sm" disabled={guestMutation.isPending || filieresQuery.isLoading || filieresQuery.isError || classChoices.length === 0} className="gap-1.5 bg-red-600 text-white hover:bg-red-700">{guestMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />} Envoyer ma candidature</Button></div>
+          {formError && <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-400">{formError}</p>}
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><Button type="button" variant="outline" className="min-h-11" onClick={() => setOpenForm(false)}>Annuler</Button><Button type="submit" size="sm" disabled={guestMutation.isPending || filieresQuery.isLoading || filieresQuery.isError} className="min-h-11 gap-1.5 bg-red-600 text-white hover:bg-red-700">{guestMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />} Envoyer ma candidature</Button></div>
         </form>
       )}
     </div>

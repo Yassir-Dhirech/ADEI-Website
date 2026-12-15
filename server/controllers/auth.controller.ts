@@ -67,8 +67,8 @@ export const login = async (req: Request, res: Response) => {
 export const sendOtp = async (req: Request, res: Response) => {
   try {
     const { email } = req.body;
-    const result = await otpService.generateAndSendOtp(email);
-    return sendSuccess(res, { devOtp: result.devOtp }, { message: result.message });
+    const result = await otpService.generateAndSendOtp(email, 'register');
+    return sendSuccess(res, process.env.NODE_ENV === 'production' ? null : { devOtp: result.devOtp }, { message: result.message });
   } catch {
     return sendError(res, 500, 'SERVER_ERROR', "Erreur lors de l'envoi du code de vérification");
   }
@@ -79,7 +79,7 @@ export const register = async (req: Request, res: Response) => {
     const { email, otp } = req.body;
 
     // Vérification préalable du code OTP
-    const isValidOtp = await otpService.verifyOtpCode(email, otp);
+    const isValidOtp = await otpService.verifyOtpCode(email, otp, 'register');
     if (!isValidOtp) {
       return sendError(res, 400, 'INVALID_OTP', 'Code de vérification OTP invalide ou expiré (durée de validité : 5 minutes).');
     }
@@ -146,7 +146,7 @@ export const resetPassword = async (req: Request, res: Response) => {
     const normalizedEmail = String(req.body.email || '').trim().toLowerCase();
     const { otp, newPassword } = req.body;
 
-    const isValidOtp = await otpService.verifyOtpCode(normalizedEmail, otp);
+    const isValidOtp = await otpService.verifyOtpCode(normalizedEmail, otp, 'reset');
     if (!isValidOtp) {
       return sendError(res, 400, 'INVALID_OTP', 'Code OTP invalide ou expiré (validité : 5 minutes).');
     }
