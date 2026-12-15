@@ -14,6 +14,7 @@
     "seed:demo": "tsx scripts/seedDemo.ts",
     "seed:clear": "tsx scripts/seedDemo.ts --clear",
     "test": "node scripts/runTests.js",
+    "db:audit": "node scripts/auditDatabasePermissions.js",
     "db:backup": "tsx scripts/backupDatabase.ts"
   },
   "dependencies": {

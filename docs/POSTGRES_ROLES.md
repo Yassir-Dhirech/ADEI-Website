@@ -1,0 +1,38 @@
+# Séparation des accès PostgreSQL
+
+Le serveur utilise `DATABASE_URL`. Le CLI Sequelize utilise `MIGRATION_DATABASE_URL` si elle est définie, sinon conserve `DATABASE_URL`. Les tests utilisent leur configuration de test. La nouvelle variable est destinée aux migrations et ne doit pas être ajoutée à l’environnement du backend public.
+
+## Audit
+
+Depuis `server`, avec les variables appropriées dans un environnement sécurisé :
+
+```powershell
+npm run db:audit
+npm run db:audit -- --migrations
+```
+
+La deuxième commande exige `MIGRATION_DATABASE_URL`. L’audit ouvre une transaction en lecture seule et consulte les métadonnées du schéma `public`. Il affiche les noms de rôles et de tables, les droits effectifs et les droits de propriété hérités. Il ne lit pas les données des étudiants. Les droits sur les fonctions, les autres schémas, les politiques RLS et les droits par défaut demandent une vérification complémentaire.
+
+## Préparation sur une branche Neon de test
+
+1. Faire une sauvegarde et créer une branche de test depuis la branche concernée. Vérifier que les URL ciblent cette branche.
+2. Dans Neon, créer deux rôles de connexion, par exemple `adei_app` et `adei_migrator`. Vérifier leurs attributs et appartenances dans PostgreSQL avec l’audit. Un rôle créé dans la console peut recevoir des droits supplémentaires. Retirer les appartenances excessives uniquement après vérification.
+3. Avec un administrateur autorisé, examiner les propriétaires des tables, séquences et types existants. Le rôle de migration doit pouvoir modifier les objets existants. Les droits `GRANT` sur les tables ne transfèrent pas leur propriété. Préparer des transferts ciblés vers le rôle de migration pour les objets de l’application, en incluant les types et séquences concernés. Éviter de transférer tous les objets d’un compte administrateur.
+4. Sur cette branche, accorder au rôle applicatif `CONNECT` sur la base, `USAGE` sur le schéma et les droits nécessaires sur les tables et séquences de l’application. Exemple à adapter aux noms réels et aux propriétaires :
+
+```sql
+GRANT CONNECT ON DATABASE nom_base TO adei_app;
+GRANT USAGE ON SCHEMA public TO adei_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.users TO adei_app;
+GRANT USAGE, SELECT ON SEQUENCE public.nom_sequence TO adei_app;
+GRANT USAGE, CREATE ON SCHEMA public TO adei_migrator;
+```
+
+Répéter les autorisations pour les objets réellement utilisés. Le rôle applicatif ne doit pas posséder les objets ni hériter du rôle de migration. Vérifier aussi les droits accordés à `PUBLIC`. Pour les futurs objets, configurer `ALTER DEFAULT PRIVILEGES FOR ROLE adei_migrator` selon les besoins. Les droits par défaut concernent toutes les nouvelles tables du schéma. Si les métadonnées de migration reçoivent ces droits, les retirer explicitement avec `REVOKE ALL ON TABLE public."SequelizeMeta" FROM adei_app;`. Les droits par défaut s’appliquent aux objets créés par le rôle indiqué.
+
+5. Tester les parcours du site avec le compte applicatif et les migrations avec le compte de migration. Vérifier que le compte applicatif ne peut pas créer ou modifier la structure des tables.
+6. Après validation et accord explicite pour la production, configurer `DATABASE_URL` du backend avec le compte applicatif et `MIGRATION_DATABASE_URL` uniquement dans l’environnement de migration. Vérifier les deux URL et les droits avant de basculer. Conserver un accès administrateur sécurisé pour le retour arrière.
+
+Ne jamais enregistrer les mots de passe ou les URL de connexion dans Git. Les migrations continuent d’utiliser l’ancien accès si la nouvelle variable est absente. Confirmer sa présence avant toute migration de production.
+
+[Documentation PostgreSQL sur les droits](https://www.postgresql.org/docs/current/ddl-priv.html) et [les droits par défaut](https://www.postgresql.org/docs/current/sql-alterdefaultprivileges.html).

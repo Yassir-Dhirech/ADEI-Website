@@ -2,8 +2,12 @@ require('dotenv').config();
 const { postgresTls } = require('./postgresTls');
 
 const dialect = (process.env.DB_DIALECT || 'postgres').toLowerCase();
+const migrationUrl = process.env.NODE_ENV === 'test' ? null : process.env.MIGRATION_DATABASE_URL;
+if (migrationUrl && !['postgres:', 'postgresql:'].includes(new URL(migrationUrl).protocol)) {
+  throw new Error('MIGRATION_DATABASE_URL doit cibler PostgreSQL.');
+}
 const tls = postgresTls({
-  url: process.env.DATABASE_URL,
+  url: migrationUrl || process.env.DATABASE_URL,
   host: process.env.DB_HOST || dialect,
   production: process.env.NODE_ENV === 'production'
 });
