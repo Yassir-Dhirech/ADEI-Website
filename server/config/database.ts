@@ -2,19 +2,12 @@ import { Sequelize } from 'sequelize';
 // @ts-ignore
 import pg from 'pg';
 import env from './env';
+import { postgresTls } from './postgresTls';
 
-const isSslEnabled =
-  process.env.DB_SSL === 'true' ||
-  Boolean(env.DATABASE_URL && !env.DB.host.includes('localhost') && !env.DB.host.includes('127.0.0.1')) ||
-  (env.isProduction && !env.DB.host.includes('localhost') && !env.DB.host.includes('postgres'));
-
-const dialectOptions =
-  env.DB.dialect === 'postgres' && isSslEnabled
-    ? { ssl: { require: true, rejectUnauthorized: false } }
-    : {};
-
+const tls = postgresTls({ url: env.DATABASE_URL, host: env.DB.host, production: env.isProduction });
+const dialectOptions = env.DB.dialect === 'postgres' || env.DATABASE_URL ? tls.dialectOptions : {};
 const sequelize = env.DATABASE_URL
-  ? new Sequelize(env.DATABASE_URL, {
+  ? new Sequelize(tls.url!, {
       dialect: 'postgres',
       dialectModule: pg,
       logging: false,
