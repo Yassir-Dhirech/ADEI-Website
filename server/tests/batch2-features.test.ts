@@ -32,7 +32,7 @@ describe('Batch 2 — Feedback Lifecycle, Club Recruitment, Drive Reports & Even
     jest.spyOn(sessionService, 'getActiveSessionUser').mockImplementation(async (id, sessionVersion) => {
       const users = {
         1: { id: 1, username: 'admin_adei', email: 'admin@adei.ma', role: 'admin' as const },
-        2: { id: 2, username: 'amina_etud', email: 'amina@usmba.ac.ma', role: 'user' as const },
+        2: { id: 2, username: 'amina_etud', email: 'amina@usmba.ac.ma', role: 'user' as const, is_president: true },
         3: { id: 3, username: 'autre_etud', email: 'autre@usmba.ac.ma', role: 'user' as const }
       };
       return sessionVersion === 0 ? users[id as keyof typeof users] || null : null;
