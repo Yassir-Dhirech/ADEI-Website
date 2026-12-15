@@ -1,129 +1,139 @@
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import os from 'os';
+import crypto from 'crypto';
 import { Request, Response, NextFunction } from 'express';
-const loadFileType = () => import('file-type');
 
+const loadFileType = () => import('file-type');
 export const SERVER_ROOT = path.resolve(__dirname, '..');
 export const UPLOAD_DIR = process.env.VERCEL
   ? path.join('/tmp', 'uploads')
   : path.join(SERVER_ROOT, 'uploads');
+const STAGING_DIR = path.join(os.tmpdir(), 'adei-upload-staging');
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
+
+const FORMATS: Record<string, readonly string[]> = {
+  '.jpg': ['image/jpeg'], '.jpeg': ['image/jpeg'], '.png': ['image/png'],
+  '.gif': ['image/gif'], '.webp': ['image/webp'], '.pdf': ['application/pdf'],
+  '.doc': ['application/msword', 'application/x-cfb'],
+  '.docx': ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+  '.txt': ['text/plain']
+};
+const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.gif', '.webp']);
+const DOCUMENT_EXTENSIONS = new Set(['.pdf', '.doc', '.docx', '.txt']);
+const IMAGE_FIELDS = new Set(['image', 'photo', 'photos', 'logo']);
+
+export class UploadValidationError extends Error {}
 
 export const safeDeleteUpload = (fileUrl: string | null | undefined): void => {
-  if (!fileUrl || typeof fileUrl !== 'string' || fileUrl === '/images/default.jpg') {
-    return;
-  }
-  const relativePath = fileUrl.replace(/^\/+/, '');
-  const resolvedPath = path.resolve(SERVER_ROOT, relativePath);
-  if (resolvedPath.startsWith(UPLOAD_DIR + path.sep) && fs.existsSync(resolvedPath)) {
-    fs.unlinkSync(resolvedPath);
-  }
+  if (!fileUrl || !/^\/uploads\/[^/\\]+$/.test(fileUrl)) return;
+  const name = fileUrl.slice('/uploads/'.length);
+  if (name === '.' || name === '..') return;
+  const target = path.join(UPLOAD_DIR, name);
+  if (fs.existsSync(target)) fs.unlinkSync(target);
 };
 
+function allowedExtension(field: string, originalName: string, mime: string): boolean {
+  const ext = path.extname(originalName).toLowerCase();
+  const formats = FORMATS[ext];
+  const correctField = IMAGE_FIELDS.has(field) ? IMAGE_EXTENSIONS.has(ext)
+    : field === 'document' && DOCUMENT_EXTENSIONS.has(ext);
+  return Boolean(correctField && formats && (
+    formats.includes(mime.toLowerCase().split(';')[0].trim()) ||
+    (DOCUMENT_EXTENSIONS.has(ext) && mime.toLowerCase() === 'application/octet-stream')
+  ));
+}
+
+// Les fichiers restent hors du répertoire public pendant la validation.
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
-    if (!fs.existsSync(UPLOAD_DIR)) {
-      fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-    }
-    cb(null, UPLOAD_DIR);
+    fs.mkdir(STAGING_DIR, { recursive: true, mode: 0o700 }, (error) => cb(error, STAGING_DIR));
   },
   filename: (_req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    cb(null, uniqueSuffix + path.extname(file.originalname));
+    cb(null, crypto.randomUUID() + path.extname(file.originalname).toLowerCase());
   }
 });
 
 export const upload = multer({
   storage,
-  limits: { fileSize: 10 * 1024 * 1024 },
+  limits: { fileSize: MAX_FILE_SIZE, files: 10, fields: 30, parts: 40 },
   fileFilter: (_req, file, cb) => {
-    const allowedImageTypes = /jpeg|jpg|png|gif|webp/;
-    const allowedDocTypes = /pdf|doc|docx|txt/;
-    const extname = path.extname(file.originalname).toLowerCase();
-    const mimetype = file.mimetype;
-
-    const isImage = allowedImageTypes.test(extname) && /image/.test(mimetype);
-    const isDocument =
-      allowedDocTypes.test(extname) &&
-      (mimetype.includes('pdf') ||
-        mimetype.includes('document') ||
-        mimetype.includes('text') ||
-        mimetype.includes('msword') ||
-        mimetype.includes('wordprocessingml'));
-
-    if (isImage || isDocument) {
-      return cb(null, true);
+    if (!allowedExtension(file.fieldname, file.originalname, file.mimetype)) {
+      return cb(new UploadValidationError('Format de fichier non autorisé pour ce champ'));
     }
-    cb(new Error('Seules les images (jpeg, jpg, png, gif, webp) et les documents (pdf, doc, docx, txt) sont autorisés'));
+    cb(null, true);
   }
 });
 
-const ALLOWED_REAL_MIMES = new Set([
-  'image/jpeg',
-  'image/png',
-  'image/gif',
-  'image/webp',
-  'application/pdf',
-  'application/msword',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'application/zip'
-]);
+export async function validateFileContent(file: Express.Multer.File): Promise<boolean> {
+  if (!allowedExtension(file.fieldname, file.originalname, file.mimetype)) return false;
+  const stat = await fs.promises.stat(file.path);
+  if (!stat.isFile() || stat.size === 0 || stat.size > MAX_FILE_SIZE) return false;
+  const ext = path.extname(file.originalname).toLowerCase();
+  if (ext === '.txt') {
+    const buffer = await fs.promises.readFile(file.path);
+    try {
+      const text = new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+      return !/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(text);
+    } catch { return false; }
+  }
+  try {
+    const { fileTypeFromFile } = await loadFileType();
+    const detected = await fileTypeFromFile(file.path);
+    if (!detected) return false;
+    if (ext === '.doc' && detected.mime === 'application/x-cfb') {
+      const buffer = await fs.promises.readFile(file.path);
+      return buffer.includes(Buffer.from('WordDocument', 'utf16le'));
+    }
+    return FORMATS[ext].includes(detected.mime);
+  } catch {
+    return false;
+  }
+}
 
 export const validateUploadedFiles = async (req: Request, res: Response, next: NextFunction): Promise<void | Response> => {
   const files: Express.Multer.File[] = [];
   if (req.file) files.push(req.file);
   if (req.files) {
-    if (Array.isArray(req.files)) {
-      files.push(...req.files);
-    } else {
-      Object.values(req.files).forEach((fileArray) => files.push(...fileArray));
-    }
+    if (Array.isArray(req.files)) files.push(...req.files);
+    else Object.values(req.files).forEach((items) => files.push(...items));
   }
+  if (!files.length) return next();
 
-  if (files.length === 0) return next();
-
-  const cleanupAll = () => {
-    for (const f of files) {
-      if (f.path && fs.existsSync(f.path)) {
-        fs.unlinkSync(f.path);
-      }
+  const cleanup = () => {
+    for (const file of files) {
+      try { if (file.path && fs.existsSync(file.path)) fs.unlinkSync(file.path); } catch { /* Nettoyage au mieux. */ }
     }
   };
-
+  res.once('finish', () => { if (res.statusCode >= 400) cleanup(); });
+  res.once('close', () => { if (!res.writableFinished) cleanup(); });
   try {
     for (const file of files) {
-      const ext = path.extname(file.originalname).toLowerCase();
-
-      if (ext === '.txt') {
-        const buffer = fs.readFileSync(file.path);
-        if (buffer.includes(0x00)) {
-          cleanupAll();
-          return res.status(400).json({
-            success: false,
-            message: 'Fichier texte invalide (contenu binaire détecté)',
-            code: 'UPLOAD_ERROR'
-          });
-        }
-        continue;
-      }
-
-      const { fileTypeFromFile } = await loadFileType();
-      const detected = await fileTypeFromFile(file.path);
-      const isDocxAsZip = Boolean(detected && detected.mime === 'application/zip' && ext === '.docx');
-
-      if (!detected || (!ALLOWED_REAL_MIMES.has(detected.mime) && !isDocxAsZip)) {
-        cleanupAll();
-        return res.status(400).json({
-          success: false,
-          message: 'Type de fichier réel invalide ou falsifié (signature binaire rejetée)',
-          code: 'UPLOAD_ERROR'
-        });
+      if (!(await validateFileContent(file))) {
+        cleanup();
+        return res.status(400).json({ success: false, message: 'Le contenu du fichier ne correspond pas au format autorisé', code: 'UPLOAD_ERROR' });
       }
     }
-
-    return next();
+    await fs.promises.mkdir(UPLOAD_DIR, { recursive: true });
+    for (const file of files) {
+      if (res.destroyed) throw new Error('Requête interrompue');
+      const destination = path.join(UPLOAD_DIR, file.filename);
+      try {
+        await fs.promises.rename(file.path, destination);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'EXDEV') throw error;
+        const source = file.path;
+        await fs.promises.copyFile(source, destination, fs.constants.COPYFILE_EXCL);
+        file.path = destination;
+        await fs.promises.unlink(source);
+      }
+      file.path = destination;
+      file.destination = UPLOAD_DIR;
+    }
+    next();
   } catch (error) {
-    cleanupAll();
-    return next(error);
+    cleanup();
+    next(error);
   }
 };

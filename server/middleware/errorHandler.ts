@@ -1,6 +1,7 @@
 import multer from 'multer';
 import { Request, Response, NextFunction, RequestHandler } from 'express';
 import { reportServerError } from '../utils/monitoring';
+import { UploadValidationError } from '../config/upload';
 
 interface HttpError extends Error {
   type?: string;
@@ -36,8 +37,8 @@ export const asyncWrapper = (
 };
 
 export const errorMiddleware = (err: HttpError, req: Request, res: Response, _next: NextFunction): Response => {
-  if (err instanceof multer.MulterError || (err.message && err.message.includes('Seules les images'))) {
-    return res.status(400).json({
+  if (err instanceof multer.MulterError || err instanceof UploadValidationError) {
+    return res.status(err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({
       success: false,
       message: err.message || 'Erreur lors du téléchargement du fichier',
       code: 'UPLOAD_ERROR'
