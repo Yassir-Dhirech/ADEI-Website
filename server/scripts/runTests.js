@@ -15,7 +15,7 @@ if (!childEnv.DB_NAME) {
 }
 
 const args = ['--runInBand', '--forceExit', ...process.argv.slice(2)];
-const result = spawnSync(process.execPath, [jestBin, ...args], {
+const result = spawnSync(process.execPath, ['--experimental-vm-modules', jestBin, ...args], {
   stdio: 'inherit',
   env: childEnv,
   cwd: path.resolve(__dirname, '..')
