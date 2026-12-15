@@ -114,12 +114,14 @@ export function Modal({
   open,
   onClose,
   title,
-  children
+  children,
+  compactOnMobile = false
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
+  compactOnMobile?: boolean;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -167,7 +169,10 @@ export function Modal({
         }
         pressedOutsideRef.current = false;
       }}
-      className="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-6 text-zinc-900 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+      className={cn(
+        'm-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-6 text-zinc-900 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100',
+        compactOnMobile && 'max-sm:max-h-[94dvh] max-sm:w-[calc(100%-1rem)] max-sm:overscroll-contain max-sm:p-3'
+      )}
     >
       {open && (
         <>
