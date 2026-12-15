@@ -2,10 +2,7 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 import { Request, Response, NextFunction } from 'express';
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const FileType = require('file-type') as {
-  fileTypeFromFile: (filePath: string) => Promise<{ ext: string; mime: string } | undefined>;
-};
+const loadFileType = () => import('file-type');
 
 export const SERVER_ROOT = path.resolve(__dirname, '..');
 export const UPLOAD_DIR = process.env.VERCEL
@@ -110,7 +107,8 @@ export const validateUploadedFiles = async (req: Request, res: Response, next: N
         continue;
       }
 
-      const detected = await FileType.fileTypeFromFile(file.path);
+      const { fileTypeFromFile } = await loadFileType();
+      const detected = await fileTypeFromFile(file.path);
       const isDocxAsZip = Boolean(detected && detected.mime === 'application/zip' && ext === '.docx');
 
       if (!detected || (!ALLOWED_REAL_MIMES.has(detected.mime) && !isDocxAsZip)) {
