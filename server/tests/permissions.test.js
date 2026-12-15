@@ -76,14 +76,16 @@ describe('2. Gestion des droits de club (canManageClub)', () => {
       username: 'president_cit',
       email: 'pres_cit@ensaf.ma',
       password: 'HashPassword123!',
-      role: 'user'
+      role: 'user',
+      is_president: true
     });
 
     otherClubPresident = await User.create({
       username: 'president_musique',
       email: 'pres_musique@ensaf.ma',
       password: 'HashPassword123!',
-      role: 'user'
+      role: 'user',
+      is_president: true
     });
 
     regularMemberUser = await User.create({

@@ -23,6 +23,7 @@ function readAccessToken(req: Request): { id: number; sessionVersion: number } |
 }
 
 export const authMiddleware = async (req: Request, res: Response, next: NextFunction): Promise<void | Response> => {
+  res.setHeader('Cache-Control', 'private, no-store');
   const token = readAccessToken(req);
   if (!token) return res.status(401).json({ success: false, message: 'Session invalide, veuillez vous reconnecter' });
   try {
@@ -40,12 +41,17 @@ export const adminMiddleware = (req: Request, res: Response, next: NextFunction)
   return res.status(403).json({ success: false, message: 'Accès administrateur requis' });
 };
 
-export const optionalAuthMiddleware = async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
+export const optionalAuthMiddleware = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  res.vary('Cookie');
+  res.vary('Authorization');
   const token = readAccessToken(req);
   if (token) {
     try {
       const user = await getActiveSessionUser(token.id, token.sessionVersion);
-      if (user) req.user = user;
+      if (user) {
+        req.user = user;
+        res.setHeader('Cache-Control', 'private, no-store');
+      }
     } catch {
       // Les routes publiques restent accessibles sans session.
     }

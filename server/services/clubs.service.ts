@@ -29,7 +29,7 @@ export interface PresidentMembershipInfo {
   } | null;
 }
 
-export function formatClub(club: Club, presidentMembership?: PresidentMembershipInfo | null) {
+export function formatClub(club: Club, presidentMembership?: PresidentMembershipInfo | null, includePrivate = false) {
   return {
     id: club.id,
     club: club.club,
@@ -46,17 +46,13 @@ export function formatClub(club: Club, presidentMembership?: PresidentMembership
     facebook: club.facebook || '',
     instagram: club.instagram || '',
     linkedin: club.linkedin || '',
-    pendingUpdates: club.pendingUpdates || null,
-    pendingUpdatesSubmittedBy: club.pendingUpdatesSubmittedBy || null,
-    pendingUpdatesAt: club.pendingUpdatesAt || null,
-    presidentId: presidentMembership?.userId || null,
-    presidentUser: presidentMembership?.user
-      ? {
-          id: presidentMembership.user.id,
-          username: presidentMembership.user.username,
-          email: presidentMembership.user.email
-        }
-      : null,
+    ...(includePrivate ? {
+      pendingUpdates: club.pendingUpdates || null,
+      pendingUpdatesSubmittedBy: club.pendingUpdatesSubmittedBy || null,
+      pendingUpdatesAt: club.pendingUpdatesAt || null,
+      presidentId: presidentMembership?.userId || null,
+      presidentUser: presidentMembership?.user || null
+    } : {}),
     createdAt: club.createdAt,
     updatedAt: club.updatedAt,
     socialMedia: {
@@ -221,7 +217,7 @@ export async function handlePresidentAssignment(club: Club, presidentIdRaw: unkn
   }
 }
 
-export async function listClubs() {
+export async function listClubs(includePrivate = false) {
   const clubs = await Club.findAll({ order: [['createdAt', 'DESC']] });
   const currentYear = getCurrentAcademicYear();
   const currentYears = [currentYear, currentYear.replace('/', '-')];
@@ -244,7 +240,7 @@ export async function listClubs() {
     console.warn('[listClubs] ClubMember query warning:', err);
   }
 
-  return clubs.map((c) => formatClub(c, memberByClubId.get(c.id)));
+  return clubs.map((c) => formatClub(c, memberByClubId.get(c.id), includePrivate));
 }
 
 export async function createClub(body: Record<string, unknown>, file?: Express.Multer.File): Promise<Club> {
@@ -323,6 +319,7 @@ export async function findClubForUser(userId: number): Promise<Club | null> {
   const membership = await ClubMember.findOne({
     where: {
       userId,
+      academicYear: { [Op.in]: [getCurrentAcademicYear(), getCurrentAcademicYear().replace('/', '-')] },
       role: { [Op.in]: ['president', 'manager'] },
       status: 'active'
     },

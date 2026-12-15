@@ -4,9 +4,9 @@ import { Club } from '../models';
 import { sendSuccess, sendError } from '../utils/response';
 import { logAction } from '../services/audit.service';
 
-export const getAll = async (_req: Request, res: Response) => {
+export const getAll = async (req: Request, res: Response) => {
   try {
-    const data = await clubsService.listClubs();
+    const data = await clubsService.listClubs(req.user?.role === 'admin');
     return sendSuccess(res, data, { meta: { total: data.length } });
   } catch (err) {
     console.error('[clubs.controller.getAll error]:', err);

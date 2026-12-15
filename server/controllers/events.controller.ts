@@ -9,9 +9,9 @@ import {
 } from '../services/notification.service';
 import { logAction } from '../services/audit.service';
 
-async function isAuthorizedForEvent(userId: number, isAdmin: boolean, event: Event): Promise<boolean> {
+async function isAuthorizedForEvent(userId: number, isAdmin: boolean, event: Event, allowSubmitter = true): Promise<boolean> {
   if (isAdmin) return true;
-  if (event.submittedBy === userId) return true;
+  if (allowSubmitter && event.submittedBy === userId) return true;
 
   const userClub = await findClubForUser(userId);
   if (!userClub) return false;
@@ -44,7 +44,8 @@ export const getOne = async (req: Request, res: Response) => {
     }
 
     const photos = await eventsService.listEventPhotos(event.id);
-    return sendSuccess(res, { ...event.toJSON(), photos });
+    const details = event.toJSON() as Record<string, unknown>;
+    return sendSuccess(res, { ...(event.status === 'approved' ? eventsService.formatPublicEvent(details) : details), photos });
   } catch {
     return sendError(res, 500, 'SERVER_ERROR', "Erreur lors de la récupération de l'événement");
   }
@@ -98,7 +99,7 @@ export const getRegistrations = async (req: Request, res: Response) => {
       return sendError(res, 404, 'NOT_FOUND', 'Événement non trouvé');
     }
 
-    const authorized = await isAuthorizedForEvent(userId, isAdmin, event);
+    const authorized = await isAuthorizedForEvent(userId, isAdmin, event, false);
     if (!authorized) {
       return sendError(res, 403, 'FORBIDDEN', "Vous n'avez pas l'autorisation de consulter la liste des inscrits pour cet événement");
     }

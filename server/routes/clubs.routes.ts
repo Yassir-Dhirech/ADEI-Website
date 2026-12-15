@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import * as clubsController from '../controllers/clubs.controller';
 import { upload, validateUploadedFiles } from '../config/upload';
-import { authMiddleware, adminMiddleware } from '../middleware/auth';
+import { authMiddleware, adminMiddleware, optionalAuthMiddleware } from '../middleware/auth';
 import { asyncWrapper } from '../middleware/errorHandler';
 import { validate } from '../middleware/validate';
 import { createLimiter } from '../middleware/rateLimiter';
@@ -30,7 +30,7 @@ const guestClubJoinLimiter = createLimiter({
 });
 
 // Routes publiques
-router.get('/', asyncWrapper(clubsController.getAll));
+router.get('/', optionalAuthMiddleware, asyncWrapper(clubsController.getAll));
 
 // Candidatures étudiantes & espace Président de club
 router.get('/my-club', authMiddleware, asyncWrapper(clubsController.getMyClub));
