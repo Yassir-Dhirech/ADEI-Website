@@ -19,12 +19,12 @@ describe('Journal d\'Audit & Gouvernance (Audit Logging System)', () => {
     normalUser = users.normalUser;
 
     adminToken = jwt.sign(
-      { id: adminUser.id, username: adminUser.username, email: adminUser.email, role: 'admin' },
+      { id: adminUser.id, username: adminUser.username, email: adminUser.email, role: 'admin', type: 'access', sessionVersion: adminUser.sessionVersion },
       env.JWT_SECRET || 'test_secret_for_jwt_signing_min_32_characters'
     );
 
     userToken = jwt.sign(
-      { id: normalUser.id, username: normalUser.username, email: normalUser.email, role: 'user' },
+      { id: normalUser.id, username: normalUser.username, email: normalUser.email, role: 'user', type: 'access', sessionVersion: normalUser.sessionVersion },
       env.JWT_SECRET || 'test_secret_for_jwt_signing_min_32_characters'
     );
 

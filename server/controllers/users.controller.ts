@@ -182,3 +182,26 @@ export const updateStatus = async (req: Request, res: Response) => {
     return sendError(res, 500, 'SERVER_ERROR', "Erreur lors de la mise à jour du statut");
   }
 };
+
+export const revokeSessions = async (req: Request, res: Response) => {
+  const id = Number(req.params.id);
+  if (!Number.isSafeInteger(id) || id <= 0) return sendError(res, 400, 'BAD_REQUEST', 'Identifiant invalide');
+  try {
+    const user = await User.findByPk(id, { attributes: ['id'] });
+    if (!user) return sendError(res, 404, 'NOT_FOUND', 'Utilisateur non trouvé');
+    await user.increment('sessionVersion');
+    await logAction({
+      userId: req.user!.id,
+      actorEmail: req.user!.email,
+      actorRole: req.user!.role,
+      action: 'USER_SESSIONS_REVOKED',
+      resourceType: 'user',
+      resourceId: id,
+      ipAddress: req.ip || null,
+      userAgent: req.headers['user-agent'] || null
+    });
+    return sendSuccess(res, null, { message: 'Sessions révoquées' });
+  } catch {
+    return sendError(res, 500, 'SERVER_ERROR', 'Impossible de révoquer les sessions');
+  }
+};

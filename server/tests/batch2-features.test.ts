@@ -15,11 +15,12 @@ import {
   User
 } from '../models';
 import { PostgresRateLimitStore } from '../middleware/rateLimiter';
+import * as sessionService from '../services/session.service';
 
 const secret = env.JWT_SECRET || 'test_secret_for_jwt_signing_min_32_characters';
 
 function signUser(payload: { id: number; username: string; email: string; role: 'user' | 'admin' }) {
-  return jwt.sign(payload, secret, { expiresIn: '1h' });
+  return jwt.sign({ ...payload, type: 'access', sessionVersion: 0 }, secret, { expiresIn: '1h' });
 }
 
 describe('Batch 2 — Feedback Lifecycle, Club Recruitment, Drive Reports & Event Photo Gallery', () => {
@@ -28,6 +29,14 @@ describe('Batch 2 — Feedback Lifecycle, Club Recruitment, Drive Reports & Even
   const outsiderToken = signUser({ id: 3, username: 'autre_etud', email: 'autre@usmba.ac.ma', role: 'user' });
 
   beforeEach(() => {
+    jest.spyOn(sessionService, 'getActiveSessionUser').mockImplementation(async (id, sessionVersion) => {
+      const users = {
+        1: { id: 1, username: 'admin_adei', email: 'admin@adei.ma', role: 'admin' as const },
+        2: { id: 2, username: 'amina_etud', email: 'amina@usmba.ac.ma', role: 'user' as const },
+        3: { id: 3, username: 'autre_etud', email: 'autre@usmba.ac.ma', role: 'user' as const }
+      };
+      return sessionVersion === 0 ? users[id as keyof typeof users] || null : null;
+    });
     jest.spyOn(PostgresRateLimitStore.prototype, 'increment').mockResolvedValue({
       totalHits: 1,
       resetTime: new Date(Date.now() + 60_000)

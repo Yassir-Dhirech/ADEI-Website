@@ -4,6 +4,9 @@ export interface AuthUserPayload {
   username: string;
   email: string;
   role: 'user' | 'admin';
+  sessionVersion?: number;
+  is_president?: boolean;
+  is_representant?: boolean;
 }
 
 declare global {

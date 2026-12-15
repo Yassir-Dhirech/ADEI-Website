@@ -21,5 +21,6 @@ router.post('/', authMiddleware, adminMiddleware, validate(createUserSchema), us
 router.put('/:id', authMiddleware, adminMiddleware, validate(updateUserSchema), usersController.update);
 router.delete('/:id', authMiddleware, adminMiddleware, usersController.remove);
 router.patch('/:id/status', authMiddleware, adminMiddleware, usersController.updateStatus);
+router.post('/:id/revoke-sessions', authMiddleware, adminMiddleware, usersController.revokeSessions);
 
 export default router;
