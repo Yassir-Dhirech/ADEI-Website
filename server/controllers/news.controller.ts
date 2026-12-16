@@ -18,8 +18,8 @@ export const create = async (req: Request, res: Response) => {
     const news = await newsService.createNews(req.body, req.files);
     return sendSuccess(res, news, { status: 201, message: 'Actualité créée avec succès!' });
   } catch (error) {
-    const msg = error instanceof Error ? error.message : 'Erreur inconnue';
-    return sendError(res, 500, 'SERVER_ERROR', `Erreur lors de la création de l'actualité: ${msg}`);
+    console.error('[news.controller.create error]:', error);
+    return sendError(res, 500, 'SERVER_ERROR', 'Impossible de créer l’actualité. Veuillez réessayer.');
   }
 };
 

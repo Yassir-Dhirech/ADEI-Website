@@ -151,8 +151,8 @@ export const registerGuest = async (req: Request, res: Response) => {
       message: 'Votre inscription a bien été enregistrée !'
     });
   } catch (error) {
-    const msg = error instanceof Error ? error.message : 'Erreur inconnue';
-    return sendError(res, 500, 'SERVER_ERROR', `Erreur lors de l'inscription: ${msg}`);
+    console.error('[events.controller.registerGuest error]:', error);
+    return sendError(res, 500, 'SERVER_ERROR', 'Impossible d’enregistrer votre inscription. Veuillez réessayer.');
   }
 };
 
@@ -207,8 +207,8 @@ export const create = async (req: Request, res: Response) => {
         : "Événement soumis avec succès. Il a été transmis au bureau de l'ADEI pour validation."
     });
   } catch (error) {
-    const msg = error instanceof Error ? error.message : 'Erreur inconnue';
-    return sendError(res, 500, 'SERVER_ERROR', `Erreur lors de la création de l'événement: ${msg}`);
+    console.error('[events.controller.create error]:', error);
+    return sendError(res, 500, 'SERVER_ERROR', 'Impossible de créer l’événement. Veuillez réessayer.');
   }
 };
 

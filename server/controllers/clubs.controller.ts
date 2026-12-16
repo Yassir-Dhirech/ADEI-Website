@@ -10,7 +10,7 @@ export const getAll = async (req: Request, res: Response) => {
     return sendSuccess(res, data, { meta: { total: data.length } });
   } catch (err) {
     console.error('[clubs.controller.getAll error]:', err);
-    return sendError(res, 500, 'SERVER_ERROR', err instanceof Error ? err.message : 'Erreur lors de la récupération des clubs');
+    return sendError(res, 500, 'SERVER_ERROR', 'Impossible de récupérer les clubs pour le moment.');
   }
 };
 
@@ -20,7 +20,7 @@ export const create = async (req: Request, res: Response) => {
     return sendSuccess(res, club, { status: 201, message: 'Club créé avec succès!' });
   } catch (err) {
     console.error('[clubs.controller.create error]:', err);
-    return sendError(res, 500, 'SERVER_ERROR', err instanceof Error ? err.message : 'Erreur lors de la création du club - Veuillez réessayer');
+    return sendError(res, 500, 'SERVER_ERROR', 'Impossible de créer le club pour le moment.');
   }
 };
 
