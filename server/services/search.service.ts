@@ -2,6 +2,7 @@ import { QueryTypes } from 'sequelize';
 import sequelize from '../config/database';
 import { Filiere } from '../models';
 import { escapeLikePattern } from '../utils/sanitize';
+import { formatEventMedia } from './events.service';
 
 export interface SearchDriveResult {
   filiereId: number;
@@ -149,5 +150,5 @@ export async function searchAll(rawQuery: string, rawLimit = 8): Promise<GlobalS
     if (drives.length >= limit) break;
   }
 
-  return { news, events, clubs, drives };
+  return { news, events: events.map((event) => formatEventMedia(event) as GlobalSearchResult['events'][number]), clubs, drives };
 }

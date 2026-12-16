@@ -3,15 +3,25 @@ import { Event, Club, User, EventRegistration, EventOrganizer, EventPhoto } from
 import { getCachedData, setCachedData, clearCache } from '../utils/cache';
 import { pickFields } from '../utils/sanitize';
 import { parsePagination, buildPaginationMeta, PaginationMeta } from '../utils/pagination';
-import { storageService } from './storage.service';
+import { decodePrivateEventFileReference, storageService } from './storage.service';
 import { findClubForUser } from './clubs.service';
 
 type UploadedFields = Record<string, Express.Multer.File[]> | Express.Multer.File[] | undefined;
 
+export function formatEventMedia(json: Record<string, unknown>): Record<string, unknown> {
+  const formatted = { ...json };
+  const id = Number(json.id);
+  if (Number.isInteger(id) && id > 0) {
+    if (decodePrivateEventFileReference(json.image)) formatted.image = `/api/events/${id}/attachments/image`;
+    if (decodePrivateEventFileReference(json.document)) formatted.document = `/api/events/${id}/attachments/document`;
+  }
+  return formatted;
+}
+
 export function formatPublicEvent(json: Record<string, unknown>): Record<string, unknown> {
   const fields = ['id', 'title', 'description', 'date', 'time', 'location', 'category', 'clubId', 'organizer',
     'image', 'document', 'link', 'order_display', 'status', 'createdAt', 'updatedAt', 'club'] as const;
-  return Object.fromEntries(fields.filter((field) => json[field] !== undefined).map((field) => [field, json[field]]));
+  return formatEventMedia(Object.fromEntries(fields.filter((field) => json[field] !== undefined).map((field) => [field, json[field]])));
 }
 
 function getFieldFile(files: UploadedFields, field: string): Express.Multer.File | undefined {
@@ -93,13 +103,11 @@ async function normalizeEventInput(
 
   if (img) {
     if (existing?.image) await storageService.deleteFile(existing.image);
-    const res = await storageService.saveFile(img, 'events');
-    data.image = res.url;
+    data.image = await storageService.savePrivateEventFile(img, 'events');
   }
   if (doc) {
     if (existing?.document) await storageService.deleteFile(existing.document);
-    const res = await storageService.saveFile(doc, 'documents');
-    data.document = res.url;
+    data.document = await storageService.savePrivateEventFile(doc, 'documents');
   }
 
   return data;
@@ -262,7 +270,7 @@ export async function listEventsForUser(userId: number): Promise<Array<Record<st
     const json = event.toJSON() as Record<string, unknown>;
     const registrations = (json.registrations || []) as unknown[];
     const { registrations: _removed, ...details } = json;
-    return { ...details, registrationsCount: registrations.length };
+    return { ...formatEventMedia(details), registrationsCount: registrations.length };
   });
 }
 

@@ -57,8 +57,7 @@ if (env.configErrors && env.configErrors.length > 0) {
     res.status(500).json({
       success: false,
       error: 'CONFIGURATION_ERROR',
-      message: 'Erreur de configuration des variables d\'environnement sur le serveur.',
-      details: env.configErrors
+      message: 'Erreur de configuration des variables d\'environnement sur le serveur.'
     });
   });
 }

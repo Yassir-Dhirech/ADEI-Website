@@ -29,6 +29,7 @@ router.get('/my-events', authMiddleware, asyncWrapper(eventsController.getMyEven
 router.get('/moderation', authMiddleware, adminMiddleware, asyncWrapper(eventsController.getModerationEvents));
 
 // Détail & Galerie photo d'événement
+router.get('/:id/attachments/:kind', optionalAuthMiddleware, asyncWrapper(eventsController.getAttachment));
 router.get('/:id', optionalAuthMiddleware, asyncWrapper(eventsController.getOne));
 router.get('/:id/photos', optionalAuthMiddleware, asyncWrapper(eventsController.getPhotos));
 router.post('/:id/photos', authMiddleware, upload.array('photos', 10), validateUploadedFiles, asyncWrapper(eventsController.uploadPhotos));

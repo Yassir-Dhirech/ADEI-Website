@@ -1,6 +1,6 @@
 # Séparation des accès PostgreSQL
 
-Le serveur utilise `DATABASE_URL`. Le CLI Sequelize utilise `MIGRATION_DATABASE_URL` si elle est définie, sinon conserve `DATABASE_URL`. Les tests utilisent leur configuration de test. La nouvelle variable est destinée aux migrations et ne doit pas être ajoutée à l’environnement du backend public.
+Le serveur utilise `DATABASE_URL`. En production, le CLI Sequelize exige `MIGRATION_DATABASE_URL` et refuse de réutiliser `DATABASE_URL`. En développement, il conserve le fallback pour faciliter la configuration locale. Les tests utilisent leur configuration de test. La variable dédiée aux migrations ne doit pas être ajoutée à l’environnement du backend public.
 
 ## Audit
 
@@ -33,6 +33,6 @@ Répéter les autorisations pour les objets réellement utilisés. Le rôle appl
 5. Tester les parcours du site avec le compte applicatif et les migrations avec le compte de migration. Vérifier que le compte applicatif ne peut pas créer ou modifier la structure des tables.
 6. Après validation et accord explicite pour la production, configurer `DATABASE_URL` du backend avec le compte applicatif et `MIGRATION_DATABASE_URL` uniquement dans l’environnement de migration. Vérifier les deux URL et les droits avant de basculer. Conserver un accès administrateur sécurisé pour le retour arrière.
 
-Ne jamais enregistrer les mots de passe ou les URL de connexion dans Git. Les migrations continuent d’utiliser l’ancien accès si la nouvelle variable est absente. Confirmer sa présence avant toute migration de production.
+Ne jamais enregistrer les mots de passe ou les URL de connexion dans Git. Une migration de production échoue volontairement si la variable dédiée est absente. Confirmer sa présence et ses droits avant toute migration de production.
 
 [Documentation PostgreSQL sur les droits](https://www.postgresql.org/docs/current/ddl-priv.html) et [les droits par défaut](https://www.postgresql.org/docs/current/sql-alterdefaultprivileges.html).

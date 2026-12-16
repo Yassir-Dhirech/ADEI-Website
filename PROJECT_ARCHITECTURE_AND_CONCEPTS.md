@@ -23,7 +23,7 @@ flowchart TD
         ServerlessFunc["adei_api Serverless Function\n(server/api/index.ts -> Express Engine)\nNode.js 20 + TypeScript"]
         Middlewares["Middlewares\nCORS | RateLimit | Trust Proxy req.ip | Zod .strict() | Auth Cookie"]
         DomainServices["Domain Services Layer\nAuth | Users | Clubs | Events | Drive | AuditLog | OTP HMAC"]
-        SequelizeORM["Sequelize ORM 6\n19 Versioned Migrations (SequelizeMeta)"]
+        SequelizeORM["Sequelize ORM 6\nVersioned Migrations (SequelizeMeta)"]
     end
 
     subgraph CloudPersistence["Cloud Persistence & Services"]
@@ -79,7 +79,7 @@ flowchart LR
     * [x] Insert one news item through the API (Sequence synchronization verified)
     * [x] Log in with an existing migrated user (JWT token received)
     * [x] Check dates and timezones on events/news (`GET /api/news` verified)
-    * [x] Check that uploaded file paths (`/uploads/*`) still resolve (Static route active)
+    * [x] Check legacy/public uploaded file paths (`/uploads/*`) still resolve. New event attachments use a private API route.
     * [x] Save a final mysqldump outside Docker as an immutable rollback point (`backups/final_mysql_rollback.sql`)
     * [x] Commit Phase 3 on its own git branch/commit
   * *Done when:* All checks pass and rollback point is secured.
@@ -87,12 +87,12 @@ flowchart LR
 * [x] **Job 2: Safety net (tests)** *(COMPLETED ✅)*
   * *Goal:* Know instantly when something breaks before refactoring Jobs 4–7.
   * *Tasks:*
-    * [x] Export Express app from `server/app.js` (decoupled from `server/index.js` `listen()`)
+    * [x] Export Express app from `server/app.ts` (decoupled from `server/index.ts` `listen()`)
     * [x] Create isolated `adei_test` PostgreSQL database with safety guard (`server/tests/setup.js`)
     * [x] Install `jest` + `supertest` as `devDependencies`
-    * [x] Write 19 smoke tests (`server/tests/smoke.test.js`): health, 7 public GET routes, login, 401/403, News CRUD, 404, login rate limit (429)
+    * [x] Add smoke tests (`server/tests/smoke.test.js`) for health, public routes, authentication, CRUD, 404 responses, and rate limiting.
     * [x] Document `npm test` in `README.md`
-  * *Done when:* `docker compose exec api npm test` is 100% green (19/19 passed).
+  * *Done when:* The test suite passes against the isolated `adei_test` database.
 
 * [x] **Job 3: Small security fixes** *(COMPLETED ✅)*
   * *Goal:* Close remaining minor loopholes.
@@ -102,14 +102,14 @@ flowchart LR
     * [x] Add `isPublished` moderation flag to `Feedback` model, PostgreSQL column, `GET /public` filter & `PUT /:id/publish` admin route
     * [x] Validate uploaded files by binary magic bytes (`file-type` + `validateUploadedFiles` middleware across all 5 upload routers)
     * [x] Migrate browser session auth from `localStorage` JWT to `httpOnly` cookie (`adei_token`) with `cookie-parser`, `withCredentials: true`, and `credentials: 'include'`
-  * *Done when:* None of these remain open in notes and automated security tests pass (23/23).
+  * *Done when:* None of these remain open in notes and the relevant automated security tests pass.
 
 * [x] **Job 4: Real migrations** *(COMPLETED ✅)*
   * *Goal:* Stop using `sequelize.sync()` in production.
   * *Tasks:*
     * [x] Configure `sequelize-cli` (`.sequelizerc` + `server/config/sequelize.config.js`)
     * [x] Replace legacy MySQL migrations with clean PostgreSQL baseline (`20261118000000-baseline-schema.js`)
-    * [x] Remove `sequelize.sync()` from `server/index.js` boot
+    * [x] Remove `sequelize.sync()` from `server/index.ts` boot
     * [x] Add `npm run migrate` & `npm run migrate:undo` scripts
   * *Done when:* A fresh empty database builds fully from migrations alone.
 
@@ -118,7 +118,7 @@ flowchart LR
   * *Tasks:*
     * [x] Created `server/controllers/` and `server/services/` across all 9 domain modules
     * [x] Extracted cache invalidation (`news`, `events`) and club JSON parsing (`clubs`) into services
-    * [x] Verified zero Sequelize queries remain in `server/routes/*.routes.js` & 23/23 tests green
+    * [x] Verified zero Sequelize queries remain in `server/routes/*.routes.ts` and covered the route/service split with tests.
   * *Done when:* No route file contains a raw Sequelize query.
 
 * [x] **Job 6: Database redesign** *(COMPLETED ✅)*
@@ -135,11 +135,10 @@ flowchart LR
 * [x] **Job 7: API contract and validation** *(COMPLETED ✅)*
   * *Goal:* One consistent, strongly typed API.
   * *Tasks:*
-    * [x] Uniform response envelope (`server/utils/response.js`: `{ success, data, message?, meta? }` / `{ success: false, data: null, error }`) across all 11 controllers
-    * [x] Zod validation schemas (`server/validators/schemas.js`) + reusable `validate()` middleware wired on all write routes
-    * [x] Pagination (`server/utils/pagination.js` + prefix cache invalidation) on `news`, `events`, and `feedbacks`
-    * [x] Updated React frontend (`api.js`, `AuthContext.jsx`, `ProtectedRoute.jsx`, `ADEI.jsx`, `UsersAdmin.jsx`) to consume the new envelope
-  * *Done when:* Every endpoint returns the same shape and rejects invalid payloads with clear error details (26/26 tests green).
+    * [x] Uniform response envelope ([server/utils/response.ts](server/utils/response.ts)) and Zod validation ([server/validators/schemas.ts](server/validators/schemas.ts)) used by the typed API.
+    * [x] Pagination (`server/utils/pagination.ts` + prefix cache invalidation) on `news`, `events`, and `feedbacks`.
+    * [x] Updated the TypeScript frontend API client and page modules to consume the response envelope.
+  * *Done when:* Endpoints return the shared response shape and reject invalid payloads with clear error details.
 
 ---
 
@@ -151,7 +150,7 @@ flowchart LR
     * [x] Configured strict `tsconfig.json`, `tsx` dev hot-reload, `ts-jest`, and Express `req.user` declaration merging (`server/types/express.d.ts`)
     * [x] Converted `config/`, `utils/`, `middleware/`, `validators/` (`z.infer` types), all 14 `models/`, 11 `services/`, 11 `controllers/`, 11 `routes/`, `app.ts`, and `index.ts` to strict TypeScript
     * [x] Updated multi-stage `server/Dockerfile` to compile `tsc` into `dist/` for production
-  * *Done when:* `tsc` builds the backend with zero type errors and 26/26 tests pass.
+  * *Done when:* `tsc` builds the backend with zero type errors and the test suite passes.
 
 * [x] **Job 9: Frontend rebuild (`frontend/`)** *(COMPLETED ✅)*
   * *Goal:* Modern stack, page by page, with full shadcn/ui and enhanced feature set.
@@ -178,11 +177,11 @@ flowchart LR
 * [x] **Job 10: Production deployment & CI/CD** *(COMPLETED ✅)*
   * *Goal:* Live, automated, and safe.
   * *Tasks:*
-    * [x] Storage Abstraction (`server/services/storage.service.ts`): Strategy Pattern supporting local disk in dev (`STORAGE_PROVIDER=local`) and Cloudinary or S3/R2 in production, with graceful degradation.
-    * [x] GitHub Actions CI/CD Pipeline (`.github/workflows/ci.yml`): automated multi-job workflow running PostgreSQL 16 container, backend TypeScript check (`tsc`), database migrations, 26 Jest smoke tests, and frontend Vite production bundle check on push & PR.
+    * [x] Storage abstraction (`server/services/storage.service.ts`) supporting local disk for development and Cloudinary in production. Public media can use the existing local fallback; new private event uploads fail closed if Cloudinary is unavailable.
+    * [x] GitHub Actions CI/CD Pipeline (`.github/workflows/ci.yml`): automated workflow running a PostgreSQL 16 test service, backend TypeScript check, migrations, the Jest suite, and the frontend production build on push and pull request.
     * [x] SPA Deep Linking & URL Rewriting (`frontend/vercel.json`): catch-all rewrites (`/(.*) -> /index.html`) eliminating 404 errors on browser refresh.
-    * [x] Managed Database & SSL Connection: enabled remote PostgreSQL connection string support (`DATABASE_URL`) and dynamic TLS/SSL dialect options for cloud hosts (Neon, Supabase, Railway, AWS RDS).
-    * [x] Automated Database Disaster Recovery: backup script (`server/scripts/backupDatabase.ts` -> `npm run db:backup`) generating timestamped `pg_dump` archives into `backups/` with 30-day auto-purge.
+    * [x] Managed Database & TLS connection support through `DATABASE_URL`; TLS certificate verification is enabled for remote PostgreSQL connections.
+    * [x] Local database backup script (`server/scripts/backupDatabase.ts` -> `npm run db:backup`) generating plain SQL dumps into `backups/` with 30-day auto-purge. The script does not encrypt these files.
   * *Done when:* Automated CI/CD workflow is wired, storage is abstracted for cloud deployment, and recovery procedures are documented.
 
 ---
@@ -195,7 +194,7 @@ flowchart LR
     * [x] Create Vercel Serverless entry point [server/api/index.ts](server/api/index.ts) wrapping the Express app.
     * [x] Configure frontend Vercel rewrite proxy in [frontend/vercel.json](frontend/vercel.json) forwarding `/api/*` to the serverless API (`https://adei-api-phi.vercel.app`).
     * [x] Configure production cookie policy with `SameSite=None; Secure; httpOnly` for cross-origin credential transmission.
-    * [x] Split database configuration: pooled connection via `DATABASE_URL` for high-concurrency runtime queries, and direct non-pooled connection for schema migrations.
+    * [x] Split database configuration: runtime uses `DATABASE_URL`; production migrations require the separate direct `MIGRATION_DATABASE_URL` and refuse to fall back to the runtime account.
   * *Done when:* The production SPA successfully communicates with the serverless backend on Vercel with authenticated cookies.
 
 * [x] **Job 12: Production DDL Migration Baseline & Schema Isolation** *(COMPLETED ✅)*
@@ -253,7 +252,7 @@ The root directory coordinates development environments, container orchestration
   * `Environment Variable Substitution` (`${API_PORT:-5001}`)
 
 #### `.env` *(Gitignored)* & `.env.example` *(Tracked)*
-* **What it does:** `.env` contains the live credentials and configuration for the local machine (passwords, JWT secrets, ports). `.env.example` is the committed template listing all required variables with placeholder values.
+* **What it does:** Local `.env` files contain machine-specific credentials and configuration and are ignored by Git. The root `.env.example` documents Docker Compose variables; `server/.env.example` is the backend development template. Neither file should contain live credentials.
 * **Core Concepts to Search & Study:**
   * `Twelve-Factor App (Config principle)`: Storing config in the environment, separated from code.
   * `Secret Sprawl & Git Hygiene`: Why credentials must never enter version control history.
@@ -327,11 +326,11 @@ The backend is an Express.js REST API providing secure endpoints for authenticat
   * `Connection Pooling`: Reusing database TCP sockets (`max: 5`, `min: 0`, `acquire: 30000`, `idle: 10000`) instead of opening a new handshake on every query.
 
 #### `server/config/upload.ts`
-* **What it does:** Configures `multer` for multipart form data uploads. Restricts upload sizes to 10 MB, enforces strict MIME and extension whitelisting (images & docs), and exposes `safeDeleteUpload(fileUrl)` to delete old files without risking directory traversal.
+* **What it does:** Configures `multer` for multipart form uploads. Restricts uploads to 10 MB, checks allowed extensions and file signatures, stages files outside the public directory, then stores event images/documents in a private directory while other supported media use the public uploads directory.
 * **Core Concepts to Search & Study:**
   * `Multipart Form-Data Handling`: How binary files are parsed over HTTP.
   * `MIME Type Sniffing & Validation`: Rejecting `.exe` or executable scripts disguised as images.
-  * `Path Traversal / Directory Traversal Vulnerability`: Using `path.resolve` and verifying `resolvedPath.startsWith(UPLOAD_DIR)` to prevent malicious deletion of `/etc/passwd` or system files via `../../`.
+  * `Path Traversal / Directory Traversal Vulnerability`: `safeDeleteUpload()` only accepts a single filename below `/uploads/`; private event files are resolved from validated internal references.
 
 ---
 
@@ -408,7 +407,7 @@ The backend is an Express.js REST API providing secure endpoints for authenticat
   * `Business Rule Invariants`: Guarding critical system states (preventing admin lockout).
 
 #### `server/routes/news.routes.ts` & `server/routes/events.routes.ts`
-* **What it does:** Public read endpoints with 30-second in-memory caching (`GET /api/news`, `GET /api/events`), admin CRUD with dual uploads (`upload.fields`), and chronological reordering (`PATCH /:id/reorder`).
+* **What it does:** Public read endpoints with caching (`GET /api/news`, `GET /api/events`), event CRUD with moderation and image/document uploads, and chronological reordering. New event attachments are served through `/api/events/:id/attachments/:kind`; pending-event access is restricted to an administrator or a current manager of the event's club, while approved-event media can be read publicly. Existing public file URLs are not migrated automatically.
 * **Core Concepts to Search & Study:**
   * `Read Caching & Cache Invalidation`: Storing queries in memory and evicting with `clearCache()` on create/update/delete.
   * `Chronological Date Swapping`: Swapping `createdAt` timestamps to reorder items in ordered feeds.
@@ -541,7 +540,7 @@ Built with **Vite 8**, **React 19**, **TypeScript**, **Tailwind CSS v4**, **shad
   * `HTTP-Only Session Cookies`: Keeping the authentication token inaccessible to frontend JavaScript.
 
 #### `frontend/src/lib/api.ts`
-* **What it does:** Centralized `fetch` helper. Uses `VITE_API_URL` when configured, sends cookies with requests, and provides Cloudinary image URL and responsive source-set helpers.
+* **What it does:** Centralized `fetch` helper. Uses `VITE_API_URL` when configured, sends cookies with requests, provides Cloudinary image transformations, and resolves controlled event attachment API paths through the configured API base.
 * **Core Concepts to Search & Study:**
   * `Fetch Credentials`: Sending the HTTP-only session cookie with API requests.
 
@@ -552,51 +551,13 @@ Built with **Vite 8**, **React 19**, **TypeScript**, **Tailwind CSS v4**, **shad
 
 ---
 
-### Frontend Components (`/frontend/src/components`)
+### Frontend Components & Pages (`/frontend/src`)
 
-* **`Layout.tsx` and shared components:** Provide the site shell and reusable navigation, forms, dialogs, event galleries, and administration controls.
-* **`ProtectedRoute.tsx`:** Restricts routes using the current authenticated user and required role.
-* Components are organized by feature under `components/admin`, `components/clubs`, `components/common`, `components/ensa`, `components/events`, `components/feedback`, and `components/ui`.
-
-* **`DetailsModal.jsx`:** Reusable animated popup modal dialog for viewing event/club details.
-* **`ErrorBoundary.jsx`:** React error boundary that catches component rendering crashes and displays a recovery fallback rather than a blank white screen.
-* **`FloatingThemeToggle.jsx`:** Animated floating button to toggle light and dark modes.
-
----
-
-### Specialized UI Widgets (`/frontend/src/components/ui`)
-
-* **`AnimatedClubs.jsx`:** Interactive carousel/grid of campus clubs powered by Framer Motion.
-* **`ImageUpload.jsx`:** Reusable drag-and-drop file upload picker with client-side image preview before form submission.
-* **`MembersOrgChart.jsx`:** Visual organizational chart showcasing ADEI executive bureau members.
-* **`Typewriter.jsx`:** Animated typewriter text effect for landing page hero headlines.
-* **`UserBadges.jsx`:** Renders role and responsibility badges (e.g. *"Président Club"*, *"Membre Bureau ADEI"*, *"Admin"*).
-
----
-
-### Frontend Public Pages (`/frontend/src/pages`)
-
-* **`Home.jsx`:** Main landing page featuring the hero section, quick news summary, upcoming events preview, club highlights, and call-to-action cards.
-* **`News.jsx`:** Campus news timeline with search filtering, category tags, and PDF document download links.
-* **`Events.jsx`:** Campus events agenda with calendar view, location maps, organizer tags, and detail popups.
-* **`Clubs.jsx`:** Directory of student clubs displaying logos, president contacts, social links, and lists of past achievements.
-* **`ENSA.jsx`:** Presentation page of the National School of Applied Sciences of Fez, its engineering history, and departments.
-* **`ADEI.jsx`:** Presentation page of the student council (*Association des Étudiants Ingénieurs*), its mission, and bureau members.
-* **`Feedbacks.jsx`:** Student feedback portal where students can submit anonymous suggestions or read public community reviews.
-* **`Login.jsx`:** Authentication form with email/password validation, error message toasts, and automatic redirect upon successful login.
-* **`Profile.jsx`:** User profile page displaying account details, assigned student badges, and a password change form.
-
----
-
-### Frontend Admin Pages (`/frontend/src/pages/admin`)
-
-* **`AdminDashboard.jsx`:** Central administrative overview with quick statistics (total clubs, active news, pending feedbacks, user counts).
-* **`NewsAdmin.jsx` & `EventsAdmin.jsx`:** Administrative management tables for news and events: create new posts, upload photos and PDFs, edit existing entries, delete, and reorder.
-* **`ClubsAdmin.jsx`:** Management page to create and edit student clubs, manage activities, and update social links.
-* **`FilieresAdmin.jsx`:** Degree track management page to update department heads, student delegates, documentation links, and active visibility.
-* **`FeedbacksAdmin.jsx`:** Feedback inbox for administrators to review submitted student messages, mark them as read, or delete spam.
-* **`UsersAdmin.jsx`:** Administrator user management page to create accounts, assign roles (`admin` vs `user`), and toggle special council badges.
-* **`ADEIMembersAdmin.jsx` & `PartnersAdmin.jsx`:** Management pages for council executive members and corporate partner logos.
+* **`components/Layout.tsx` and shared components:** Site shell, navigation, global search, partner marquee, intro component, event gallery, and feature-specific club/admin widgets. Components are organized under `common`, `clubs`, `events`, `feedback`, `admin`, `ensa`, and `ui`.
+* **`components/ProtectedRoute.tsx`:** Restricts routes using the current authenticated user and required role.
+* **Public pages:** `HomePage.tsx`, `NewsPage.tsx` (news and events), `EventsPage.tsx`, `ClubsPage.tsx`, `EnsaPage.tsx`, `AdeiPage.tsx`, `FeedbacksPage.tsx`, `ContactPage.tsx`, `PrivacyPage.tsx`, and account pages in `frontend/src/pages/`.
+* **Club applications:** `components/clubs/JoinClubSection.tsx` supports applications; `ClubApplicationsManager.tsx` is used for club-side review.
+* **Admin pages:** `AdminDashboardPage.tsx`, `AdminAuditLogsPage.tsx`, `ClubsAdminPage.tsx`, `EventsAdminPage.tsx`, `FeedbacksAdminPage.tsx`, `FilieresAdminPage.tsx`, `UsersAdminPage.tsx`, and `ResourceAdminPage.tsx` are in `frontend/src/pages/admin/`.
 
 ---
 
@@ -723,9 +684,9 @@ Use these exact terms in Google, YouTube, or documentation searches to master th
   * **Ce que c'est :** L'extension (`.jpg`) et l'en-tête HTTP `Content-Type` sont faciles à falsifier. Les **Magic Bytes** sont les premiers octets binaires réels gravés dans le fichier (`FF D8 FF` pour JPEG, `89 50 4E 47` pour PNG, `%PDF` pour PDF).
   * **Où dans le code :** Middleware `validateUploadedFiles` dans [server/config/upload.ts](server/config/upload.ts) utilisant `file-type` — supprime immédiatement tout fichier falsifié du disque et renvoie `400`.
 
-* **`Cookie httpOnly + SameSite vs localStorage (Arbitrage XSS / CSRF)`** :
-  * **Ce que c'est :** Stocker un JWT dans `localStorage` l'expose aux attaques **XSS** (lecture par JavaScript malveillant). Un cookie **`httpOnly`** est invisible pour `document.cookie` et envoyé automatiquement par le navigateur (`credentials: 'include'` / `axios.defaults.withCredentials = true`), tandis que `SameSite` protège contre le **CSRF**.
-  * **Où dans le code :** [server/routes/auth.routes.ts](server/routes/auth.routes.ts), [server/middleware/auth.ts](server/middleware/auth.ts) et [frontend/src/context/AuthContext.tsx](frontend/src/context/AuthContext.tsx).
+* **`Cookie httpOnly, protection XSS et défense CSRF`** :
+  * **Ce que c'est :** Le cookie `httpOnly` empêche le JavaScript de lire le JWT; il n'empêche pas à lui seul un XSS d'émettre des requêtes depuis une page compromise. Les mutations vérifient l'origine et l'en-tête personnalisé `X-Requested-With`; les cookies utilisent `SameSite=Lax` en développement et `SameSite=None; Secure` en production, donc SameSite n'est pas l'unique défense CSRF.
+  * **Où dans le code :** [server/controllers/auth.controller.ts](server/controllers/auth.controller.ts), [server/middleware/auth.ts](server/middleware/auth.ts), [server/middleware/csrf.ts](server/middleware/csrf.ts) et [frontend/src/context/AuthContext.tsx](frontend/src/context/AuthContext.tsx).
 
 * **`Modération par Défaut (isPublished: false)`** :
   * **Ce que c'est :** Tout contenu soumis par un utilisateur externe (feedback anonyme) reste masqué par défaut jusqu'à approbation par un administrateur (`PUT /api/feedbacks/:id/publish`), protégé contre l'auto-publication par `pickFields`.
@@ -811,7 +772,7 @@ Use these exact terms in Google, YouTube, or documentation searches to master th
   * **Ce que c'est :** Remplacement de toutes les fenêtres bloquantes `window.alert()` ou des messages de statut enfouis par un composant toast riche (`<Toaster richColors position="top-right" />`), confirmant instantanément les créations, suppressions, likes, et erreurs d'authentification.
 
 * **`Authentification SPA par Cookie httpOnly (credentials: 'include')`** :
-  * **Ce que c'est :** Le frontend ne stocke aucun JWT en clair dans `localStorage`. Les requêtes API ([frontend/src/lib/api.ts](frontend/src/lib/api.ts)) envoient systématiquement le cookie sécurisé `adei_token` (`credentials: 'include'`), et `AuthContext` interroge `GET /api/users/me` au démarrage pour hydrater la session de l'utilisateur de manière imperméable aux failles XSS.
+  * **Ce que c'est :** Le frontend ne stocke pas le JWT dans `localStorage`. Les requêtes API ([frontend/src/lib/api.ts](frontend/src/lib/api.ts)) envoient le cookie `adei_token` (`credentials: 'include'`), et `AuthContext` interroge `GET /api/users/me` au démarrage. `httpOnly` empêche le JavaScript de lire le jeton; cela ne neutralise pas à lui seul les actions qu'un XSS pourrait effectuer depuis une page compromise.
 
 ---
 
@@ -822,23 +783,23 @@ Use these exact terms in Google, YouTube, or documentation searches to master th
   * **Pourquoi :** Si une application sauvegarde les uploads sur le disque local (`server/uploads`), toutes les images disparaissent lors de la prochaine mise à jour de l'application.
 
 * **`Pattern Strategy / Adapter (Storage Service)`** :
-  * **Ce que c'est :** La création d'une interface abstraite `IStorageProvider` ([server/services/storage.service.ts](server/services/storage.service.ts)) avec `saveFile` et `deleteFile`. Le code métier ne sait pas où les fichiers atterrissent physiquement : en développement, il utilise le disque local ; en production, il bascule de manière transparente sur Cloudinary ou un bucket S3/R2 sans changer une seule ligne de code dans les contrôleurs.
+  * **Ce que c'est :** Une interface `IStorageProvider` ([server/services/storage.service.ts](server/services/storage.service.ts)) séparant le code métier du stockage. Les médias publics utilisent le disque local en développement ou Cloudinary en production; les nouvelles pièces jointes d'événement ont des méthodes privées distinctes.
 
-* **`Dégradation Élégante (Graceful Degradation)`** :
-  * **Ce que c'est :** Si le service distant Cloudinary est inaccessible ou que ses clés API sont manquantes, le système ne crash pas : il se replie automatiquement et en douceur sur le stockage local avec un avertissement dans les logs.
+* **`Comportement en cas d'indisponibilité du stockage`** :
+  * **Ce que c'est :** Les médias publics conservent leur fallback local existant. Pour éviter d'exposer une pièce jointe d'événement en attente, le stockage privé d'un nouvel événement échoue volontairement si Cloudinary n'est pas configuré ou si son téléversement échoue sur Vercel.
 
 * **`Intégration Continue (Continuous Integration - CI)`** :
-  * **Ce que c'est :** L'automatisation complète de la validation de code. À chaque `git push` ou Pull Request, GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) instancie une machine virtuelle Ubuntu propre, monte un conteneur de service PostgreSQL 16 éphémère, compile TypeScript (`tsc`), exécute toutes les migrations, lance les 26 tests Jest, et compile le bundle de production de `frontend`.
+  * **Ce que c'est :** À chaque `git push` ou Pull Request, GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) instancie un environnement propre avec PostgreSQL 16, vérifie le backend TypeScript, exécute les migrations et la suite Jest, puis compile le frontend. Le résultat dépend de l'état du workflow; cette documentation ne garantit pas que les derniers runs sont verts.
 
 * **`Le Problème du Routage SPA & Réécriture d'URL (SPA Fallback)`** :
   * **Ce que c'est :** Dans une Single Page Application React, les routes comme `/news` ou `/admin` sont virtuelles et gérées côté client par le navigateur. Si un utilisateur recharge la page (`F5`), le serveur d'hébergement web cherche un vrai fichier `/news/index.html` qui n'existe pas et renvoie une erreur `404 Not Found`.
   * **La Solution :** Le fichier [frontend/vercel.json](frontend/vercel.json) ordonne au serveur de rediriger toutes les routes inconnues vers `index.html` avec un code 200, permettant à React Router de prendre le relais.
 
-* **`Bases de Données Managées (Managed Databases) & TLS/SSL`** :
-  * **Ce que c'est :** En production, on utilise des services de base de données gérés (Neon, Supabase, Railway Postgres, AWS RDS) qui offrent des sauvegardes quotidiennes automatiques et la haute disponibilité. Ces services imposent le chiffrement des données en transit via TLS (`dialectOptions: { ssl: { require: true, rejectUnauthorized: false } }`), configuré dynamiquement dans [server/config/database.ts](server/config/database.ts).
+* **`Bases de Données Managées & TLS avec vérification du certificat`** :
+  * **Ce que c'est :** Pour une connexion PostgreSQL distante, [server/config/postgresTls.js](server/config/postgresTls.js) active TLS et vérifie le certificat (`rejectUnauthorized: true`). Les certificats invalides ne sont donc pas acceptés par défaut.
 
-* **`Plan de Continuité & Sauvegarde Automatisée (Disaster Recovery)`** :
-  * **Ce que c'est :** Un script de secours [server/scripts/backupDatabase.ts](server/scripts/backupDatabase.ts) (`npm run db:backup`) qui extrait un dump SQL horodaté de la base PostgreSQL vers `./backups/` et purge automatiquement les archives datant de plus de 30 jours pour éviter la saturation disque.
+* **`Sauvegarde locale de base de données`** :
+  * **Ce que c'est :** Le script [server/scripts/backupDatabase.ts](server/scripts/backupDatabase.ts) (`npm run db:backup`) crée un dump SQL non chiffré pour la base configurée et purge les dumps locaux de plus de 30 jours. Ce script n'est pas une sauvegarde cloud chiffrée; les fichiers doivent être protégés séparément.
 
 ---
 
@@ -855,8 +816,8 @@ Use these exact terms in Google, YouTube, or documentation searches to master th
   * **Ce que c'est :** Lorsque le frontend et le backend sont hébergés sur des domaines différents, les navigateurs modernes (notamment Safari et Chrome) bloquent par défaut l'envoi de cookies d'authentification sauf si le cookie est explicitement configuré avec `SameSite: 'none'` et `Secure: true` (chiffrement HTTPS obligatoire).
   * **Où dans le code :** [server/routes/auth.routes.ts](server/routes/auth.routes.ts) ajuste dynamiquement ces drapeaux selon `process.env.NODE_ENV === 'production'`.
 
-* **`Pooler de Connexions Neon vs Chaîne Directe pour Migrations DDL`** :
-  * **Ce que c'est :** Neon fournit deux URLs de connexion : un pooler PgBouncer (`aws.neon.tech`) pour les milliers de requêtes courtes du runtime serverless, et un endpoint direct non-poolé pour les migrations de schéma DDL (`CREATE INDEX`, `ALTER TABLE`, transactions longues). Les outils de migration Sequelize CLI doivent impérativement cibler l'endpoint direct pour éviter les erreurs de mode transactionnel PgBouncer.
+* **`Compte runtime et compte de migration`** :
+  * **Ce que c'est :** L'application utilise `DATABASE_URL` pour les requêtes runtime. En production, Sequelize CLI exige `MIGRATION_DATABASE_URL` avec une connexion directe/non-poolée et refuse de retomber sur `DATABASE_URL`. L'URL de migration doit rester dans l'environnement fiable qui exécute les migrations, pas dans l'environnement public du frontend.
 
 ---
 

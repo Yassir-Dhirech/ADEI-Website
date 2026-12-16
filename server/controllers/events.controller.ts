@@ -8,6 +8,7 @@ import {
   notifyPresidentEventDecision
 } from '../services/notification.service';
 import { logAction } from '../services/audit.service';
+import { decodePrivateEventFileReference, storageService } from '../services/storage.service';
 
 async function isAuthorizedForEvent(userId: number, isAdmin: boolean, event: Event, allowSubmitter = true): Promise<boolean> {
   if (isAdmin) return true;
@@ -45,9 +46,37 @@ export const getOne = async (req: Request, res: Response) => {
 
     const photos = await eventsService.listEventPhotos(event.id);
     const details = event.toJSON() as Record<string, unknown>;
-    return sendSuccess(res, { ...(event.status === 'approved' ? eventsService.formatPublicEvent(details) : details), photos });
+    return sendSuccess(res, { ...(event.status === 'approved' ? eventsService.formatPublicEvent(details) : eventsService.formatEventMedia(details)), photos });
   } catch {
     return sendError(res, 500, 'SERVER_ERROR', "Erreur lors de la récupération de l'événement");
+  }
+};
+
+export const getAttachment = async (req: Request, res: Response) => {
+  try {
+    const kind = req.params.kind;
+    if (kind !== 'image' && kind !== 'document') return sendError(res, 404, 'NOT_FOUND', 'Fichier non trouvé');
+    const event = await eventsService.getEventById(String(req.params.id));
+    if (!event) return sendError(res, 404, 'NOT_FOUND', 'Fichier non trouvé');
+    if (event.status !== 'approved') {
+      const userId = req.user?.id || req.user?.userId;
+      const allowed = userId ? await isAuthorizedForEvent(Number(userId), req.user?.role === 'admin', event, false) : false;
+      if (!allowed) return sendError(res, 404, 'NOT_FOUND', 'Fichier non trouvé');
+    }
+    const value = kind === 'image' ? event.image : event.document;
+    const reference = decodePrivateEventFileReference(value);
+    if (!reference) return sendError(res, 404, 'NOT_FOUND', 'Fichier non trouvé');
+    const file = await storageService.streamPrivateEventFile(reference);
+    res.setHeader('Content-Type', file.contentType);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+    res.setHeader('Content-Disposition', kind === 'image' ? 'inline' : 'attachment');
+    file.stream.on('error', () => { if (!res.headersSent) res.status(404).end(); else res.destroy(); });
+    file.stream.pipe(res);
+  } catch (error) {
+    console.error('[events.controller.getAttachment]:', error);
+    if (!res.headersSent) return sendError(res, 404, 'NOT_FOUND', 'Fichier non trouvé');
+    return res.destroy();
   }
 };
 
@@ -64,7 +93,7 @@ export const getMyEvents = async (req: Request, res: Response) => {
 export const getModerationEvents = async (_req: Request, res: Response) => {
   try {
     const events = await eventsService.listModerationEvents();
-    return sendSuccess(res, events);
+    return sendSuccess(res, events.map((event) => eventsService.formatEventMedia(event.toJSON() as Record<string, unknown>)));
   } catch {
     return sendError(res, 500, 'SERVER_ERROR', 'Erreur lors de la récupération des événements à modérer');
   }
@@ -200,7 +229,7 @@ export const create = async (req: Request, res: Response) => {
       });
     }
 
-    return sendSuccess(res, event, {
+    return sendSuccess(res, eventsService.formatEventMedia(event.toJSON() as Record<string, unknown>), {
       status: 201,
       message: isAdmin
         ? 'Événement créé et publié avec succès !'
@@ -243,7 +272,7 @@ export const update = async (req: Request, res: Response) => {
       });
     }
 
-    return sendSuccess(res, event, {
+    return sendSuccess(res, event ? eventsService.formatEventMedia(event.toJSON() as Record<string, unknown>) : null, {
       message: isAdmin
         ? 'Événement modifié avec succès'
         : "Modifications enregistrées. L'événement est en attente de re-validation par l'ADEI."
@@ -293,7 +322,7 @@ export const updateStatus = async (req: Request, res: Response) => {
       userAgent: req.headers['user-agent'] || null
     });
 
-    return sendSuccess(res, result.event, {
+    return sendSuccess(res, result.event ? eventsService.formatEventMedia(result.event.toJSON() as Record<string, unknown>) : null, {
       message: status === 'approved'
         ? 'Événement approuvé et publié en ligne avec succès !'
         : 'Événement refusé. Le président a été notifié par email.'

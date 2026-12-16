@@ -2,10 +2,10 @@
 
 Official full-stack platform for **ADEI** (*Association des Étudiants Ingénieurs* — ENSA Fès):
 - **Frontend:** Vite 8 + React 19 + TypeScript + Tailwind CSS v4 + shadcn/ui (`frontend/` on port `5173` in dev, `3000` in Docker)
-- **Backend:** Node.js 20 + Express + Sequelize ORM + TypeScript (`server/` on port `5001`)
-- **Cloud Database:** Neon Serverless PostgreSQL 16 (TLS/SSL pooled runtime + direct migration endpoint) & local PostgreSQL (`5432`)
+- **Backend:** Express + Sequelize ORM + TypeScript (`server/` on port `5001`; CI currently uses Node.js 20)
+- **Cloud Database:** Neon PostgreSQL 16 (`DATABASE_URL` for runtime; production migrations require a separate direct `MIGRATION_DATABASE_URL`) & local PostgreSQL (`5432`)
 - **Cloud Hosting:** Vercel SPA (Frontend with `/api/*` proxy rewrite) + Vercel Serverless Function (`server/api/index.ts`)
-- **Object Storage:** Cloudinary (production) & local disk fallback (`uploads/` in development)
+- **Object Storage:** Cloudinary in production and local disk in development. New event images and documents stay private until approval; production event uploads fail closed if Cloudinary is unavailable.
 - **Compliance & Security:** Moroccan CNDP Law 09-08, HMAC-SHA256 OTP lockout, partial unique indexes, RFC 4180 CSV sanitization, and institutional immutable audit logging
 
 ---
@@ -19,7 +19,7 @@ Official full-stack platform for **ADEI** (*Association des Étudiants Ingénieu
         ▼
 [ Frontend SPA (React 19 + Vite + Tailwind v4) ]
         │
-        │  /api/* (HTTP/JSON + httpOnly JWT Cookie: credentials: 'include')
+        │  /api/* (HTTP/JSON + httpOnly session cookie: credentials: 'include')
         ▼
 [ Express API Engine (Node.js 20 + TypeScript) ]
    ├── Middleware: CORS, RateLimit, Express req.ip, Zod validation, Auth Cookie
@@ -29,7 +29,7 @@ Official full-stack platform for **ADEI** (*Association des Étudiants Ingénieu
         ├── (Database Connection Pooling / Direct DDL)
         ▼
 [ Neon Serverless PostgreSQL 16 ]
-   ├── 19 Versioned Migrations (SequelizeMeta)
+   ├── Versioned migrations tracked in SequelizeMeta
    ├── Partial Unique Indexes (Student & Guest Registrations)
    ├── Distributed Rate-Limit Counters (rate_limits)
    └── Immutable Audit Trail (audit_logs table with actor snapshots)
@@ -46,14 +46,16 @@ Official full-stack platform for **ADEI** (*Association des Étudiants Ingénieu
 - Access to a PostgreSQL database (local instance or cloud Neon connection string)
 
 ### 2. Configure Environment Variables
-Copy the root `.env.example` into `server/.env` (and root `.env` if using Docker):
+Copy `server/.env.example` to `server/.env`. Copy the root `.env.example` to `.env` only when using Docker Compose:
 
 ```bash
 # In Bash / macOS / Linux:
-cp .env.example server/.env
+cp server/.env.example server/.env
+cp .env.example .env # optional, Docker Compose only
 
 # In PowerShell (Windows):
-Copy-Item .env.example server/.env
+Copy-Item server/.env.example server/.env
+Copy-Item .env.example .env # optional, Docker Compose only
 ```
 
 Key variables to configure in `server/.env`:
@@ -62,7 +64,6 @@ NODE_ENV=development
 PORT=5001
 JWT_SECRET=replace_jwt_secret
 CORS_ORIGINS=http://localhost:5173,http://localhost:3000
-COOKIE_SECURE=false
 
 # Database Configuration (Choose one):
 # Option A: Direct Neon PostgreSQL connection:
@@ -90,7 +91,7 @@ npm --prefix frontend install
 ```
 
 ### 4. Database Migrations & Initial Administrator
-Run all 19 versioned migrations to build the schema:
+Run pending versioned migrations to build or update the schema:
 ```bash
 npm --prefix server run migrate
 ```
@@ -154,10 +155,11 @@ If you prefer running everything in isolated Docker containers:
 | **OTP Brute-Force Defense** | HMAC-SHA256 salted hashing (`JWT_SECRET`), 5-minute expiration, and 5-attempt brute-force lockout counter in database. | [server/services/otp.service.ts](server/services/otp.service.ts) |
 | **Dual-Track Event RSVPs** | Partial unique PostgreSQL indexes preventing duplicate RSVPs for students and guests: `(eventId, userId) WHERE userId IS NOT NULL` and `(eventId, guestEmail) WHERE userId IS NULL`. | [server/migrations/20261126020000-event-registrations-and-organizers.js](server/migrations/20261126020000-event-registrations-and-organizers.js) |
 | **CSV Formula Injection Defense** | RFC 4180 sanitizer escaping cells starting with `=`, `+`, `-`, `@`, `\t` with `'` to neutralize DDE formula execution in Excel. | [frontend/src/lib/csv.ts](frontend/src/lib/csv.ts) |
-| **Immutable Institutional Audit Trail** | Immutable `audit_logs` table tracking user approvals, role changes, roster exports, logins, and deletions. Server-side fail-closed execution on critical governance actions. | [server/services/audit.service.ts](server/services/audit.service.ts) |
+| **Institutional Audit Trail** | `audit_logs` tracks sensitive administrative actions. Critical governance operations fail if their required audit write fails. | [server/services/audit.service.ts](server/services/audit.service.ts) |
+| **Private Event Attachments** | New event images and documents use a controlled API route. Pending-event downloads require an authorized club manager or admin; approved-event downloads are public through the API. Production uploads fail closed without Cloudinary. Existing public URLs are not migrated automatically. | [server/services/storage.service.ts](server/services/storage.service.ts), [server/controllers/events.controller.ts](server/controllers/events.controller.ts) |
 | **IP Trust-Proxy Isolation** | Real client IP extracted safely via Express `req.ip` behind reverse proxies without trusting spoofable raw headers. | [server/app.ts](server/app.ts) |
 | **Request Validation** | Zod validates declared fields; registration and guest application schemas reject unknown fields. | [server/validators/schemas.ts](server/validators/schemas.ts) |
-| **Cookie Authentication** | Session token stored in `httpOnly` secure cookies (`SameSite=None; Secure` in production), immunizing tokens against XSS. | [server/middleware/auth.ts](server/middleware/auth.ts) |
+| **Cookie Authentication** | Session token is stored in an `httpOnly` cookie (`SameSite=None; Secure` in production), so frontend JavaScript cannot read the token. XSS can still make requests from an affected page, so output and input protections remain important. | [server/middleware/auth.ts](server/middleware/auth.ts) |
 
 ---
 
@@ -172,12 +174,13 @@ npm --prefix server run migrate
 # Roll back the most recent migration
 npm --prefix server run migrate:undo
 
-# Target Neon Cloud Database directly (always use the direct, non-pooled connection for migrations):
-DATABASE_URL="postgresql://user:password@ep-xyz.eu-central-1.aws.neon.tech/neondb?sslmode=require" npm --prefix server run migrate
+# Target Neon Cloud Database directly (always use the direct, non-pooled migration account):
+NODE_ENV=production MIGRATION_DATABASE_URL="postgresql://migrator:password@ep-xyz.eu-central-1.aws.neon.tech/neondb?sslmode=require" npm --prefix server run migrate
 ```
+Production migrations refuse to fall back to the runtime `DATABASE_URL`. Keep the real connection URL out of shell history and Git.
 
 ### Database Backup & Disaster Recovery
-Generate an encrypted, timestamped PostgreSQL dump into `./backups/`:
+The local backup script creates a timestamped plain SQL dump in `./backups/` and removes local dumps older than 30 days. It does **not** encrypt backups; protect or encrypt them separately before storing or sharing them. Never commit backup files.
 ```bash
 npm --prefix server run db:backup
 ```

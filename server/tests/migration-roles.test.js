@@ -24,6 +24,9 @@ describe('Accès aux migrations', () => {
     expect(config.url).toBe(migration);
     expect(config.verified).toBe(true);
   });
+  test('refuse une migration de production sans compte dédié', () => {
+    expect(() => readConfig({ NODE_ENV: 'production', DATABASE_URL: app, MIGRATION_DATABASE_URL: '' })).toThrow();
+  });
   test('conserve la configuration existante pendant la transition', () => {
     const config = readConfig({ NODE_ENV: 'development', DATABASE_URL: app, MIGRATION_DATABASE_URL: '' });
     expect(config.url).toBe(app);

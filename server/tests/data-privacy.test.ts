@@ -4,6 +4,8 @@ import app from '../app';
 import { User, Club, ClubMember, Event, EventRegistration } from '../models';
 import { authenticate } from '../services/auth.service';
 import { getCurrentAcademicYear } from '../services/permissions.service';
+import { storageService } from '../services/storage.service';
+import { Readable } from 'stream';
 import { resetTestDatabase, sequelize } from './setup';
 
 describe('Séparation des données publiques et privées', () => {
@@ -88,6 +90,32 @@ describe('Séparation des données publiques et privées', () => {
     await request(app).get(`/api/events/${event.id}/registrations`).set('Authorization', `Bearer ${president}`).expect(200);
     const mine = await request(app).get('/api/events/my-events').set('Authorization', `Bearer ${president}`).expect(200);
     expect(mine.body.data[0]).not.toHaveProperty('registrations');
+  });
+
+  test('les pièces jointes privées ne sont visibles que par les responsables avant approbation', async () => {
+    const reference = `adei-private:v1:${Buffer.from(JSON.stringify({
+      provider: 'local', filename: 'private-test.jpg', contentType: 'image/jpeg'
+    })).toString('base64url')}`;
+    await event.update({ status: 'pending', image: reference });
+    const streamSpy = jest.spyOn(storageService, 'streamPrivateEventFile').mockResolvedValue({
+      stream: Readable.from([Buffer.from('test-image')]),
+      contentType: 'image/jpeg'
+    });
+
+    try {
+      const url = `/api/events/${event.id}/attachments/image`;
+      await request(app).get(url).expect(404);
+      await request(app).get(url).set('Authorization', `Bearer ${student}`).expect(404);
+      await request(app).get(url).set('Authorization', `Bearer ${admin}`).expect(200);
+      const presidentResponse = await request(app).get(url).set('Authorization', `Bearer ${president}`).expect(200);
+      expect(presidentResponse.headers['x-content-type-options']).toBe('nosniff');
+      expect(presidentResponse.headers['cache-control']).toContain('no-store');
+
+      await event.update({ status: 'approved' });
+      await request(app).get(url).expect(200);
+    } finally {
+      streamSpy.mockRestore();
+    }
   });
 
   test('un étudiant accède uniquement à son profil', async () => {

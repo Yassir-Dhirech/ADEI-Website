@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { News, Event } from '../models';
+import { decodePrivateEventFileReference } from '../services/storage.service';
 
 const PORTAL_URL = (process.env.FRONTEND_URL || 'https://adei-ensa.vercel.app').replace(/\/$/, '');
 
@@ -153,7 +154,9 @@ export const getEventOg = async (req: Request, res: Response) => {
     const html = renderOgHtml({
       title: event.title,
       description: truncateText(summary || 'Événement étudiant à l’ENSA Fès'),
-      imageUrl: optimizeOgImageUrl(event.image),
+      imageUrl: decodePrivateEventFileReference(event.image)
+        ? `${PORTAL_URL}/api/events/${event.id}/attachments/image`
+        : optimizeOgImageUrl(event.image),
       canonicalUrl: `${PORTAL_URL}/events/${event.id}`
     });
 

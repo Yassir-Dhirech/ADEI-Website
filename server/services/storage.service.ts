@@ -1,5 +1,27 @@
 import fs from 'fs';
-import { safeDeleteUpload } from '../config/upload';
+import path from 'path';
+import { PRIVATE_UPLOAD_DIR, safeDeleteUpload } from '../config/upload';
+
+const PRIVATE_REF_PREFIX = 'adei-private:v1:';
+type PrivateFileReference =
+  | { provider: 'local'; filename: string; contentType: string }
+  | { provider: 'cloudinary'; publicId: string; resourceType: 'image' | 'raw' | 'video'; format: string; contentType: string };
+
+function encodePrivateReference(reference: PrivateFileReference): string {
+  return PRIVATE_REF_PREFIX + Buffer.from(JSON.stringify(reference)).toString('base64url');
+}
+
+export function decodePrivateEventFileReference(value: unknown): PrivateFileReference | null {
+  if (typeof value !== 'string' || !value.startsWith(PRIVATE_REF_PREFIX)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(value.slice(PRIVATE_REF_PREFIX.length), 'base64url').toString('utf8')) as PrivateFileReference;
+    const allowedContentType = typeof parsed.contentType === 'string' && /^(image\/(jpeg|png|gif|webp)|application\/(pdf|msword|vnd\.openxmlformats-officedocument\.wordprocessingml\.document)|text\/plain)$/.test(parsed.contentType);
+    if (!allowedContentType) return null;
+    if (parsed.provider === 'local' && path.basename(parsed.filename) === parsed.filename && /^[\w.-]+$/.test(parsed.filename)) return parsed;
+    if (parsed.provider === 'cloudinary' && typeof parsed.publicId === 'string' && /^[\w/-]+$/.test(parsed.publicId) && ['image', 'raw'].includes(parsed.resourceType) && /^[\w]+$/.test(parsed.format)) return parsed;
+  } catch { /* invalid marker */ }
+  return null;
+}
 
 export interface StoredFileResult {
   url: string;
@@ -8,6 +30,8 @@ export interface StoredFileResult {
 
 export interface IStorageProvider {
   saveFile(file: Express.Multer.File, folder?: string): Promise<StoredFileResult>;
+  savePrivateEventFile(file: Express.Multer.File, folder: string): Promise<string>;
+  streamPrivateEventFile(reference: PrivateFileReference): Promise<{ stream: NodeJS.ReadableStream; contentType: string }>;
   deleteFile(fileUrl?: string | null): Promise<void>;
 }
 
@@ -16,7 +40,27 @@ class LocalDiskStorageProvider implements IStorageProvider {
     return { url: `/uploads/${file.filename}` };
   }
 
+  async savePrivateEventFile(file: Express.Multer.File): Promise<string> {
+    if (process.env.VERCEL) throw new Error('Stockage privé non configuré sur le serveur de production');
+    await fs.promises.mkdir(PRIVATE_UPLOAD_DIR, { recursive: true, mode: 0o700 });
+    const destination = path.join(PRIVATE_UPLOAD_DIR, path.basename(file.filename));
+    if (path.resolve(file.path) !== path.resolve(destination)) await fs.promises.rename(file.path, destination);
+    return encodePrivateReference({ provider: 'local', filename: path.basename(file.filename), contentType: file.mimetype });
+  }
+
+  async streamPrivateEventFile(reference: PrivateFileReference) {
+    if (reference.provider !== 'local') throw new Error('Référence de stockage incompatible');
+    const filePath = path.join(PRIVATE_UPLOAD_DIR, reference.filename);
+    await fs.promises.access(filePath, fs.constants.R_OK);
+    return { stream: fs.createReadStream(filePath), contentType: reference.contentType };
+  }
+
   async deleteFile(fileUrl?: string | null): Promise<void> {
+    const privateReference = decodePrivateEventFileReference(fileUrl);
+    if (privateReference?.provider === 'local') {
+      await fs.promises.unlink(path.join(PRIVATE_UPLOAD_DIR, privateReference.filename)).catch(() => undefined);
+      return;
+    }
     safeDeleteUpload(fileUrl);
   }
 }
@@ -64,8 +108,49 @@ class CloudinaryStorageProvider implements IStorageProvider {
     }
   }
 
+  async savePrivateEventFile(file: Express.Multer.File, folder: string): Promise<string> {
+    if (!this.isConfigured) {
+      if (process.env.VERCEL) throw new Error('Stockage privé Cloudinary indisponible');
+      const local = new LocalDiskStorageProvider();
+      return local.savePrivateEventFile(file);
+    }
+    const cloudinary = require('cloudinary').v2;
+    cloudinary.config({ cloud_name: process.env.CLOUDINARY_CLOUD_NAME, api_key: process.env.CLOUDINARY_API_KEY, api_secret: process.env.CLOUDINARY_API_SECRET });
+    const resourceType = file.mimetype.startsWith('image/') ? 'image' : 'raw';
+    const result = await cloudinary.uploader.upload(file.path, { folder: `adei-private/${folder}`, resource_type: resourceType, type: 'authenticated' });
+    await fs.promises.unlink(file.path).catch(() => undefined);
+    return encodePrivateReference({ provider: 'cloudinary', publicId: result.public_id, resourceType, format: result.format, contentType: file.mimetype });
+  }
+
+  async streamPrivateEventFile(reference: PrivateFileReference) {
+    if (reference.provider !== 'cloudinary' || !this.isConfigured) throw new Error('Stockage privé indisponible');
+    const cloudinary = require('cloudinary').v2;
+    cloudinary.config({ cloud_name: process.env.CLOUDINARY_CLOUD_NAME, api_key: process.env.CLOUDINARY_API_KEY, api_secret: process.env.CLOUDINARY_API_SECRET });
+    const url: string = cloudinary.utils.private_download_url(reference.publicId, reference.format, {
+      resource_type: reference.resourceType, type: 'authenticated', expires_at: Math.floor(Date.now() / 1000) + 90
+    });
+    const response = await fetch(url);
+    if (!response.ok || !response.body) throw new Error('Fichier privé indisponible');
+    const { Readable } = await import('stream');
+    return { stream: Readable.fromWeb(response.body as import('stream/web').ReadableStream), contentType: reference.contentType };
+  }
+
   async deleteFile(fileUrl?: string | null): Promise<void> {
     if (!fileUrl) return;
+
+    const privateReference = decodePrivateEventFileReference(fileUrl);
+    if (privateReference) {
+      if (privateReference.provider === 'local') {
+        await fs.promises.unlink(path.join(PRIVATE_UPLOAD_DIR, privateReference.filename)).catch(() => undefined);
+      } else if (this.isConfigured) {
+        try {
+          const cloudinary = require('cloudinary').v2;
+          cloudinary.config({ cloud_name: process.env.CLOUDINARY_CLOUD_NAME, api_key: process.env.CLOUDINARY_API_KEY, api_secret: process.env.CLOUDINARY_API_SECRET });
+          await cloudinary.uploader.destroy(privateReference.publicId, { resource_type: privateReference.resourceType, type: 'authenticated' });
+        } catch (err) { console.error('⚠️ Erreur lors de la suppression du fichier privé Cloudinary:', err); }
+      }
+      return;
+    }
 
     if (fileUrl.startsWith('/uploads/')) {
       safeDeleteUpload(fileUrl);

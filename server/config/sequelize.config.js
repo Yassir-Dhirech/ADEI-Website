@@ -3,6 +3,9 @@ const { postgresTls } = require('./postgresTls');
 
 const dialect = (process.env.DB_DIALECT || 'postgres').toLowerCase();
 const migrationUrl = process.env.NODE_ENV === 'test' ? null : process.env.MIGRATION_DATABASE_URL;
+if (process.env.NODE_ENV === 'production' && !migrationUrl) {
+  throw new Error('MIGRATION_DATABASE_URL est obligatoire pour exécuter des migrations en production. Refus de réutiliser DATABASE_URL.');
+}
 if (migrationUrl && !['postgres:', 'postgresql:'].includes(new URL(migrationUrl).protocol)) {
   throw new Error('MIGRATION_DATABASE_URL doit cibler PostgreSQL.');
 }

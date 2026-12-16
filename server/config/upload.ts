@@ -11,6 +11,7 @@ export const UPLOAD_DIR = process.env.VERCEL
   ? path.join('/tmp', 'uploads')
   : path.join(SERVER_ROOT, 'uploads');
 const STAGING_DIR = path.join(os.tmpdir(), 'adei-upload-staging');
+export const PRIVATE_UPLOAD_DIR = path.join(os.tmpdir(), 'adei-private-uploads');
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 const FORMATS: Record<string, readonly string[]> = {
@@ -115,10 +116,14 @@ export const validateUploadedFiles = async (req: Request, res: Response, next: N
         return res.status(400).json({ success: false, message: 'Le contenu du fichier ne correspond pas au format autorisé', code: 'UPLOAD_ERROR' });
       }
     }
-    await fs.promises.mkdir(UPLOAD_DIR, { recursive: true });
+    const privateEventAttachments = req.baseUrl.endsWith('/events');
+    const publicFields = privateEventAttachments ? new Set(['image', 'document']) : null;
     for (const file of files) {
       if (res.destroyed) throw new Error('Requête interrompue');
-      const destination = path.join(UPLOAD_DIR, file.filename);
+      const isPrivateEventAttachment = Boolean(publicFields?.has(file.fieldname));
+      const destinationDirectory = isPrivateEventAttachment ? PRIVATE_UPLOAD_DIR : UPLOAD_DIR;
+      await fs.promises.mkdir(destinationDirectory, { recursive: true, mode: isPrivateEventAttachment ? 0o700 : undefined });
+      const destination = path.join(destinationDirectory, file.filename);
       try {
         await fs.promises.rename(file.path, destination);
       } catch (error) {
@@ -129,7 +134,7 @@ export const validateUploadedFiles = async (req: Request, res: Response, next: N
         await fs.promises.unlink(source);
       }
       file.path = destination;
-      file.destination = UPLOAD_DIR;
+      file.destination = destinationDirectory;
     }
     next();
   } catch (error) {

@@ -12,6 +12,7 @@
 | :--- | :--- | :--- |
 | `NODE_ENV` | Runtime mode | Set to `production` |
 | `DATABASE_URL` | Neon pooled Postgres connection string | Used at runtime by Vercel Serverless functions |
+| `MIGRATION_DATABASE_URL` | Neon direct connection for schema changes | Needed only in the trusted environment that runs production migrations; preferably keep it off the public runtime project. The CLI refuses to use `DATABASE_URL` as a production fallback. |
 | `JWT_SECRET` | Signs session JWTs & salts HMAC-SHA256 OTPs | **Minimum 32 random characters** |
 | `CORS_ORIGINS` | Comma-separated allowed origins | e.g. `https://adei-ensa.vercel.app,https://adei-ensaf.ma` |
 | `TRUST_PROXY` | Reverse-proxy hop count for `req.ip` | Set to `1` on Vercel so `req.ip` & rate limits track real client IPs |
@@ -19,8 +20,8 @@
 | `CRON_SECRET` | Bearer secret for scheduled cron endpoints | Authorizes `/api/cron/event-reminders` and `/api/cron/weekly-digest` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Outbound email credentials | Used for OTP verification, event reminders, moderation & digest |
 | `ADEI_ADMIN_EMAIL` | Bureau notification inbox | Receives moderation alerts (new club/event submissions) |
-| `STORAGE_PROVIDER` | Media storage backend | Set to `cloudinary` in production (`local` only works in dev) |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Cloudinary media credentials | Stores event posters, club logos & photo albums |
+| `STORAGE_PROVIDER` | Media storage backend | Set to `cloudinary` in production; local storage is for development |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Cloudinary media credentials | Stores media. New event images/documents use authenticated private assets until approval; event uploads fail closed if Cloudinary is unavailable. Existing public URLs are not migrated by this change. |
 | `SENTRY_DSN` *(optional)* | Error tracking DSN | Leave unset to disable; set for automatic backend error reporting |
 
 ### Frontend (Vercel Frontend Project)
@@ -43,9 +44,9 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
    * **Impact:** All logged-in users will need to log in again, and any pending 5-minute OTP codes or email unsubscribe tokens signed with the old secret become invalid.
 2. **`CRON_SECRET` Rotation:**
    * Generate a new random secret, update `CRON_SECRET` in Vercel Backend Env, and update the corresponding `CRON_SECRET` secret in your external scheduler / GitHub Actions Secrets (`Settings -> Secrets and variables -> Actions`).
-3. **Neon Database Password (`DATABASE_URL`) Rotation:**
-   * Rotate the role password inside the Neon Console.
-   * Update the **pooled** `DATABASE_URL` in Vercel Backend Env and trigger a redeploy immediately.
+3. **Neon Database Password Rotation:**
+   * Rotate the application role password inside the Neon Console and update the pooled `DATABASE_URL` in Vercel Backend Env, then redeploy.
+   * If a separate migration role is configured, rotate it separately and update `MIGRATION_DATABASE_URL` only in the trusted environment that runs migrations.
 4. **Cloudinary API Keys (`CLOUDINARY_API_SECRET`):**
    * Generate a new API Key/Secret pair in Cloudinary -> Settings -> Access Keys, update Vercel Env, redeploy, and only then revoke the old key in Cloudinary.
 5. **SMTP Password (`SMTP_PASS`):**
@@ -57,19 +58,21 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 
 > **CRITICAL RULE:** Always use Neon's **direct (non-pooled)** connection string for migrations (the hostname WITHOUT `-pooler`). PgBouncer pooled endpoints can fail on DDL statements and transaction locks.
 
+Production migrations must use `MIGRATION_DATABASE_URL`, which should contain the direct URL and migration role. The CLI now stops if this variable is missing rather than using the runtime account. Keep the real URL in a secure environment variable or secret manager; do not put it in Git or shared command history.
+
 ### Apply Pending Migrations
 ```bash
-DATABASE_URL="postgresql://USER:PASS@ep-xxxx.eu-central-1.aws.neon.tech/neondb?sslmode=require" npm --prefix server run migrate
+NODE_ENV=production MIGRATION_DATABASE_URL="postgresql://MIGRATOR:PASS@ep-xxxx.eu-central-1.aws.neon.tech/neondb?sslmode=require" npm --prefix server run migrate
 ```
 
 ### Verify Applied Migrations
 ```bash
-DATABASE_URL="postgresql://USER:PASS@ep-xxxx.eu-central-1.aws.neon.tech/neondb?sslmode=require" npx --prefix server sequelize-cli db:migrate:status
+NODE_ENV=production MIGRATION_DATABASE_URL="postgresql://MIGRATOR:PASS@ep-xxxx.eu-central-1.aws.neon.tech/neondb?sslmode=require" npx --prefix server sequelize-cli db:migrate:status
 ```
 
 ### Roll Back the Most Recent Migration (Emergency Only)
 ```bash
-DATABASE_URL="postgresql://USER:PASS@ep-xxxx.eu-central-1.aws.neon.tech/neondb?sslmode=require" npm --prefix server run migrate:undo
+NODE_ENV=production MIGRATION_DATABASE_URL="postgresql://MIGRATOR:PASS@ep-xxxx.eu-central-1.aws.neon.tech/neondb?sslmode=require" npm --prefix server run migrate:undo
 ```
 
 ---
@@ -81,7 +84,7 @@ Use the **direct** Neon URL:
 ```bash
 pg_dump "postgresql://USER:PASS@ep-xxxx.eu-central-1.aws.neon.tech/neondb?sslmode=require" -F c -f backups/neon_manual_$(date +%F).dump
 ```
-*(In local Docker setups, `npm --prefix server run db:backup` generates plain `.sql` backups into `backups/` and purges files older than 30 days.)*
+*(The local `npm --prefix server run db:backup` script creates plain `.sql` backups for its configured local database and purges files older than 30 days. It does not encrypt them. Store backups securely and encrypt them before sharing or retaining them outside the development machine.)*
 
 ### Restore a Backup
 > **Warning:** Restoring overwrites existing database objects. On Neon, first create an instant point-in-time **Branch** in the Neon Console as a rollback snapshot before restoring into `main`.
@@ -94,7 +97,7 @@ pg_dump "postgresql://USER:PASS@ep-xxxx.eu-central-1.aws.neon.tech/neondb?sslmod
    ```bash
    psql "postgresql://USER:PASS@ep-xxxx.eu-central-1.aws.neon.tech/neondb?sslmode=require" -f backups/backup_file.sql
    ```
-3. Run `npm --prefix server run migrate` afterward to confirm `SequelizeMeta` matches the active codebase.
+3. Run the pending migrations afterward with the dedicated migration connection to confirm `SequelizeMeta` matches the active codebase.
 
 ---
 
@@ -128,6 +131,6 @@ ADMIN_USERNAME="admin_adei" ADMIN_EMAIL="bureau@adei-ensaf.ma" ADMIN_PASSWORD="N
 * **Uptime Monitoring Target:**
   * Point UptimeRobot / Better Stack to `GET https://adei-api-phi.vercel.app/health`.
   * Returns HTTP `200` when both Express and Neon PostgreSQL (`SELECT 1`) are healthy, and HTTP `503` if the database is unreachable.
-* **Scheduled Email Jobs ([.github/workflows/scheduled-emails.yml](file:///c:/Users/asus/Desktop/projects/ADEI-Website/.github/workflows/scheduled-emails.yml)):**
+* **Scheduled Email Jobs ([.github/workflows/scheduled-emails.yml](../.github/workflows/scheduled-emails.yml)):**
   * Add `CRON_SECRET` to **both** Vercel Backend Environment Variables and GitHub Repo Secrets (`Settings -> Secrets and variables -> Actions`).
   * GitHub Actions triggers `POST /api/cron/event-reminders` hourly (24h before approved events, idempotent via `reminderSentAt`) and `POST /api/cron/weekly-digest` Mondays at 08:00 UTC.

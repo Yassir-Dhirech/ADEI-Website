@@ -17,6 +17,7 @@ export function getImageUrl(path?: string | null, options: ImageTransformOptions
   }
   if (path.startsWith('http://') || path.startsWith('https://')) return path;
   if (path.startsWith('/uploads/')) return `${API_BASE}${path}`;
+  if (/^\/api\/events\/\d+\/attachments\/(image|document)$/.test(path)) return `${API_BASE}${path}`;
   return path.startsWith('/') ? path : `/${path}`;
 }
 
