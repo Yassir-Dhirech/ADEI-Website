@@ -24,6 +24,10 @@
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Cloudinary media credentials | Stores media. New event images/documents use authenticated private assets until approval; event uploads fail closed if Cloudinary is unavailable. Existing public URLs are not migrated by this change. |
 | `SENTRY_DSN` *(optional)* | Error tracking DSN | Leave unset to disable; set for automatic backend error reporting |
 
+### Trusted Production migration environment (GitHub Actions)
+
+The production migration workflow is manual and must be run from `main`. In **GitHub → Settings → Environments**, configure an environment named `production`, require maintainer approval, and add `MIGRATION_DATABASE_URL` as an environment secret. Use the direct Neon URL (without `-pooler`) for branch `production`, database `adei_db`, and role `adei_migrator`. Keep this URL out of Vercel and repository-wide secrets.
+
 ### Frontend (Vercel Frontend Project)
 | Variable | Purpose | Notes |
 | :--- | :--- | :--- |
@@ -67,6 +71,8 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 > **CRITICAL RULE:** Always use Neon's **direct (non-pooled)** connection string for migrations (the hostname WITHOUT `-pooler`). PgBouncer pooled endpoints can fail on DDL statements and transaction locks.
 
 Production migrations must use `MIGRATION_DATABASE_URL`, which should contain the direct URL and migration role. The CLI now stops if this variable is missing rather than using the runtime account. Keep the real URL in a secure environment variable or secret manager; do not put it in Git or shared command history.
+
+Run the GitHub Actions workflow **Production database migrations** manually from branch `main`. The `production` GitHub Environment should require maintainer approval and hold `MIGRATION_DATABASE_URL` as an environment secret. The workflow installs server dependencies and runs `npm run migrate`; it does not run automatically on pushes or deployments. Do not add the migration URL to the Vercel API project.
 
 ### Apply Pending Migrations
 ```bash

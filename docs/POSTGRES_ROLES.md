@@ -35,6 +35,18 @@ Répéter les autorisations pour les objets réellement utilisés. Le rôle appl
 5. Tester les parcours du site avec le compte applicatif et les migrations avec le compte de migration. Vérifier que le compte applicatif ne peut pas créer ou modifier la structure des tables.
 6. Après validation et accord explicite pour la production, configurer `DATABASE_URL` du backend avec le compte applicatif et `MIGRATION_DATABASE_URL` uniquement dans l’environnement de migration. Vérifier les deux URL et les droits avant de basculer. Conserver un accès administrateur sécurisé pour le retour arrière.
 
+## Migrations de production avec GitHub Actions
+
+Le workflow `.github/workflows/migrate-production.yml` applique les migrations uniquement après un lancement manuel depuis `main`. Il utilise l’environnement GitHub `production`, sérialise les exécutions et échoue si `MIGRATION_DATABASE_URL` est absente.
+
+Avant son premier lancement, dans **GitHub → Settings → Environments** :
+
+1. Créer l’environnement `production` et exiger l’approbation d’un mainteneur avant l’exécution.
+2. Ajouter `MIGRATION_DATABASE_URL` comme secret de cet environnement. Sa valeur doit être l’URL directe Neon (sans `-pooler`), pour la branche `production`, la base `adei_db` et le rôle `adei_migrator`.
+3. Dans **Actions → Production database migrations → Run workflow**, sélectionner la branche `main` et lancer le workflow. Vérifier que l’étape `Apply pending migrations` réussit.
+
+Ne pas ajouter `MIGRATION_DATABASE_URL` aux variables Vercel de l’API publique, à `DATABASE_URL` ou aux secrets de dépôt partagés. Le mot de passe migrateur doit rester dans le secret de l’environnement GitHub `production`.
+
 Ne jamais enregistrer les mots de passe ou les URL de connexion dans Git. Une migration de production échoue volontairement si la variable dédiée est absente. Confirmer sa présence et ses droits avant toute migration de production.
 
 [Documentation PostgreSQL sur les droits](https://www.postgresql.org/docs/current/ddl-priv.html) et [les droits par défaut](https://www.postgresql.org/docs/current/sql-alterdefaultprivileges.html).
