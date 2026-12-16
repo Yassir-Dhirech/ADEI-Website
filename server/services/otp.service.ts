@@ -3,10 +3,17 @@ import nodemailer from 'nodemailer';
 import { Op } from 'sequelize';
 import { Otp } from '../models';
 import { OtpPurpose } from '../models/Otp';
+import env from '../config/env';
+
+function getOtpHashSecret(): string {
+  if (env.JWT_SECRET.length < 32) {
+    throw new Error('JWT_SECRET doit contenir au moins 32 caractères pour hacher les codes OTP.');
+  }
+  return env.JWT_SECRET;
+}
 
 export function hashOtp(code: string): string {
-  const salt = process.env.JWT_SECRET || 'adei_otp_hmac_secret_key';
-  return crypto.createHmac('sha256', salt).update(code.trim()).digest('hex');
+  return crypto.createHmac('sha256', getOtpHashSecret()).update(code.trim()).digest('hex');
 }
 
 export async function generateAndSendOtp(

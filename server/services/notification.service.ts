@@ -38,10 +38,17 @@ const transporter = createMailTransporter();
 const ADMIN_EMAIL = process.env.ADEI_ADMIN_EMAIL || process.env.SMTP_USER || 'adei.ensafes@gmail.com';
 export const PORTAL_URL = (process.env.FRONTEND_URL || 'https://adei-ensa.vercel.app').replace(/\/$/, '');
 
+function getDigestTokenSecret(): string {
+  if (env.JWT_SECRET.length < 32) {
+    throw new Error('JWT_SECRET doit contenir au moins 32 caractères pour signer les liens de désabonnement.');
+  }
+  return env.JWT_SECRET;
+}
+
 export function buildDigestUnsubscribeToken(email: string): string {
   return jwt.sign(
     { email: email.trim().toLowerCase(), purpose: 'digest-unsubscribe' },
-    env.JWT_SECRET || 'adei_digest_unsubscribe_secret_key',
+    getDigestTokenSecret(),
     { expiresIn: '180d' }
   );
 }
@@ -50,7 +57,7 @@ export function verifyDigestUnsubscribeToken(token: string): string | null {
   try {
     const decoded = jwt.verify(
       token,
-      env.JWT_SECRET || 'adei_digest_unsubscribe_secret_key'
+      getDigestTokenSecret()
     ) as { email?: string; purpose?: string };
     if (decoded?.purpose !== 'digest-unsubscribe' || !decoded.email) {
       return null;
