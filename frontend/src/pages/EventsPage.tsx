@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { Search, MapPin, Clock, ExternalLink, CalendarDays, ArrowRight, Users, Archive } from 'lucide-react';
 import { apiRequest, getCloudinarySrcSet, getImageUrl } from '@/lib/api';
@@ -95,20 +95,29 @@ function getGoogleCalendarUrl(ev: EventItem): string {
 }
 
 export function EventsPage() {
-  const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [filterTab, setFilterTab] = useState<'all' | 'upcoming' | 'past'>('all');
   const [selected, setSelected] = useState<EventItem | null>(null);
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['events', page],
-    queryFn: () => apiRequest<EventItem[]>(`/events?page=${page}&limit=9`)
+  const { data, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage } = useInfiniteQuery({
+    queryKey: ['events', 'standalone', 'date', 'desc'],
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => apiRequest<EventItem[]>(
+      `/events?page=${pageParam}&limit=9&sortBy=date&sortDirection=desc`
+    ),
+    getNextPageParam: (lastPage) => {
+      const { page, totalPages } = lastPage.meta ?? {};
+      return page && totalPages && page < totalPages ? page + 1 : undefined;
+    }
   });
+
+  const allEvents = data?.pages.flatMap((page) => page.data) ?? [];
+  const totalEvents = data?.pages[0]?.meta?.total ?? allEvents.length;
 
   const now = new Date();
   now.setHours(0, 0, 0, 0);
 
-  const items = (data?.data ?? []).filter((ev) =>
+  const items = allEvents.filter((ev) =>
     `${ev.title} ${ev.description} ${ev.location} ${ev.organizer ?? ''}`
       .toLowerCase()
       .includes(search.toLowerCase())
@@ -119,8 +128,6 @@ export function EventsPage() {
     const isPast = checkIsPast(ev.date, ev.time);
     return filterTab === 'upcoming' ? !isPast : isPast;
   });
-
-  const meta = data?.meta;
 
   return (
     <div className="space-y-8">
@@ -280,17 +287,14 @@ export function EventsPage() {
         </div>
       )}
 
-      {meta && meta.totalPages > 1 && (
-        <div className="flex items-center justify-center gap-3 pt-2">
-          <Button variant="outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-            Précédent
+      {hasNextPage && (
+        <div className="flex flex-col items-center gap-2 pt-2">
+          <Button variant="outline" onClick={() => void fetchNextPage()} disabled={isFetchingNextPage}>
+            {isFetchingNextPage ? 'Chargement…' : 'Afficher plus'}
           </Button>
-          <span className="rounded-full bg-zinc-100 px-3.5 py-1 text-xs font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
-            Page {meta.page} / {meta.totalPages}
+          <span className="text-xs text-zinc-500">
+            {allEvents.length} sur {totalEvents} événements affichés
           </span>
-          <Button variant="outline" disabled={page >= meta.totalPages} onClick={() => setPage((p) => p + 1)}>
-            Suivant
-          </Button>
         </div>
       )}
 

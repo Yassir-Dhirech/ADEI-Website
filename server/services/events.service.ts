@@ -1,4 +1,5 @@
 import { Op } from 'sequelize';
+import type { Order } from 'sequelize';
 import { Event, Club, User, EventRegistration, EventOrganizer, EventPhoto } from '../models';
 import { getCachedData, setCachedData, clearCache } from '../utils/cache';
 import { pickFields } from '../utils/sanitize';
@@ -118,14 +119,26 @@ export async function listEvents(
   currentUserId?: number
 ): Promise<{ data: Array<Record<string, unknown>>; meta: PaginationMeta; cached: boolean }> {
   const { page, limit, offset } = parsePagination(query);
-  const cacheKey = `events:p${page}:l${limit}:u${currentUserId || 'anon'}`;
+  const sortBy = query.sortBy === 'date' || query.sortBy === 'organizer' || query.sortBy === 'domain'
+    ? query.sortBy
+    : null;
+  const sortDirection = query.sortDirection === 'asc' ? 'ASC' : 'DESC';
+  const cacheKey = `events:p${page}:l${limit}:u${currentUserId || 'anon'}:s${sortBy ?? 'default'}:${sortDirection}`;
   const cached = getCachedData<{ data: Array<Record<string, unknown>>; meta: PaginationMeta }>(cacheKey);
   if (cached) return { ...cached, cached: true };
+
+  const order: Order = sortBy === 'date'
+    ? [['date', sortDirection], ['time', sortDirection], ['createdAt', 'DESC']]
+    : sortBy === 'organizer'
+      ? [['organizer', sortDirection], ['date', sortDirection], ['time', sortDirection], ['createdAt', 'DESC']]
+      : sortBy === 'domain'
+        ? [['category', sortDirection], ['date', sortDirection], ['time', sortDirection], ['createdAt', 'DESC']]
+        : [['order_display', 'ASC'], ['createdAt', 'DESC']];
 
   try {
     const { rows, count } = await Event.findAndCountAll({
       where: { status: 'approved' },
-      order: [['order_display', 'ASC'], ['createdAt', 'DESC']],
+      order,
       include: [
         { model: Club, as: 'club', attributes: ['id', 'club', 'president'], required: false },
         { model: EventRegistration, as: 'registrations', attributes: ['id', 'userId'], required: false }
@@ -151,7 +164,7 @@ export async function listEvents(
     console.warn('[listEvents] Status fallback:', err instanceof Error ? err.message : err);
     const { rows, count } = await Event.findAndCountAll({
       where: { status: 'approved' },
-      order: [['order_display', 'ASC'], ['createdAt', 'DESC']],
+      order,
       include: [{ model: Club, as: 'club', attributes: ['id', 'club', 'president'], required: false }],
       limit,
       offset

@@ -48,12 +48,22 @@ async function normalizeNewsInput(
 
 export async function listNews(query: Record<string, unknown> = {}): Promise<{ data: News[]; meta: PaginationMeta; cached: boolean }> {
   const { page, limit, offset } = parsePagination(query);
-  const cacheKey = `news:p${page}:l${limit}`;
+  const sortBy = query.sortBy === 'date' || query.sortBy === 'organizer' || query.sortBy === 'domain'
+    ? query.sortBy
+    : null;
+  const sortDirection = query.sortDirection === 'asc' ? 'ASC' : 'DESC';
+  const cacheKey = `news:p${page}:l${limit}:s${sortBy ?? 'default'}:${sortDirection}`;
   const cached = getCachedData<{ data: News[]; meta: PaginationMeta }>(cacheKey);
   if (cached) return { ...cached, cached: true };
 
   const { rows, count } = await News.findAndCountAll({
-    order: [['order_display', 'ASC'], ['createdAt', 'DESC']],
+    order: sortBy === 'date'
+      ? [['date', sortDirection], ['createdAt', 'DESC']]
+      : sortBy === 'organizer'
+        ? [['organizer', sortDirection], ['date', sortDirection], ['createdAt', 'DESC']]
+        : sortBy === 'domain'
+          ? [['category', sortDirection], ['date', sortDirection], ['createdAt', 'DESC']]
+          : [['order_display', 'ASC'], ['createdAt', 'DESC']],
     include: [{ model: Club, as: 'club', attributes: ['id', 'club', 'president'], required: false }],
     limit,
     offset

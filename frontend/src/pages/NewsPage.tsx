@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams, Link } from 'react-router-dom';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import {
   Search,
@@ -29,7 +29,6 @@ import { apiRequest, getCloudinarySrcSet, getImageUrl } from '@/lib/api';
 import { buildGoogleCalendarUrl } from '@/lib/calendar';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { EventPhotoGallery } from '@/components/events/EventPhotoGallery';
-import { EventMonthCalendar } from '@/components/events/EventMonthCalendar';
 import { QueryErrorState } from '@/components/common/QueryErrorState';
 import type { EventItem, NewsItem } from '@/types/api';
 import { PageHero, Modal, CardSkeletonGrid } from '@/components/ui';
@@ -47,20 +46,6 @@ type UnifiedItem =
   | { kind: 'news'; sortDate: string; item: NewsItem }
   | { kind: 'event'; sortDate: string; item: EventItem };
 
-async function fetchAllPages<T>(endpoint: string): Promise<T[]> {
-  const allItems: T[] = [];
-  let page = 1;
-  let totalPages = 1;
-
-  do {
-    const response = await apiRequest<T[]>(endpoint + '?page=' + page + '&limit=100');
-    allItems.push(...response.data);
-    totalPages = response.meta?.totalPages ?? 1;
-    page += 1;
-  } while (page <= totalPages);
-
-  return allItems;
-}
 function parseSafeDate(dateStr?: string | null, timeStr?: string | null): Date | null {
   if (!dateStr || typeof dateStr !== 'string') return null;
   const trimmed = dateStr.trim();
@@ -166,7 +151,7 @@ export function NewsPage() {
   const [search, setSearch] = useState('');
   const [timeFilter, setTimeFilter] = useState<'all' | 'upcoming' | 'past'>('all');
   const [sortBy, setSortBy] = useState<FeedSort>('date');
-  const [sortDirection, setSortDirection] = useState<FeedSortDirection>('asc');
+  const [sortDirection, setSortDirection] = useState<FeedSortDirection>('desc');
   const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
 
@@ -215,7 +200,6 @@ export function NewsPage() {
     }
   }, [isEventDeepLink, deepEventQuery.data]);
 
-  const [viewMode, setViewMode] = useState<'grid' | 'calendar'>('grid');
   // Formulaire d'inscription manuelle invité
   const [guestName, setGuestName] = useState('');
   const [guestEmail, setGuestEmail] = useState('');
@@ -290,19 +274,44 @@ export function NewsPage() {
     }
   });
 
-  const newsQuery = useQuery({
-    queryKey: ['news', 'unified'],
-    queryFn: () => fetchAllPages<NewsItem>('/news')
+  const newsQuery = useInfiniteQuery({
+    queryKey: ['news', 'unified', sortBy, sortDirection],
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => apiRequest<NewsItem[]>(
+      `/news?page=${pageParam}&limit=9&sortBy=${sortBy}&sortDirection=${sortDirection}`
+    ),
+    getNextPageParam: (lastPage) => {
+      const { page, totalPages } = lastPage.meta ?? {};
+      return page && totalPages && page < totalPages ? page + 1 : undefined;
+    }
   });
 
-  const eventsQuery = useQuery({
-    queryKey: ['events', 'unified'],
-    queryFn: () => fetchAllPages<EventItem>('/events')
+  const eventsQuery = useInfiniteQuery({
+    queryKey: ['events', 'unified', sortBy, sortDirection],
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => apiRequest<EventItem[]>(
+      `/events?page=${pageParam}&limit=9&sortBy=${sortBy}&sortDirection=${sortDirection}`
+    ),
+    getNextPageParam: (lastPage) => {
+      const { page, totalPages } = lastPage.meta ?? {};
+      return page && totalPages && page < totalPages ? page + 1 : undefined;
+    }
   });
 
-  const allNews = newsQuery.data ?? [];
-  const allEvents = eventsQuery.data ?? [];
+  const allNews = newsQuery.data?.pages.flatMap((page) => page.data) ?? [];
+  const allEvents = eventsQuery.data?.pages.flatMap((page) => page.data) ?? [];
+  const newsTotal = newsQuery.data?.pages[0]?.meta?.total ?? allNews.length;
+  const eventsTotal = eventsQuery.data?.pages[0]?.meta?.total ?? allEvents.length;
   const isLoading = newsQuery.isLoading || eventsQuery.isLoading;
+  const hasMore = Boolean(newsQuery.hasNextPage || eventsQuery.hasNextPage);
+  const isLoadingMore = newsQuery.isFetchingNextPage || eventsQuery.isFetchingNextPage;
+
+  const loadMore = () => {
+    const requests = [];
+    if (newsQuery.hasNextPage) requests.push(newsQuery.fetchNextPage());
+    if (eventsQuery.hasNextPage) requests.push(eventsQuery.fetchNextPage());
+    void Promise.all(requests);
+  };
 
   const setTab = (next: FeedTab) => {
     setTimeFilter('all');
@@ -372,7 +381,7 @@ export function NewsPage() {
     });
   }, [activeTab, allNews, allEvents, search, timeFilter, sortBy, sortDirection]);
 
-    const gridFeed = feed;
+  const gridFeed = feed;
 
   return (
     <div className="space-y-8">
@@ -389,13 +398,13 @@ export function NewsPage() {
           <Tabs value={activeTab} onValueChange={(v) => setTab(String(v) as FeedTab)}>
             <TabsList className="h-11 rounded-xl p-1">
               <TabsTrigger value="all" className="gap-1.5 rounded-lg px-4">
-                <Layers className="h-3.5 w-3.5" /> Tout ({allNews.length + allEvents.length})
+                <Layers className="h-3.5 w-3.5" /> Tout ({newsTotal + eventsTotal})
               </TabsTrigger>
               <TabsTrigger value="news" className="gap-1.5 rounded-lg px-4">
-                <Newspaper className="h-3.5 w-3.5" /> Actualités ({allNews.length})
+                <Newspaper className="h-3.5 w-3.5" /> Actualités ({newsTotal})
               </TabsTrigger>
               <TabsTrigger value="events" className="gap-1.5 rounded-lg px-4">
-                <CalendarDays className="h-3.5 w-3.5" /> Événements ({allEvents.length})
+                <CalendarDays className="h-3.5 w-3.5" /> Événements ({eventsTotal})
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -445,33 +454,6 @@ export function NewsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {activeTab === 'events' && (
-              <div className="inline-flex rounded-full border border-zinc-200 bg-zinc-100 p-0.5 dark:border-zinc-800 dark:bg-zinc-800">
-                <button
-                  type="button"
-                  onClick={() => setViewMode('grid')}
-                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                    viewMode === 'grid'
-                      ? 'bg-white text-zinc-900 shadow-xs dark:bg-zinc-900 dark:text-white'
-                      : 'text-zinc-600 dark:text-zinc-400'
-                  }`}
-                >
-                  Grille
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode('calendar')}
-                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                    viewMode === 'calendar'
-                      ? 'bg-red-600 text-white shadow-xs'
-                      : 'text-zinc-600 dark:text-zinc-400'
-                  }`}
-                >
-                  Calendrier
-                </button>
-              </div>
-            )}
-
             <div className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white p-1 dark:border-zinc-700 dark:bg-zinc-900">
               <label className="sr-only" htmlFor="feed-sort">Champ de tri</label>
               <select
@@ -500,10 +482,10 @@ export function NewsPage() {
               type="button"
               onClick={() => {
                 setSortBy('date');
-                setSortDirection('asc');
+                setSortDirection('desc');
               }}
-              aria-label="Réinitialiser le tri par date croissante"
-              title="Réinitialiser le tri par date croissante"
+              aria-label="Réinitialiser le tri par date décroissante"
+              title="Réinitialiser le tri par date décroissante"
               className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-700 transition hover:border-red-300 hover:bg-red-50 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-red-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-red-800 dark:hover:bg-red-950/40 dark:hover:text-red-300"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -554,11 +536,6 @@ export function NewsPage() {
             </Button>
           )}
         </div>
-      ) : activeTab === 'events' && viewMode === 'calendar' ? (
-        <EventMonthCalendar
-          events={feed.filter((entry): entry is Extract<UnifiedItem, { kind: 'event' }> => entry.kind === 'event').map((entry) => entry.item)}
-          onSelectEvent={setSelectedEvent}
-        />
       ) : (
         <div className="space-y-8">
 
@@ -749,6 +726,22 @@ export function NewsPage() {
               );
             })}
           </div>
+        </div>
+      )}
+
+      {!isLoading && !newsQuery.isError && !eventsQuery.isError && hasMore && (
+        <div className="flex flex-col items-center gap-2 pt-2">
+          <Button variant="outline" onClick={loadMore} disabled={isLoadingMore}>
+            {isLoadingMore ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {isLoadingMore ? 'Chargement…' : 'Afficher plus'}
+          </Button>
+          <span className="text-xs text-zinc-500">
+            {activeTab === 'news'
+              ? `${allNews.length} sur ${newsTotal} actualités affichées`
+              : activeTab === 'events'
+                ? `${allEvents.length} sur ${eventsTotal} événements affichés`
+                : `${allNews.length + allEvents.length} sur ${newsTotal + eventsTotal} éléments affichés`}
+          </span>
         </div>
       )}
 
