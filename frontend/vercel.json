@@ -3,7 +3,7 @@
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self' data:; connect-src 'self' https://adei-api-phi.vercel.app https://*.sentry.io https://*.vercel-insights.com; worker-src 'self' blob:; frame-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" },
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self' data:; connect-src 'self' https://adei-api-phi.vercel.app https://adei-api-git-ameliorations-adei-yassir-dhirech-s-projects.vercel.app https://*.sentry.io https://*.vercel-insights.com; worker-src 'self' blob:; frame-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "X-Frame-Options", "value": "DENY" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
@@ -34,14 +34,6 @@
         }
       ],
       "destination": "https://adei-api-phi.vercel.app/api/og/events/:id"
-    },
-    {
-      "source": "/api/:path*",
-      "destination": "https://adei-api-phi.vercel.app/api/:path*"
-    },
-    {
-      "source": "/uploads/:path*",
-      "destination": "https://adei-api-phi.vercel.app/uploads/:path*"
     },
     {
       "source": "/(.*)",
