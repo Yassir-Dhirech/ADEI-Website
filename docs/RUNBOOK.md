@@ -27,8 +27,16 @@
 ### Frontend (Vercel Frontend Project)
 | Variable | Purpose | Notes |
 | :--- | :--- | :--- |
-| `VITE_API_URL` | API base URL override | **Leave UNSET/EMPTY on Vercel** so requests stay same-origin via `/api/*` rewrites in `frontend/vercel.json` (required for Safari/iPhone cookies) |
+| `VITE_API_URL` | API base URL | Set the matching API origin at build time: Production frontend → Production API; Preview frontend → Preview API. The Vercel frontend currently calls the API directly; `frontend/vercel.json` does not define an `/api/*` proxy rewrite. |
 | `VITE_SENTRY_DSN` *(optional)* | Frontend error tracking DSN | Optional Sentry browser reporting |
+
+### Preview Environment Isolation
+
+The API Preview environment must use its own Neon branch and its own `DATABASE_URL`; do not apply one Production database URL to both Production and Preview. Set a separate random `PREVIEW_JWT_SECRET` in Vercel Preview; `server/config/env.ts` uses it only when `VERCEL_ENV=preview`, while Production continues to use `JWT_SECRET`. Set `CORS_ORIGINS` to the exact frontend Preview origin. Keep Production values scoped to Production.
+
+Preview and Production can use the same Cloudinary account only because the API prefixes new Preview media with `adei-preview/` and private Preview media with `adei-private-preview/`. Preview deletion is restricted to those folders, so copied Production media references cannot be deleted from a Preview deployment. Do not remove this guard without replacing it with separate Preview storage credentials.
+
+The API Preview deployment is reachable by the Preview frontend only after its database and storage behavior are isolated. Keep API route authentication and role checks enabled regardless of Vercel Deployment Protection settings.
 
 ---
 
