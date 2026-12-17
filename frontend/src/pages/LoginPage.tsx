@@ -41,11 +41,11 @@ export function LoginPage() {
       {/* Ambient glowing orbs */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -left-12 top-8 h-64 w-64 rounded-full bg-red-600/20 blur-3xl"
+        className="pointer-events-none absolute left-0 top-8 h-64 w-64 rounded-full bg-red-600/20 blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-12 bottom-8 h-64 w-64 rounded-full bg-rose-500/15 blur-3xl"
+        className="pointer-events-none absolute right-0 bottom-8 h-64 w-64 rounded-full bg-rose-500/15 blur-3xl"
       />
 
       <motion.div
@@ -162,7 +162,7 @@ export function LoginPage() {
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
                   aria-label={showPassword ? 'Masquer' : 'Afficher'}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 transition hover:text-zinc-700 dark:hover:text-zinc-200"
+                  className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -170,7 +170,7 @@ export function LoginPage() {
               <div className="flex justify-end">
                 <Link
                   to="/forgot-password"
-                  className="text-xs font-medium text-red-600 hover:underline dark:text-red-400"
+                  className="inline-flex min-h-10 items-center px-1 text-xs font-medium text-red-600 hover:underline dark:text-red-400"
                 >
                   Mot de passe oublié ?
                 </Link>
@@ -206,7 +206,7 @@ export function LoginPage() {
 
           <div className="mt-4 text-center text-xs text-zinc-500">
             Pas encore de compte étudiant ?{' '}
-            <Link to="/register" className="font-bold text-red-600 hover:underline dark:text-red-400">
+            <Link to="/register" className="inline-flex min-h-10 items-center px-1 font-bold text-red-600 hover:underline dark:text-red-400">
               Créer un compte
             </Link>
           </div>
@@ -217,7 +217,7 @@ export function LoginPage() {
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="h-4 w-4 text-emerald-500" /> Session protégée par cookie sécurisé
             </span>
-            <Link to="/" className="font-semibold text-red-600 hover:underline">
+            <Link to="/" className="inline-flex min-h-10 items-center px-1 font-semibold text-red-600 hover:underline">
               ← Retour accueil
             </Link>
           </div>

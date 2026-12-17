@@ -200,7 +200,7 @@ export function FeedbacksPage() {
 
               <p className="text-[11px] leading-relaxed text-zinc-600 dark:text-zinc-400">
                 En envoyant ce message, vous acceptez que vos données soient traitées par l&apos;ADEI pour le suivi de votre demande conformément à la{' '}
-                <Link to="/privacy" className="font-semibold text-red-600 underline hover:text-red-700 dark:text-red-400">
+                <Link to="/privacy" className="inline-flex min-h-10 items-center px-1 font-semibold text-red-600 underline hover:text-red-700 dark:text-red-400">
                   Loi 09-08
                 </Link>
                 .
@@ -240,7 +240,7 @@ export function FeedbacksPage() {
                   key={type}
                   type="button"
                   onClick={() => setFilter(type)}
-                  className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold capitalize transition ${
+                  className={`min-h-10 cursor-pointer rounded-full px-3 py-2 text-xs font-semibold capitalize transition sm:min-h-7 sm:py-1 ${
                     filter === type
                       ? 'bg-red-600 text-white'
                       : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300'
@@ -317,7 +317,7 @@ export function FeedbacksPage() {
                           }
                           likeMutation.mutate(fb.id);
                         }}
-                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                        className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                           likeState?.liked
                             ? 'border-red-500/40 bg-red-500/10 text-red-600'
                             : 'border-zinc-200 text-zinc-500 hover:border-red-400 hover:text-red-600 dark:border-zinc-700 dark:text-zinc-400'

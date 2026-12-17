@@ -100,7 +100,7 @@ export function GlobalSearchDialog({
                       <button
                         type="button"
                         onClick={() => go(`/events/${ev.id}`)}
-                        className="flex w-full items-center justify-between rounded-xl border border-zinc-200/80 px-3.5 py-2.5 text-left transition hover:border-red-500/50 hover:bg-red-50/40 dark:border-zinc-800 dark:hover:bg-red-950/20"
+                        className="flex min-h-11 w-full items-center justify-between rounded-xl border border-zinc-200/80 px-3.5 py-2.5 text-left transition hover:border-red-500/50 hover:bg-red-50/40 dark:border-zinc-800 dark:hover:bg-red-950/20"
                       >
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold">{ev.title}</p>
@@ -127,7 +127,7 @@ export function GlobalSearchDialog({
                       <button
                         type="button"
                         onClick={() => go(`/news/${n.id}`)}
-                        className="flex w-full items-center justify-between rounded-xl border border-zinc-200/80 px-3.5 py-2.5 text-left transition hover:border-red-500/50 hover:bg-red-50/40 dark:border-zinc-800 dark:hover:bg-red-950/20"
+                        className="flex min-h-11 w-full items-center justify-between rounded-xl border border-zinc-200/80 px-3.5 py-2.5 text-left transition hover:border-red-500/50 hover:bg-red-50/40 dark:border-zinc-800 dark:hover:bg-red-950/20"
                       >
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold">{n.title}</p>
@@ -152,7 +152,7 @@ export function GlobalSearchDialog({
                       <button
                         type="button"
                         onClick={() => go('/clubs')}
-                        className="flex w-full items-center justify-between rounded-xl border border-zinc-200/80 px-3.5 py-2.5 text-left transition hover:border-red-500/50 hover:bg-red-50/40 dark:border-zinc-800 dark:hover:bg-red-950/20"
+                        className="flex min-h-11 w-full items-center justify-between rounded-xl border border-zinc-200/80 px-3.5 py-2.5 text-left transition hover:border-red-500/50 hover:bg-red-50/40 dark:border-zinc-800 dark:hover:bg-red-950/20"
                       >
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold">{c.club}</p>
@@ -178,7 +178,7 @@ export function GlobalSearchDialog({
                         href={d.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-center justify-between rounded-xl border border-zinc-200/80 px-3.5 py-2.5 transition hover:border-red-500/50 hover:bg-red-50/40 dark:border-zinc-800 dark:hover:bg-red-950/20"
+                        className="flex min-h-11 items-center justify-between rounded-xl border border-zinc-200/80 px-3.5 py-2.5 transition hover:border-red-500/50 hover:bg-red-50/40 dark:border-zinc-800 dark:hover:bg-red-950/20"
                       >
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold">{d.label}</p>

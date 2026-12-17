@@ -267,7 +267,7 @@ export function EnsaPage() {
             type="button"
             onClick={() => setMainFilter('prepa')}
             className={cn(
-              "rounded-lg px-3.5 py-1.5 text-xs font-semibold transition",
+              "min-h-10 rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:min-h-7 sm:py-1.5",
               mainFilter === 'prepa'
                 ? "bg-white text-zinc-900 shadow-xs dark:bg-zinc-900 dark:text-zinc-50"
                 : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
@@ -284,7 +284,7 @@ export function EnsaPage() {
               setCiYearFilter('1A');
             }}
             className={cn(
-              "rounded-lg px-3.5 py-1.5 text-xs font-semibold transition",
+              "min-h-10 rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:min-h-7 sm:py-1.5",
               mainFilter === 'ci'
                 ? "bg-red-600 text-white shadow-xs font-bold"
                 : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
@@ -308,7 +308,7 @@ export function EnsaPage() {
                   type="button"
                   onClick={() => setCiYearFilter('1A')}
                   className={cn(
-                    "rounded-lg px-2.5 py-1 text-xs font-bold transition",
+                    "min-h-10 rounded-lg px-2.5 py-2 text-xs font-bold transition sm:min-h-7 sm:py-1",
                     ciYearFilter === '1A'
                       ? "bg-white text-red-600 shadow-xs dark:bg-zinc-900 dark:text-red-400"
                       : "text-zinc-600 hover:bg-zinc-200/60 dark:text-zinc-300 dark:hover:bg-zinc-700/60"
@@ -321,7 +321,7 @@ export function EnsaPage() {
                   type="button"
                   onClick={() => setCiYearFilter('2A')}
                   className={cn(
-                    "rounded-lg px-2.5 py-1 text-xs font-bold transition",
+                    "min-h-10 rounded-lg px-2.5 py-2 text-xs font-bold transition sm:min-h-7 sm:py-1",
                     ciYearFilter === '2A'
                       ? "bg-white text-red-600 shadow-xs dark:bg-zinc-900 dark:text-red-400"
                       : "text-zinc-600 hover:bg-zinc-200/60 dark:text-zinc-300 dark:hover:bg-zinc-700/60"
@@ -334,7 +334,7 @@ export function EnsaPage() {
                   type="button"
                   onClick={() => setCiYearFilter('3A')}
                   className={cn(
-                    "rounded-lg px-2.5 py-1 text-xs font-bold transition",
+                    "min-h-10 rounded-lg px-2.5 py-2 text-xs font-bold transition sm:min-h-7 sm:py-1",
                     ciYearFilter === '3A'
                       ? "bg-white text-red-600 shadow-xs dark:bg-zinc-900 dark:text-red-400"
                       : "text-zinc-600 hover:bg-zinc-200/60 dark:text-zinc-300 dark:hover:bg-zinc-700/60"
@@ -540,7 +540,7 @@ export function EnsaPage() {
                   variant="outline"
                   size="sm"
                   onClick={() => setSelectedCard(card)}
-                  className="gap-1.5 rounded-xl border-zinc-200 text-xs font-bold hover:border-red-500/60 hover:text-red-600 dark:border-zinc-800"
+                  className="min-h-10 gap-1.5 rounded-xl border-zinc-200 text-xs font-bold hover:border-red-500/60 hover:text-red-600 sm:min-h-7 dark:border-zinc-800"
                 >
                   <Info className="h-3.5 w-3.5" />
                   Plus de détails
