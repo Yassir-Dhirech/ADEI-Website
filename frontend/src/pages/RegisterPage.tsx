@@ -396,11 +396,11 @@ export function RegisterPage() {
       {/* Ambient glowing orbs */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -left-12 top-8 h-64 w-64 rounded-full bg-red-600/20 blur-3xl"
+        className="pointer-events-none absolute left-0 top-8 h-64 w-64 rounded-full bg-red-600/20 blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-12 bottom-8 h-64 w-64 rounded-full bg-rose-500/15 blur-3xl"
+        className="pointer-events-none absolute right-0 bottom-8 h-64 w-64 rounded-full bg-rose-500/15 blur-3xl"
       />
 
       <motion.div
@@ -576,7 +576,7 @@ export function RegisterPage() {
                           placeholder="ex: El Amrani"
                           value={nom}
                           onChange={(e) => setNom(e.target.value)}
-                          className="h-9 rounded-xl pl-9 text-xs"
+                          className="h-11 rounded-xl pl-9 text-xs sm:h-9"
                         />
                       </div>
                     </div>
@@ -591,7 +591,7 @@ export function RegisterPage() {
                           placeholder="ex: Youssef"
                           value={prenom}
                           onChange={(e) => setPrenom(e.target.value)}
-                          className="h-9 rounded-xl pl-9 text-xs"
+                          className="h-11 rounded-xl pl-9 text-xs sm:h-9"
                         />
                       </div>
                     </div>
@@ -610,7 +610,7 @@ export function RegisterPage() {
                           placeholder="nom@usmba.ac.ma ou gmail"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
-                          className="h-9 rounded-xl pl-9 text-xs"
+                          className="h-11 rounded-xl pl-9 text-xs sm:h-9"
                         />
                       </div>
                     </div>
@@ -625,7 +625,7 @@ export function RegisterPage() {
                           placeholder="ex: 0612345678"
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
-                          className="h-9 rounded-xl pl-9 text-xs"
+                          className="h-11 rounded-xl pl-9 text-xs sm:h-9"
                         />
                       </div>
                     </div>
@@ -646,12 +646,12 @@ export function RegisterPage() {
                           placeholder="••••••••••••"
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
-                          className="h-9 rounded-xl pl-9 pr-9 text-xs"
+                          className="h-11 rounded-xl pl-9 pr-9 text-xs sm:h-9"
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword((v) => !v)}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
+                          className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
                         >
                           {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                         </button>
@@ -669,7 +669,7 @@ export function RegisterPage() {
                           placeholder="••••••••••••"
                           value={confirmPassword}
                           onChange={(e) => setConfirmPassword(e.target.value)}
-                          className="h-9 rounded-xl pl-9 text-xs"
+                          className="h-11 rounded-xl pl-9 text-xs sm:h-9"
                         />
                       </div>
                     </div>
@@ -772,7 +772,7 @@ export function RegisterPage() {
                             id="reg-annee"
                             value={annee}
                             onChange={(e) => setAnnee(e.target.value)}
-                            className="h-9 w-full rounded-xl border border-zinc-200 bg-white px-3 text-xs font-medium outline-none focus:border-red-500 dark:border-zinc-800 dark:bg-zinc-950"
+                            className="h-11 w-full rounded-xl border border-zinc-200 bg-white px-3 text-xs font-medium outline-none focus:border-red-500 sm:h-9 dark:border-zinc-800 dark:bg-zinc-950"
                           >
                             {ANNEES_ETUDES.map((a) => (
                               <option key={a.id} value={a.id}>
@@ -793,7 +793,7 @@ export function RegisterPage() {
                               id="reg-subdivision"
                               value={cpSection}
                               onChange={(e) => setCpSection(e.target.value)}
-                              className="h-9 w-full rounded-xl border border-zinc-200 bg-white px-3 text-xs font-medium outline-none focus:border-red-500 dark:border-zinc-800 dark:bg-zinc-950"
+                              className="h-11 w-full rounded-xl border border-zinc-200 bg-white px-3 text-xs font-medium outline-none focus:border-red-500 sm:h-9 dark:border-zinc-800 dark:bg-zinc-950"
                             >
                               {CP_SECTIONS.map((s) => (
                                 <option key={s} value={s}>
@@ -806,7 +806,7 @@ export function RegisterPage() {
                               id="reg-subdivision"
                               value={ingFiliere}
                               onChange={(e) => setIngFiliere(e.target.value)}
-                              className="h-9 w-full rounded-xl border border-zinc-200 bg-white px-3 text-xs font-medium outline-none focus:border-red-500 dark:border-zinc-800 dark:bg-zinc-950"
+                              className="h-11 w-full rounded-xl border border-zinc-200 bg-white px-3 text-xs font-medium outline-none focus:border-red-500 sm:h-9 dark:border-zinc-800 dark:bg-zinc-950"
                             >
                               {ING_FILIERES.map((f) => (
                                 <option key={f} value={f}>
@@ -827,7 +827,7 @@ export function RegisterPage() {
                             id="reg-club"
                             value={selectedClub}
                             onChange={(e) => setSelectedClub(e.target.value)}
-                            className="h-9 w-full rounded-xl border border-amber-500/40 bg-white px-3 text-xs font-medium outline-none focus:border-amber-500 dark:border-amber-900 dark:bg-zinc-950"
+                            className="h-11 w-full rounded-xl border border-amber-500/40 bg-white px-3 text-xs font-medium outline-none focus:border-amber-500 sm:h-9 dark:border-amber-900 dark:bg-zinc-950"
                           >
                             {availableClubs.map((club) => (
                               <option key={club} value={club}>
@@ -850,7 +850,7 @@ export function RegisterPage() {
                           id="reg-alumni-promo"
                           value={promo}
                           onChange={(e) => setPromo(e.target.value)}
-                          className="h-9 w-full rounded-xl border border-zinc-200 bg-white px-3 text-xs outline-none focus:border-red-500 dark:border-zinc-800 dark:bg-zinc-950"
+                          className="h-11 w-full rounded-xl border border-zinc-200 bg-white px-3 text-xs outline-none focus:border-red-500 sm:h-9 dark:border-zinc-800 dark:bg-zinc-950"
                         >
                           {PROMOS.map((p) => (
                             <option key={p} value={p}>
@@ -866,7 +866,7 @@ export function RegisterPage() {
                           id="reg-alumni-filiere"
                           value={alumniFiliere}
                           onChange={(e) => setAlumniFiliere(e.target.value)}
-                          className="h-9 w-full rounded-xl border border-zinc-200 bg-white px-3 text-xs outline-none focus:border-red-500 dark:border-zinc-800 dark:bg-zinc-950"
+                          className="h-11 w-full rounded-xl border border-zinc-200 bg-white px-3 text-xs outline-none focus:border-red-500 sm:h-9 dark:border-zinc-800 dark:bg-zinc-950"
                         >
                           {ING_FILIERES.map((f) => (
                             <option key={f} value={f}>
@@ -1054,7 +1054,7 @@ export function RegisterPage() {
           <div className="flex items-center justify-between text-xs text-zinc-500">
             <span>
               Déjà inscrit ?{' '}
-              <Link to="/login" className="font-semibold text-red-600 hover:underline">
+              <Link to="/login" className="inline-flex min-h-10 items-center px-1 font-semibold text-red-600 hover:underline">
                 Se connecter
               </Link>
             </span>

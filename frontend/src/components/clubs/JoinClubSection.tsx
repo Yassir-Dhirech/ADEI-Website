@@ -97,7 +97,7 @@ export function JoinClubSection({ club }: { club: ClubItem }) {
             type="button"
             size="sm"
             onClick={() => setOpenForm(true)}
-            className="gap-1.5 bg-red-600 text-xs font-semibold text-white hover:bg-red-700"
+            className="min-h-11 gap-1.5 bg-red-600 text-xs font-semibold text-white hover:bg-red-700 sm:min-h-7"
           >
             <UserPlus className="h-3.5 w-3.5" aria-hidden="true" /> Postuler
           </Button>
@@ -294,7 +294,7 @@ function GuestClubApplicationForm({ club }: { club: ClubItem }) {
           <p className="text-sm font-bold text-zinc-900 dark:text-zinc-100">Envie de rejoindre {club.club} ?</p>
           <p className="text-xs text-zinc-600 dark:text-zinc-400">Vous pouvez candidater avec ou sans compte étudiant.</p>
         </div>
-        {!openForm && <Button type="button" size="sm" onClick={() => setOpenForm(true)} className="gap-1.5 bg-red-600 text-xs font-semibold text-white hover:bg-red-700"><UserPlus className="h-3.5 w-3.5" aria-hidden="true" /> Candidater sans compte</Button>}
+        {!openForm && <Button type="button" size="sm" onClick={() => setOpenForm(true)} className="min-h-11 gap-1.5 bg-red-600 text-xs font-semibold text-white hover:bg-red-700 sm:min-h-7"><UserPlus className="h-3.5 w-3.5" aria-hidden="true" /> Candidater sans compte</Button>}
       </div>
 
       {openForm && (
@@ -368,7 +368,7 @@ function GuestClubApplicationForm({ club }: { club: ClubItem }) {
           <div className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden" aria-hidden="true"><label htmlFor={`guest-website-${club.id}`}>Ne pas remplir</label><input id={`guest-website-${club.id}`} name="website" type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(event) => setWebsite(event.target.value)} /></div>
 
           <div className="rounded-xl border border-zinc-200 bg-white/70 p-3 dark:border-zinc-800 dark:bg-zinc-950/60">
-            <label htmlFor={`guest-consent-${club.id}`} className="flex cursor-pointer items-start gap-2 text-xs leading-relaxed text-zinc-700 dark:text-zinc-300"><input id={`guest-consent-${club.id}`} type="checkbox" required checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-0.5 h-4 w-4 accent-red-600" /><span>J’accepte que mon prénom et mon nom, mon téléphone, ma filière et ma classe, le rôle demandé et mon message de motivation soient transmis à la présidence de ce club uniquement pour examiner ma candidature. Ces informations ne seront pas affichées publiquement. <Link to="/privacy" className="font-semibold underline hover:text-red-600">Politique de confidentialité</Link>.</span></label>
+            <label htmlFor={`guest-consent-${club.id}`} className="flex cursor-pointer items-start gap-2 text-xs leading-relaxed text-zinc-700 dark:text-zinc-300"><input id={`guest-consent-${club.id}`} type="checkbox" required checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-red-600" /><span>J’accepte que mon prénom et mon nom, mon téléphone, ma filière et ma classe, le rôle demandé et mon message de motivation soient transmis à la présidence de ce club uniquement pour examiner ma candidature. Ces informations ne seront pas affichées publiquement. <Link to="/privacy" className="font-semibold underline hover:text-red-600">Politique de confidentialité</Link>.</span></label>
           </div>
           {formError && <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-400">{formError}</p>}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><Button type="button" variant="outline" className="min-h-11" onClick={() => setOpenForm(false)}>Annuler</Button><Button type="submit" size="sm" disabled={guestMutation.isPending || filieresQuery.isLoading || filieresQuery.isError} className="min-h-11 gap-1.5 bg-red-600 text-white hover:bg-red-700">{guestMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />} Envoyer ma candidature</Button></div>

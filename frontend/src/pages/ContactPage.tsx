@@ -41,10 +41,10 @@ export function ContactPage() {
             </a>
           </div>
           <div className="relative flex flex-wrap gap-3 border-t border-zinc-200 pt-4 text-sm font-semibold dark:border-zinc-800">
-            <Link to="/feedbacks" className="inline-flex items-center gap-1.5 text-red-600 hover:underline dark:text-red-400">
+            <Link to="/feedbacks" className="inline-flex min-h-10 items-center gap-1.5 px-1 text-red-600 hover:underline dark:text-red-400">
               Boîte à idées <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
-            <Link to="/privacy" className="inline-flex items-center gap-1.5 text-zinc-700 hover:text-red-600 dark:text-zinc-300">
+            <Link to="/privacy" className="inline-flex min-h-10 items-center gap-1.5 px-1 text-zinc-700 hover:text-red-600 dark:text-zinc-300">
               <ShieldCheck className="h-4 w-4" aria-hidden="true" /> Confidentialité
             </Link>
           </div>
@@ -69,7 +69,7 @@ export function ContactPage() {
             <p className="text-sm text-zinc-700 dark:text-zinc-300">
               Consultez les clubs ou partagez une suggestion avec le bureau.
             </p>
-            <Link to="/clubs" className="inline-flex items-center gap-1.5 text-sm font-semibold text-red-600 hover:underline dark:text-red-400">
+            <Link to="/clubs" className="inline-flex min-h-10 items-center gap-1.5 px-1 text-sm font-semibold text-red-600 hover:underline dark:text-red-400">
               <Users className="h-4 w-4" aria-hidden="true" /> Annuaire des clubs <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </Card>

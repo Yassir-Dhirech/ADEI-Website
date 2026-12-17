@@ -184,7 +184,7 @@ export function Modal({
               type="button"
               onClick={onClose}
               aria-label="Fermer la fenêtre"
-              className="inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white"
+              className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 sm:min-h-9 sm:min-w-9 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white"
             >
               <X className="h-5 w-5" aria-hidden="true" />
             </button>

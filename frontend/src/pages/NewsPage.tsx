@@ -396,15 +396,15 @@ export function NewsPage() {
       <div className="space-y-4 rounded-3xl border border-zinc-200/80 bg-white/90 p-4 shadow-sm backdrop-blur dark:border-zinc-800/80 dark:bg-zinc-900/80 sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <Tabs value={activeTab} onValueChange={(v) => setTab(String(v) as FeedTab)}>
-            <TabsList className="h-11 rounded-xl p-1">
-              <TabsTrigger value="all" className="gap-1.5 rounded-lg px-4">
-                <Layers className="h-3.5 w-3.5" /> Tout ({newsTotal + eventsTotal})
+            <TabsList className="h-11 w-full rounded-xl p-1 sm:w-fit">
+              <TabsTrigger value="all" aria-label={`Tout (${newsTotal + eventsTotal})`} className="min-h-10 min-w-0 gap-1 rounded-lg px-1.5 text-[11px] sm:min-h-0 sm:gap-1.5 sm:px-4 sm:text-sm">
+                <Layers className="hidden h-3.5 w-3.5 sm:block" /> Tout <span className="hidden sm:inline">({newsTotal + eventsTotal})</span>
               </TabsTrigger>
-              <TabsTrigger value="news" className="gap-1.5 rounded-lg px-4">
-                <Newspaper className="h-3.5 w-3.5" /> Actualités ({newsTotal})
+              <TabsTrigger value="news" aria-label={`Actualités (${newsTotal})`} className="min-h-10 min-w-0 gap-1 rounded-lg px-1.5 text-[11px] sm:min-h-0 sm:gap-1.5 sm:px-4 sm:text-sm">
+                <Newspaper className="hidden h-3.5 w-3.5 sm:block" /> <span className="sm:hidden">Actus</span><span className="hidden sm:inline">Actualités ({newsTotal})</span>
               </TabsTrigger>
-              <TabsTrigger value="events" className="gap-1.5 rounded-lg px-4">
-                <CalendarDays className="h-3.5 w-3.5" /> Événements ({eventsTotal})
+              <TabsTrigger value="events" aria-label={`Événements (${eventsTotal})`} className="min-h-10 min-w-0 gap-1 rounded-lg px-1.5 text-[11px] sm:min-h-0 sm:gap-1.5 sm:px-4 sm:text-sm">
+                <CalendarDays className="hidden h-3.5 w-3.5 sm:block" /> Événements <span className="hidden sm:inline">({eventsTotal})</span>
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -731,7 +731,7 @@ export function NewsPage() {
 
       {!isLoading && !newsQuery.isError && !eventsQuery.isError && hasMore && (
         <div className="flex flex-col items-center gap-2 pt-2">
-          <Button variant="outline" onClick={loadMore} disabled={isLoadingMore}>
+          <Button variant="outline" onClick={loadMore} disabled={isLoadingMore} className="min-h-10">
             {isLoadingMore ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {isLoadingMore ? 'Chargement…' : 'Afficher plus'}
           </Button>
@@ -922,7 +922,7 @@ export function NewsPage() {
                   </div>
                   <Link
                     to={`/login?redirect=/news?tab=events`}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-red-600 px-3.5 text-xs font-bold text-white shadow-sm transition hover:bg-red-700 shrink-0 self-start sm:self-auto"
+                    className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-red-600 px-3.5 text-xs font-bold text-white shadow-sm transition hover:bg-red-700 shrink-0 self-start sm:h-9 sm:self-auto"
                   >
                     <Ticket className="h-3.5 w-3.5" /> Se connecter pour s'inscrire en 1 clic
                   </Link>
@@ -941,7 +941,7 @@ export function NewsPage() {
                         value={guestName}
                         onChange={(e) => setGuestName(e.target.value)}
                         placeholder="Ex: Mohammed Amine"
-                        className="h-9 rounded-xl text-xs bg-white dark:bg-zinc-900"
+                        className="h-11 rounded-xl text-xs bg-white sm:h-9 dark:bg-zinc-900"
                       />
                     </div>
 
@@ -953,7 +953,7 @@ export function NewsPage() {
                         value={guestEmail}
                         onChange={(e) => setGuestEmail(e.target.value)}
                         placeholder="etudiant@usmba.ac.ma"
-                        className="h-9 rounded-xl text-xs bg-white dark:bg-zinc-900"
+                        className="h-11 rounded-xl text-xs bg-white sm:h-9 dark:bg-zinc-900"
                       />
                     </div>
 
@@ -964,7 +964,7 @@ export function NewsPage() {
                         value={guestPhone}
                         onChange={(e) => setGuestPhone(e.target.value)}
                         placeholder="06 12 34 56 78"
-                        className="h-9 rounded-xl text-xs bg-white dark:bg-zinc-900"
+                        className="h-11 rounded-xl text-xs bg-white sm:h-9 dark:bg-zinc-900"
                       />
                     </div>
 
@@ -974,7 +974,7 @@ export function NewsPage() {
                         id="guest-filiere"
                         value={guestFiliere}
                         onChange={(e) => setGuestFiliere(e.target.value)}
-                        className="w-full h-9 rounded-xl border border-zinc-200 bg-white px-3 text-xs dark:border-zinc-800 dark:bg-zinc-900 focus:outline-none focus:ring-1 focus:ring-red-500"
+                        className="w-full h-11 rounded-xl border border-zinc-200 bg-white px-3 text-xs dark:border-zinc-800 dark:bg-zinc-900 focus:outline-none focus:ring-1 focus:ring-red-500 sm:h-9"
                       >
                         <option value="CP 1">Cycle Préparatoire — CP 1</option>
                         <option value="CP 2">Cycle Préparatoire — CP 2</option>
@@ -995,7 +995,7 @@ export function NewsPage() {
                           id="guest-cndp-consent"
                           checked={guestConsent}
                           onChange={(e) => setGuestConsent(e.target.checked)}
-                          className="mt-0.5 h-3.5 w-3.5 rounded border-zinc-300 text-red-600 focus:ring-red-500 cursor-pointer"
+                          className="mt-0.5 h-5 w-5 shrink-0 rounded border-zinc-300 text-red-600 focus:ring-red-500 cursor-pointer"
                         />
                         <label htmlFor="guest-cndp-consent" className="text-[11px] leading-tight text-zinc-700 dark:text-zinc-300 select-none cursor-pointer">
                           J'accepte le traitement de mes coordonnées pour la gestion de cet événement (Loi 09-08).
@@ -1030,7 +1030,7 @@ export function NewsPage() {
                           }
                         });
                       }}
-                      className="h-9 gap-1.5 rounded-xl bg-red-600 px-4 text-xs font-bold text-white hover:bg-red-700"
+                      className="h-11 gap-1.5 rounded-xl bg-red-600 px-4 text-xs font-bold text-white hover:bg-red-700 sm:h-9"
                     >
                       {guestRegisterMutation.isPending ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -1050,7 +1050,7 @@ export function NewsPage() {
                 href={buildGoogleCalendarUrl(selectedEvent)}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
               >
                 <CalendarPlus className="h-4 w-4 text-red-600" aria-hidden="true" />
                 Ajouter à Google Agenda
