@@ -437,7 +437,7 @@ export function NewsPage() {
                   key={tab.id}
                   type="button"
                   onClick={() => setTimeFilter(tab.id as 'all' | 'upcoming' | 'past')}
-                  className={`cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold transition ${
+                  className={`min-h-10 cursor-pointer rounded-full px-3.5 py-2 text-xs font-semibold transition sm:min-h-7 sm:py-1 ${
                     active
                       ? tab.id === 'past'
                         ? 'bg-zinc-700 text-white shadow-sm dark:bg-zinc-300 dark:text-zinc-950'
@@ -460,7 +460,7 @@ export function NewsPage() {
                 id="feed-sort"
                 value={sortBy}
                 onChange={(event) => setSortBy(event.target.value as FeedSort)}
-                className="h-8 rounded-full bg-transparent px-2 text-xs font-semibold text-zinc-700 outline-none focus-visible:ring-2 focus-visible:ring-red-500/30 dark:text-zinc-200"
+                className="h-10 rounded-full bg-transparent px-2 text-xs font-semibold text-zinc-700 outline-none focus-visible:ring-2 focus-visible:ring-red-500/30 sm:h-8 dark:text-zinc-200"
               >
                 <option value="date">Date</option>
                 <option value="organizer">Club / organisateur</option>
@@ -472,7 +472,7 @@ export function NewsPage() {
                 onClick={() => setSortDirection((direction) => direction === 'asc' ? 'desc' : 'asc')}
                 aria-label={`Ordre ${sortDirection === 'asc' ? 'croissant' : 'décroissant'}, cliquer pour inverser`}
                 title={`Ordre ${sortDirection === 'asc' ? 'croissant' : 'décroissant'}`}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-bold text-zinc-700 transition hover:bg-red-50 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-red-600 dark:text-zinc-200 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full px-2.5 text-xs font-bold text-zinc-700 transition hover:bg-red-50 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-red-600 sm:h-8 dark:text-zinc-200 dark:hover:bg-red-950/40 dark:hover:text-red-300"
               >
                 {sortDirection === 'asc' ? <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" /> : <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />}
                 {sortDirection === 'asc' ? 'Croissant' : 'Décroissant'}
@@ -486,7 +486,7 @@ export function NewsPage() {
               }}
               aria-label="Réinitialiser le tri par date décroissante"
               title="Réinitialiser le tri par date décroissante"
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-700 transition hover:border-red-300 hover:bg-red-50 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-red-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-red-800 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-700 transition hover:border-red-300 hover:bg-red-50 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-red-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-red-800 dark:hover:bg-red-950/40 dark:hover:text-red-300"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Réinitialiser le tri</span>
