@@ -19,7 +19,7 @@ jobs:
         image: postgres:16-alpine
         env:
           POSTGRES_USER: adei_pg_user
-          POSTGRES_PASSWORD: replace_database_password
+          POSTGRES_PASSWORD: change_me_postgres_password
           POSTGRES_DB: adei_test
         ports:
           - 5432:5432
@@ -40,8 +40,8 @@ jobs:
       DB_PORT: 5432
       DB_NAME: adei_test
       DB_USER: adei_pg_user
-      DB_PASSWORD: replace_database_password
-      JWT_SECRET: replace_jwt_secret
+      DB_PASSWORD: change_me_postgres_password
+      JWT_SECRET: super_secure_ci_jwt_secret_key_minimum_32_characters_long
       CORS_ORIGINS: http://localhost:3000,http://localhost:3001
       ADMIN_USERNAME: ci_admin
       ADMIN_EMAIL: ci_admin@adei-ensaf.ma
