@@ -260,8 +260,8 @@ export function Layout() {
                     onClick={() => setMobileOpen(false)}
                     className={({ isActive }) =>
                       isActive
-                        ? 'rounded-xl bg-red-500/10 px-3 py-2 text-sm font-semibold text-red-700 dark:text-red-400'
-                        : 'rounded-xl px-3 py-2 text-sm font-medium text-zinc-700 dark:text-zinc-300'
+                        ? 'flex min-h-11 items-center rounded-xl bg-red-500/10 px-3 py-2.5 text-sm font-semibold text-red-700 dark:text-red-400'
+                        : 'flex min-h-11 items-center rounded-xl px-3 py-2.5 text-sm font-medium text-zinc-700 dark:text-zinc-300'
                     }
                   >
                     {item.label}
@@ -277,7 +277,7 @@ export function Layout() {
                       <Link
                         to="/profile"
                         onClick={() => setMobileOpen(false)}
-                        className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                        className="flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
                       >
                         <UserIcon className="h-4 w-4 text-zinc-500" aria-hidden="true" /> Mon Profil
                       </Link>
@@ -285,7 +285,7 @@ export function Layout() {
                         <Link
                           to="/president/dashboard"
                           onClick={() => setMobileOpen(false)}
-                          className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-amber-700 hover:bg-amber-500/10 dark:text-amber-400"
+                        className="flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-amber-700 hover:bg-amber-500/10 dark:text-amber-400"
                         >
                           <Crown className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-hidden="true" /> Espace Club
                         </Link>
@@ -294,7 +294,7 @@ export function Layout() {
                         <Link
                           to="/admin"
                           onClick={() => setMobileOpen(false)}
-                          className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
+                        className="flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
                         >
                           <Shield className="h-4 w-4 text-red-600 dark:text-red-400" aria-hidden="true" /> Dashboard Admin
                         </Link>
@@ -302,7 +302,7 @@ export function Layout() {
                       <button
                         type="button"
                         onClick={() => toggleTheme()}
-                        className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                        className="flex min-h-11 items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
                       >
                         <span className="flex items-center gap-2">
                           {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-500" aria-hidden="true" /> : <Moon className="h-4 w-4 text-zinc-500" aria-hidden="true" />}
@@ -313,20 +313,20 @@ export function Layout() {
                       <button
                         type="button"
                         onClick={() => { setMobileOpen(false); void logout(); }}
-                        className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                        className="flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
                       >
                         <LogOut className="h-4 w-4" aria-hidden="true" /> Déconnexion
                       </button>
                     </>
                   ) : (
                     <>
-                      <Link to="/login" onClick={() => setMobileOpen(false)} className="w-full rounded-xl bg-red-600 py-2.5 text-center text-sm font-semibold text-white">
+                      <Link to="/login" onClick={() => setMobileOpen(false)} className="flex min-h-11 w-full items-center justify-center rounded-xl bg-red-600 py-2.5 text-sm font-semibold text-white">
                         Connexion
                       </Link>
                       <button
                         type="button"
                         onClick={() => toggleTheme()}
-                        className="mt-1 flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                        className="mt-1 flex min-h-11 items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
                       >
                         <span className="flex items-center gap-2">
                           {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-500" aria-hidden="true" /> : <Moon className="h-4 w-4 text-zinc-500" aria-hidden="true" />}
