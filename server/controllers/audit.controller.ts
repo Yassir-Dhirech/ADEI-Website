@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+const logger = require('../utils/logger');
 import * as auditService from '../services/audit.service';
 import { sendSuccess, sendError } from '../utils/response';
 
@@ -27,7 +28,7 @@ export const getAuditLogs = async (req: Request, res: Response) => {
 
     return sendSuccess(res, result);
   } catch (err) {
-    console.error('Error fetching audit logs:', err);
+    logger.error('Error fetching audit logs', err);
     return sendError(res, 500, 'SERVER_ERROR', 'Erreur lors de la récupération du journal d audit');
   }
 };

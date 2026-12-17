@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+const logger = require('../utils/logger');
 import * as clubsService from '../services/clubs.service';
 import { Club } from '../models';
 import { sendSuccess, sendError } from '../utils/response';
@@ -9,7 +10,7 @@ export const getAll = async (req: Request, res: Response) => {
     const data = await clubsService.listClubs(req.user?.role === 'admin');
     return sendSuccess(res, data, { meta: { total: data.length } });
   } catch (err) {
-    console.error('[clubs.controller.getAll error]:', err);
+    logger.error('[clubs.controller.getAll error]', err);
     return sendError(res, 500, 'SERVER_ERROR', 'Impossible de récupérer les clubs pour le moment.');
   }
 };
@@ -19,7 +20,7 @@ export const create = async (req: Request, res: Response) => {
     const club = await clubsService.createClub(req.body, req.file);
     return sendSuccess(res, club, { status: 201, message: 'Club créé avec succès!' });
   } catch (err) {
-    console.error('[clubs.controller.create error]:', err);
+    logger.error('[clubs.controller.create error]', err);
     return sendError(res, 500, 'SERVER_ERROR', 'Impossible de créer le club pour le moment.');
   }
 };

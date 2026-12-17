@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { PRIVATE_UPLOAD_DIR, safeDeleteUpload } from '../config/upload';
+const logger = require('../utils/logger');
 
 const PRIVATE_REF_PREFIX = 'adei-private:v1:';
 const PUBLIC_PREVIEW_FOLDER = 'adei-preview';
@@ -118,7 +119,7 @@ class CloudinaryStorageProvider implements IStorageProvider {
         publicId: result.public_id
       };
     } catch (error) {
-      console.error('❌ Échec du téléversement Cloudinary:', error);
+      logger.error('Échec du téléversement Cloudinary', error);
       return { url: `/uploads/${file.filename}` };
     }
   }
@@ -163,7 +164,7 @@ class CloudinaryStorageProvider implements IStorageProvider {
           const cloudinary = require('cloudinary').v2;
           cloudinary.config({ cloud_name: process.env.CLOUDINARY_CLOUD_NAME, api_key: process.env.CLOUDINARY_API_KEY, api_secret: process.env.CLOUDINARY_API_SECRET });
           await cloudinary.uploader.destroy(privateReference.publicId, { resource_type: privateReference.resourceType, type: 'authenticated' });
-        } catch (err) { console.error('⚠️ Erreur lors de la suppression du fichier privé Cloudinary:', err); }
+        } catch (err) { logger.error('Erreur lors de la suppression du fichier privé Cloudinary', err); }
       }
       return;
     }
@@ -185,7 +186,7 @@ class CloudinaryStorageProvider implements IStorageProvider {
           cloudinary.config({ cloud_name: process.env.CLOUDINARY_CLOUD_NAME, api_key: process.env.CLOUDINARY_API_KEY, api_secret: process.env.CLOUDINARY_API_SECRET });
           await cloudinary.uploader.destroy(publicId);
         } catch (err) {
-          console.error('⚠️ Erreur lors de la suppression du fichier Preview Cloudinary:', err);
+          logger.error('Erreur lors de la suppression du fichier Preview Cloudinary', err);
         }
         return;
       }
@@ -196,7 +197,7 @@ class CloudinaryStorageProvider implements IStorageProvider {
           await cloudinary.uploader.destroy(matches[1]);
         }
       } catch (err) {
-        console.error('⚠️ Erreur lors de la suppression sur Cloudinary:', err);
+      logger.error('Erreur lors de la suppression sur Cloudinary', err);
       }
     }
   }

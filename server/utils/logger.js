@@ -36,8 +36,15 @@ const logger = {
   },
 
   // Log de warning
-  warn: (message) => {
+  warn: (message, error = null) => {
     console.warn(`[WARNING] ${message}`);
+    if (error) {
+      if (isProduction) {
+        console.warn('[ERROR DETAILS HIDDEN IN PRODUCTION]');
+      } else {
+        console.warn(error);
+      }
+    }
   }
 };
 

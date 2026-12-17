@@ -1,4 +1,5 @@
 import { Op } from 'sequelize';
+const logger = require('../utils/logger');
 import { AuditLog, User } from '../models';
 import { escapeLikePattern } from '../utils/sanitize';
 
@@ -82,7 +83,7 @@ export async function logAction(params: LogActionParams): Promise<AuditLog | nul
       userAgent: params.userAgent || null
     });
   } catch (err) {
-    console.error('[AuditLog Error]:', err);
+    logger.error('[AuditLog Error]', err);
     if (params.strict) {
       throw err; // Propage l'erreur pour faire échouer les opérations critiques (ROSTER_EXPORT, rôle, etc.)
     }

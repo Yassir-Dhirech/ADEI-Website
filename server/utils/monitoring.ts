@@ -32,22 +32,24 @@ export async function reportServerError(error: Error, context = ''): Promise<voi
   if (!parsed) return;
 
   try {
+    const safeName = /^[A-Za-z0-9_]{1,64}$/.test(error.name) ? error.name : 'Error';
+    const message = env.isProduction ? 'Unexpected server error' : error.message;
     const payload = {
       level: 'error',
       platform: 'node',
       environment: env.NODE_ENV,
-      message: `${context ? `[${context}] ` : ''}${error.message}`,
+      message: `${context ? `[${context}] ` : ''}${message}`,
       exception: {
         values: [
           {
-            type: error.name || 'Error',
-            value: error.message
+            type: safeName,
+            value: message
           }
         ]
       },
       extra: {
         context,
-        stack: error.stack
+        ...(env.isProduction ? {} : { stack: error.stack })
       }
     };
 

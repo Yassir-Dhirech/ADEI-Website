@@ -1,6 +1,7 @@
 import nodemailer from 'nodemailer';
 import jwt from 'jsonwebtoken';
 import env from '../config/env';
+const logger = require('../utils/logger');
 
 export function escapeEmailHtml(text: string): string {
   return String(text || '')
@@ -88,7 +89,7 @@ export async function sendInstitutionalEmail(params: {
     });
     return true;
   } catch (err) {
-    console.error('[sendInstitutionalEmail error]:', err instanceof Error ? err.message : err);
+    logger.error('[sendInstitutionalEmail error]', err);
     return false;
   }
 }
@@ -180,7 +181,7 @@ export async function notifyAdminNewEventSubmission(data: {
     });
     return true;
   } catch (err) {
-    console.error("Erreur notification email admin événement :", err);
+    logger.error('Erreur notification email admin événement', err);
     return false;
   }
 }
@@ -231,7 +232,7 @@ export async function notifyPresidentEventDecision(data: {
     });
     return true;
   } catch (err) {
-    console.error("Erreur notification email président événement :", err);
+    logger.error('Erreur notification email président événement', err);
     return false;
   }
 }
@@ -263,7 +264,7 @@ export async function notifyAdminClubUpdateSubmission(data: {
     });
     return true;
   } catch (err) {
-    console.error("Erreur notification email admin club :", err);
+    logger.error('Erreur notification email admin club', err);
     return false;
   }
 }
@@ -313,7 +314,7 @@ export async function notifyPresidentClubUpdateDecision(data: {
     });
     return true;
   } catch (err) {
-    console.error("Erreur notification email président club :", err);
+    logger.error('Erreur notification email président club', err);
     return false;
   }
 }
