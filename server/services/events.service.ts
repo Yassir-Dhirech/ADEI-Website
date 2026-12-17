@@ -1,4 +1,5 @@
 import { Op } from 'sequelize';
+const logger = require('../utils/logger');
 import type { Order } from 'sequelize';
 import { Event, Club, User, EventRegistration, EventOrganizer, EventPhoto } from '../models';
 import { getCachedData, setCachedData, clearCache } from '../utils/cache';
@@ -72,7 +73,7 @@ async function syncEventOrganizers(eventId: number, orgList: string[]): Promise<
       });
     }
   } catch (err) {
-    console.warn('[syncEventOrganizers error]:', err instanceof Error ? err.message : err);
+    logger.warn('[syncEventOrganizers error]', err);
   }
 }
 
@@ -161,7 +162,7 @@ export async function listEvents(
     setCachedData(cacheKey, result);
     return { ...result, cached: false };
   } catch (err) {
-    console.warn('[listEvents] Status fallback:', err instanceof Error ? err.message : err);
+    logger.warn('[listEvents] Status fallback', err);
     const { rows, count } = await Event.findAndCountAll({
       where: { status: 'approved' },
       order,

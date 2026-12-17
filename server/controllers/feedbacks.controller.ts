@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+const logger = require('../utils/logger');
 import * as feedbacksService from '../services/feedbacks.service';
 import { sendSuccess, sendError } from '../utils/response';
 import { logAction } from '../services/audit.service';
@@ -32,7 +33,7 @@ export const create = async (req: Request, res: Response) => {
     const feedback = await feedbacksService.createFeedback(req.body, req.user?.id);
     return sendSuccess(res, feedback, { status: 201, message: 'Votre feedback a été envoyé avec succès!' });
   } catch (error) {
-    console.error('[Feedbacks create error]:', error);
+    logger.error('[Feedbacks create error]', error);
     return sendError(res, 500, 'SERVER_ERROR', 'Impossible d’envoyer votre feedback. Veuillez réessayer.');
   }
 };

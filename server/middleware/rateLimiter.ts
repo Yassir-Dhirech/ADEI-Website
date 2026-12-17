@@ -7,6 +7,7 @@ import rateLimit, {
 } from 'express-rate-limit';
 import { QueryTypes } from 'sequelize';
 import sequelize from '../config/database';
+const logger = require('../utils/logger');
 
 /**
  * Store PostgreSQL distribué pour express-rate-limit.
@@ -106,7 +107,7 @@ export class PostgresRateLimitStore implements Store {
         resetTime: new Date(row.resetAt)
       };
     } catch (err) {
-      console.warn('[RateLimitStore] PostgreSQL fallback triggered:', err instanceof Error ? err.message : err);
+      logger.warn('[RateLimitStore] PostgreSQL fallback triggered', err);
       return this.incrementFallback(fullKey);
     }
   }

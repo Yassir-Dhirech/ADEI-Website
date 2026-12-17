@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+const logger = require('../utils/logger');
 import * as searchService from '../services/search.service';
 import { sendSuccess, sendError } from '../utils/response';
 
@@ -17,7 +18,7 @@ export const globalSearch = async (req: Request, res: Response) => {
       meta: { query: q.trim(), total }
     });
   } catch (err) {
-    console.error('[search.controller error]:', err);
+    logger.error('[search.controller error]', err);
     return sendError(res, 500, 'SERVER_ERROR', 'Erreur lors de la recherche globale');
   }
 };

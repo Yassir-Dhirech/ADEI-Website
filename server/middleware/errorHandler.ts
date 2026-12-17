@@ -1,5 +1,6 @@
 import multer from 'multer';
 import { Request, Response, NextFunction, RequestHandler } from 'express';
+import env from '../config/env';
 import { reportServerError } from '../utils/monitoring';
 import { UploadValidationError } from '../config/upload';
 
@@ -9,11 +10,16 @@ interface HttpError extends Error {
 }
 
 export const handleApiError = (error: Error, context = '') => {
-  console.error(`API Error in ${context}:`, {
-    message: error.message,
-    stack: error.stack,
-    name: error.name
-  });
+  if (env.isProduction) {
+    const safeName = /^[A-Za-z0-9_]{1,64}$/.test(error.name) ? error.name : 'Error';
+    console.error('API error', { context, name: safeName });
+  } else {
+    console.error(`API Error in ${context}:`, {
+      message: error.message,
+      stack: error.stack,
+      name: error.name
+    });
+  }
 
   void reportServerError(error, context);
 
@@ -29,12 +35,17 @@ export const asyncWrapper = (
 ): RequestHandler => {
   return (req: Request, res: Response, next: NextFunction) => {
     Promise.resolve(fn(req, res, next)).catch((error: Error) => {
-      const context = `${req.method} ${req.path}`;
+      const context = getSafeRequestContext(req);
       const errorResponse = handleApiError(error, context);
       res.status(500).json(errorResponse);
     });
   };
 };
+
+function getSafeRequestContext(req: Request): string {
+  const routePath = typeof req.route?.path === 'string' ? req.route.path : '';
+  return `${req.method} ${req.baseUrl || ''}${routePath}`.trim() || req.method;
+}
 
 export const errorMiddleware = (err: HttpError, req: Request, res: Response, _next: NextFunction): Response => {
   if (err instanceof multer.MulterError || err instanceof UploadValidationError) {
@@ -51,7 +62,7 @@ export const errorMiddleware = (err: HttpError, req: Request, res: Response, _ne
       code: 'BAD_REQUEST'
     });
   }
-  const context = `${req.method} ${req.path}`;
+  const context = getSafeRequestContext(req);
   const errorResponse = handleApiError(err, context);
   return res.status(500).json(errorResponse);
 };

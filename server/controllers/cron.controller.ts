@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { NextFunction, Request, Response } from 'express';
+const logger = require('../utils/logger');
 import * as cronService from '../services/cron.service';
 import { escapeEmailHtml } from '../services/notification.service';
 import { sendSuccess, sendError } from '../utils/response';
@@ -37,7 +38,7 @@ export const triggerEventReminders = async (_req: Request, res: Response) => {
     const result = await cronService.runEventReminders();
     return sendSuccess(res, result, { message: 'Traitement des rappels 24h terminé.' });
   } catch (err) {
-    console.error('[cron.controller.triggerEventReminders]:', err);
+    logger.error('[cron.controller.triggerEventReminders]', err);
     return sendError(res, 500, 'SERVER_ERROR', 'Erreur lors de l’envoi des rappels d’événements');
   }
 };
@@ -47,7 +48,7 @@ export const triggerWeeklyDigest = async (_req: Request, res: Response) => {
     const result = await cronService.runWeeklyDigest();
     return sendSuccess(res, result, { message: 'Traitement du digest hebdomadaire terminé.' });
   } catch (err) {
-    console.error('[cron.controller.triggerWeeklyDigest]:', err);
+    logger.error('[cron.controller.triggerWeeklyDigest]', err);
     return sendError(res, 500, 'SERVER_ERROR', 'Erreur lors de la diffusion du digest hebdomadaire');
   }
 };
@@ -57,7 +58,7 @@ export const triggerGuestClubApplicationCleanup = async (_req: Request, res: Res
     const result = await cronService.cleanupExpiredGuestClubApplications();
     return sendSuccess(res, result, { message: 'Nettoyage des anciennes candidatures terminé.' });
   } catch (err) {
-    console.error('[cron.controller.triggerGuestClubApplicationCleanup]:', err);
+    logger.error('[cron.controller.triggerGuestClubApplicationCleanup]', err);
     return sendError(res, 500, 'SERVER_ERROR', 'Erreur lors du nettoyage des anciennes candidatures');
   }
 };
@@ -93,7 +94,7 @@ export const unsubscribeDigest = async (req: Request, res: Response) => {
       message: 'Vous êtes désormais désabonné(e) du digest hebdomadaire.'
     });
   } catch (err) {
-    console.error('[cron.controller.unsubscribeDigest]:', err);
+    logger.error('[cron.controller.unsubscribeDigest]', err);
     return sendError(res, 500, 'SERVER_ERROR', 'Erreur lors de la désinscription');
   }
 };

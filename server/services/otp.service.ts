@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import nodemailer from 'nodemailer';
 import { Op } from 'sequelize';
 import { Otp } from '../models';
+const logger = require('../utils/logger');
 import { OtpPurpose } from '../models/Otp';
 import env from '../config/env';
 
@@ -125,7 +126,7 @@ export async function generateAndSendOtp(
 
       return { success: true, message: 'Code de vérification envoyé avec succès !' };
     } catch (err) {
-      console.error("Erreur lors de l'envoi de l'email SMTP :", err);
+      logger.error("Erreur lors de l'envoi de l'email SMTP", err);
       if (isProduction) {
         await record.destroy();
         throw new Error('Service email indisponible');
@@ -272,7 +273,7 @@ export async function sendAccountApprovalEmail(email: string, username: string):
 
     return true;
   } catch (err) {
-    console.error("Erreur lors de l'envoi de l'email d'approbation :", err);
+    logger.error("Erreur lors de l'envoi de l'email d'approbation", err);
     return false;
   }
 }

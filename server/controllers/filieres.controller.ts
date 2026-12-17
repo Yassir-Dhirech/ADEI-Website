@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+const logger = require('../utils/logger');
 import * as filieresService from '../services/filieres.service';
 import { sendSuccess, sendError } from '../utils/response';
 import { logAction } from '../services/audit.service';
@@ -21,7 +22,7 @@ export const create = async (req: Request, res: Response) => {
     if (err?.name === 'SequelizeValidationError' && err.errors) {
       return sendError(res, 400, 'VALIDATION_ERROR', `Erreur de validation: ${err.errors.map((e) => e.message).join(', ')}`);
     }
-    console.error('[filieres.controller.create error]:', error);
+    logger.error('[filieres.controller.create error]', error);
     return sendError(res, 500, 'SERVER_ERROR', 'Erreur lors de la création de la filière - Veuillez réessayer');
   }
 };

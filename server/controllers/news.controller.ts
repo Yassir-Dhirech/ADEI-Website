@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+const logger = require('../utils/logger');
 import * as newsService from '../services/news.service';
 import { sendSuccess, sendError } from '../utils/response';
 
@@ -18,7 +19,7 @@ export const create = async (req: Request, res: Response) => {
     const news = await newsService.createNews(req.body, req.files);
     return sendSuccess(res, news, { status: 201, message: 'Actualité créée avec succès!' });
   } catch (error) {
-    console.error('[news.controller.create error]:', error);
+    logger.error('[news.controller.create error]', error);
     return sendError(res, 500, 'SERVER_ERROR', 'Impossible de créer l’actualité. Veuillez réessayer.');
   }
 };

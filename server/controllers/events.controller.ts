@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+const logger = require('../utils/logger');
 import * as eventsService from '../services/events.service';
 import { findClubForUser } from '../services/clubs.service';
 import { User, Event, EventOrganizer } from '../models';
@@ -74,7 +75,7 @@ export const getAttachment = async (req: Request, res: Response) => {
     file.stream.on('error', () => { if (!res.headersSent) res.status(404).end(); else res.destroy(); });
     file.stream.pipe(res);
   } catch (error) {
-    console.error('[events.controller.getAttachment]:', error);
+    logger.error('[events.controller.getAttachment]', error);
     if (!res.headersSent) return sendError(res, 404, 'NOT_FOUND', 'Fichier non trouvé');
     return res.destroy();
   }
@@ -180,7 +181,7 @@ export const registerGuest = async (req: Request, res: Response) => {
       message: 'Votre inscription a bien été enregistrée !'
     });
   } catch (error) {
-    console.error('[events.controller.registerGuest error]:', error);
+    logger.error('[events.controller.registerGuest error]', error);
     return sendError(res, 500, 'SERVER_ERROR', 'Impossible d’enregistrer votre inscription. Veuillez réessayer.');
   }
 };
@@ -236,7 +237,7 @@ export const create = async (req: Request, res: Response) => {
         : "Événement soumis avec succès. Il a été transmis au bureau de l'ADEI pour validation."
     });
   } catch (error) {
-    console.error('[events.controller.create error]:', error);
+    logger.error('[events.controller.create error]', error);
     return sendError(res, 500, 'SERVER_ERROR', 'Impossible de créer l’événement. Veuillez réessayer.');
   }
 };
@@ -433,7 +434,7 @@ export const uploadPhotos = async (req: Request, res: Response) => {
       message: `${created.length} photo(s) ajoutée(s) à la galerie !`
     });
   } catch (err) {
-    console.error('[events.controller.uploadPhotos]:', err);
+    logger.error('[events.controller.uploadPhotos]', err);
     return sendError(res, 500, 'SERVER_ERROR', "Erreur lors de l'ajout des photos à la galerie");
   }
 };

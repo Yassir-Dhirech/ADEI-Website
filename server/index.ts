@@ -1,6 +1,7 @@
 import app from './app';
 import env from './config/env';
 import sequelize from './config/database';
+const logger = require('./utils/logger');
 
 const PORT = env.PORT || 5001;
 
@@ -15,11 +16,10 @@ async function startServer(): Promise<void> {
       break;
     } catch (err) {
       retries++;
-      const message = err instanceof Error ? err.message : String(err);
       console.log(`Tentative de connexion (${sequelize.getDialect()}) ${retries}/${maxRetries}...`);
-      console.error(`Erreur (${sequelize.getDialect()}):`, message);
+      logger.error(`Erreur de connexion (${sequelize.getDialect()})`, err);
       if (retries >= maxRetries) {
-        console.error('Impossible de se connecter à la base après', maxRetries, 'tentatives');
+        logger.error(`Impossible de se connecter à la base après ${maxRetries} tentatives`);
         break;
       }
       await new Promise((resolve) => setTimeout(resolve, 2000));

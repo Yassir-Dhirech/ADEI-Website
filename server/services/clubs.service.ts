@@ -1,4 +1,5 @@
 import { Op } from 'sequelize';
+const logger = require('../utils/logger');
 import { Club, ClubMember, Filiere, GuestClubApplication, User } from '../models';
 import { pickFields } from '../utils/sanitize';
 import { clearCache } from '../utils/cache';
@@ -129,7 +130,7 @@ export async function handlePresidentAssignment(club: Club, presidentIdRaw: unkn
         }
       }
     } catch (err) {
-      console.warn('[handlePresidentAssignment:unassign] ClubMember error:', err);
+      logger.warn('[handlePresidentAssignment:unassign] ClubMember error', err);
     }
 
     await club.update({ president: NOT_ASSIGNED_PRESIDENT });
@@ -204,7 +205,7 @@ export async function handlePresidentAssignment(club: Club, presidentIdRaw: unkn
           await user.update({ is_president: true });
         }
       } catch (err) {
-        console.warn('[handlePresidentAssignment:assign] ClubMember error:', err);
+      logger.warn('[handlePresidentAssignment:assign] ClubMember error', err);
       }
 
       // 4. Mettre à jour les informations du club avec le nom et coordonnées du président
@@ -237,7 +238,7 @@ export async function listClubs(includePrivate = false) {
       memberByClubId.set(m.clubId, m as unknown as PresidentMembershipInfo);
     });
   } catch (err) {
-    console.warn('[listClubs] ClubMember query warning:', err);
+    logger.warn('[listClubs] ClubMember query warning', err);
   }
 
   return clubs.map((c) => formatClub(c, memberByClubId.get(c.id), includePrivate));
