@@ -7,6 +7,7 @@ import rateLimit, {
 } from 'express-rate-limit';
 import { QueryTypes } from 'sequelize';
 import sequelize from '../config/database';
+import env from '../config/env';
 const logger = require('../utils/logger');
 
 /**
@@ -79,6 +80,9 @@ export class PostgresRateLimitStore implements Store {
     const fullKey = this.fullKey(key);
     try {
       if (sequelize.getDialect() !== 'postgres') {
+        if (env.isProduction) {
+          throw new Error('Rate limiting requires the shared PostgreSQL store in production.');
+        }
         return this.incrementFallback(fullKey);
       }
 
@@ -108,6 +112,9 @@ export class PostgresRateLimitStore implements Store {
       };
     } catch (err) {
       logger.warn('[RateLimitStore] PostgreSQL fallback triggered', err);
+      if (env.isProduction) {
+        throw new Error('Distributed rate-limit storage is unavailable.');
+      }
       return this.incrementFallback(fullKey);
     }
   }
@@ -176,6 +183,7 @@ export function createLimiter({ prefix, windowMs, max, message }: RateLimiterOpt
     max,
     standardHeaders: true,
     legacyHeaders: false,
+    passOnStoreError: false,
     store: new PostgresRateLimitStore(prefix),
     message: {
       success: false,
