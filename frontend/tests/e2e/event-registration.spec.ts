@@ -58,10 +58,12 @@ test.describe('Inscription événement (/news?tab=events)', () => {
 
     const sortSelect = page.locator('#feed-sort');
     await sortSelect.selectOption('organizer');
-    await page.getByRole('button', { name: /Ordre croissant/i }).click();
+    await expect(page.getByRole('button', { name: /Ordre décroissant/i })).toBeVisible();
+    await page.getByRole('button', { name: /Ordre décroissant/i }).click();
+    await expect(page.getByRole('button', { name: /Ordre croissant/i })).toBeVisible();
     await page.getByRole('button', { name: /Réinitialiser le tri/i }).click();
     await expect(sortSelect).toHaveValue('date');
-    await expect(page.getByRole('button', { name: /Ordre croissant/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Ordre décroissant/i })).toBeVisible();
     await page.getByText('Forum ADEI 2026').first().click();
 
     await expect(page.getByRole('link', { name: /Ajouter à Google Agenda/i })).toBeVisible();

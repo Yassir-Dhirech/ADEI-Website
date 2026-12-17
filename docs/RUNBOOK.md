@@ -24,11 +24,23 @@
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Cloudinary media credentials | Stores media. New event images/documents use authenticated private assets until approval; event uploads fail closed if Cloudinary is unavailable. Existing public URLs are not migrated by this change. |
 | `SENTRY_DSN` *(optional)* | Error tracking DSN | Leave unset to disable; set for automatic backend error reporting |
 
+### Trusted Production migration environment (GitHub Actions)
+
+The production migration workflow is manual and must be run from `main`. In **GitHub → Settings → Environments**, configure an environment named `production`, require maintainer approval, and add `MIGRATION_DATABASE_URL` as an environment secret. Use the direct Neon URL (without `-pooler`) for branch `production`, database `adei_db`, and role `adei_migrator`. Keep this URL out of Vercel and repository-wide secrets.
+
 ### Frontend (Vercel Frontend Project)
 | Variable | Purpose | Notes |
 | :--- | :--- | :--- |
-| `VITE_API_URL` | API base URL override | **Leave UNSET/EMPTY on Vercel** so requests stay same-origin via `/api/*` rewrites in `frontend/vercel.json` (required for Safari/iPhone cookies) |
+| `VITE_API_URL` | API base URL | Set the matching API origin at build time: Production frontend → Production API; Preview frontend → Preview API. The Vercel frontend currently calls the API directly; `frontend/vercel.json` does not define an `/api/*` proxy rewrite. |
 | `VITE_SENTRY_DSN` *(optional)* | Frontend error tracking DSN | Optional Sentry browser reporting |
+
+### Preview Environment Isolation
+
+The API Preview environment must use its own Neon branch and its own `DATABASE_URL`; do not apply one Production database URL to both Production and Preview. Set a separate random `PREVIEW_JWT_SECRET` in Vercel Preview; `server/config/env.ts` uses it only when `VERCEL_ENV=preview`, while Production continues to use `JWT_SECRET`. Set `CORS_ORIGINS` to the exact frontend Preview origin. Keep Production values scoped to Production.
+
+Preview and Production can use the same Cloudinary account only because the API prefixes new Preview media with `adei-preview/` and private Preview media with `adei-private-preview/`. Preview deletion is restricted to those folders, so copied Production media references cannot be deleted from a Preview deployment. Do not remove this guard without replacing it with separate Preview storage credentials.
+
+The API Preview deployment is reachable by the Preview frontend only after its database and storage behavior are isolated. Keep API route authentication and role checks enabled regardless of Vercel Deployment Protection settings.
 
 ---
 
@@ -59,6 +71,8 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 > **CRITICAL RULE:** Always use Neon's **direct (non-pooled)** connection string for migrations (the hostname WITHOUT `-pooler`). PgBouncer pooled endpoints can fail on DDL statements and transaction locks.
 
 Production migrations must use `MIGRATION_DATABASE_URL`, which should contain the direct URL and migration role. The CLI now stops if this variable is missing rather than using the runtime account. Keep the real URL in a secure environment variable or secret manager; do not put it in Git or shared command history.
+
+Run the GitHub Actions workflow **Production database migrations** manually from branch `main`. The `production` GitHub Environment should require maintainer approval and hold `MIGRATION_DATABASE_URL` as an environment secret. The workflow installs server dependencies and runs `npm run migrate`; it does not run automatically on pushes or deployments. Do not add the migration URL to the Vercel API project.
 
 ### Apply Pending Migrations
 ```bash

@@ -34,11 +34,16 @@ const isProduction = NODE_ENV === 'production';
 const isTest = NODE_ENV === 'test';
 const isDevelopment = !isProduction && !isTest;
 
-const JWT_SECRET = process.env.JWT_SECRET || '';
+const isVercelPreview = process.env.VERCEL_ENV === 'preview';
+const JWT_SECRET = isVercelPreview
+  ? (process.env.PREVIEW_JWT_SECRET || '')
+  : (process.env.JWT_SECRET || '');
 if (!JWT_SECRET) {
-  errors.push('JWT_SECRET est obligatoire.');
+  errors.push(isVercelPreview
+    ? 'PREVIEW_JWT_SECRET est obligatoire dans les déploiements Vercel Preview.'
+    : 'JWT_SECRET est obligatoire.');
 } else if (JWT_SECRET.length < 32) {
-  errors.push(`JWT_SECRET est trop court (${JWT_SECRET.length} caractères). Il doit contenir au moins 32 caractères.`);
+  errors.push(`${isVercelPreview ? 'PREVIEW_JWT_SECRET' : 'JWT_SECRET'} est trop court (${JWT_SECRET.length} caractères). Il doit contenir au moins 32 caractères.`);
 }
 
 // En mode test, ignorer DATABASE_URL (souvent pointée vers Neon/prod dans .env) et n'accepter que TEST_DATABASE_URL.

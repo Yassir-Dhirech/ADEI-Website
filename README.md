@@ -62,7 +62,7 @@ Key variables to configure in `server/.env`:
 ```ini
 NODE_ENV=development
 PORT=5001
-JWT_SECRET=replace_jwt_secret
+JWT_SECRET=your_super_secret_jwt_key_at_least_32_chars
 CORS_ORIGINS=http://localhost:5173,http://localhost:3000
 
 # Database Configuration (Choose one):
@@ -73,7 +73,7 @@ DATABASE_URL=postgresql://user:password@ep-xyz.eu-central-1.aws.neon.tech/neondb
 DB_HOST=localhost
 DB_PORT=5432
 DB_USER=adei_pg_user
-DB_PASSWORD=replace_database_password
+DB_PASSWORD=change_me_postgres_password
 DB_NAME=adei_pg
 DB_SSL=false
 

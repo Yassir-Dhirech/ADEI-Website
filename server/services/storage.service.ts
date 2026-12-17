@@ -3,6 +3,21 @@ import path from 'path';
 import { PRIVATE_UPLOAD_DIR, safeDeleteUpload } from '../config/upload';
 
 const PRIVATE_REF_PREFIX = 'adei-private:v1:';
+const PUBLIC_PREVIEW_FOLDER = 'adei-preview';
+const PRIVATE_PREVIEW_FOLDER = 'adei-private-preview';
+
+function isVercelPreview(): boolean {
+  return process.env.VERCEL_ENV === 'preview';
+}
+
+function publicUploadFolder(folder: string): string {
+  return isVercelPreview() ? `${PUBLIC_PREVIEW_FOLDER}/${folder}` : folder;
+}
+
+function privateUploadFolder(folder: string): string {
+  return isVercelPreview() ? `${PRIVATE_PREVIEW_FOLDER}/${folder}` : `adei-private/${folder}`;
+}
+
 type PrivateFileReference =
   | { provider: 'local'; filename: string; contentType: string }
   | { provider: 'cloudinary'; publicId: string; resourceType: 'image' | 'raw' | 'video'; format: string; contentType: string };
@@ -90,7 +105,7 @@ class CloudinaryStorageProvider implements IStorageProvider {
       });
 
       const result = await cloudinary.uploader.upload(file.path, {
-        folder,
+        folder: publicUploadFolder(folder),
         resource_type: 'auto'
       });
 
@@ -117,7 +132,7 @@ class CloudinaryStorageProvider implements IStorageProvider {
     const cloudinary = require('cloudinary').v2;
     cloudinary.config({ cloud_name: process.env.CLOUDINARY_CLOUD_NAME, api_key: process.env.CLOUDINARY_API_KEY, api_secret: process.env.CLOUDINARY_API_SECRET });
     const resourceType = file.mimetype.startsWith('image/') ? 'image' : 'raw';
-    const result = await cloudinary.uploader.upload(file.path, { folder: `adei-private/${folder}`, resource_type: resourceType, type: 'authenticated' });
+    const result = await cloudinary.uploader.upload(file.path, { folder: privateUploadFolder(folder), resource_type: resourceType, type: 'authenticated' });
     await fs.promises.unlink(file.path).catch(() => undefined);
     return encodePrivateReference({ provider: 'cloudinary', publicId: result.public_id, resourceType, format: result.format, contentType: file.mimetype });
   }
@@ -143,6 +158,7 @@ class CloudinaryStorageProvider implements IStorageProvider {
       if (privateReference.provider === 'local') {
         await fs.promises.unlink(path.join(PRIVATE_UPLOAD_DIR, privateReference.filename)).catch(() => undefined);
       } else if (this.isConfigured) {
+        if (isVercelPreview() && !privateReference.publicId.startsWith(`${PRIVATE_PREVIEW_FOLDER}/`)) return;
         try {
           const cloudinary = require('cloudinary').v2;
           cloudinary.config({ cloud_name: process.env.CLOUDINARY_CLOUD_NAME, api_key: process.env.CLOUDINARY_API_KEY, api_secret: process.env.CLOUDINARY_API_SECRET });
@@ -158,6 +174,21 @@ class CloudinaryStorageProvider implements IStorageProvider {
     }
 
     if (fileUrl.includes('cloudinary.com') && this.isConfigured) {
+      if (isVercelPreview()) {
+        // Preview may contain copied Production media URLs. Only allow it to delete assets
+        // created inside its own Cloudinary folder.
+        const previewAsset = fileUrl.match(/\/image\/upload\/(?:v\d+\/)?(.+?)(?:\.[^/.]+)?(?:\?.*)?$/);
+        const publicId = previewAsset?.[1];
+        if (!publicId?.startsWith(`${PUBLIC_PREVIEW_FOLDER}/`)) return;
+        try {
+          const cloudinary = require('cloudinary').v2;
+          cloudinary.config({ cloud_name: process.env.CLOUDINARY_CLOUD_NAME, api_key: process.env.CLOUDINARY_API_KEY, api_secret: process.env.CLOUDINARY_API_SECRET });
+          await cloudinary.uploader.destroy(publicId);
+        } catch (err) {
+          console.error('⚠️ Erreur lors de la suppression du fichier Preview Cloudinary:', err);
+        }
+        return;
+      }
       try {
         const cloudinary = require('cloudinary').v2;
         const matches = fileUrl.match(/\/v\d+\/(adei-ensaf\/[^.]+)/);
