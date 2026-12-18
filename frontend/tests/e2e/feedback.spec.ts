@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test.describe('Boîte à idées & réalisations (/feedbacks)', () => {
   test('affiche "Vous avez demandé, nous l’avons fait" et permet d’envoyer un feedback', async ({ page }) => {
     await page.addInitScript(() => {
-      window.localStorage.setItem('adei_intro_last_seen_at', String(Date.now()));
+      window.sessionStorage.setItem('adei-intro-seen', '1');
     });
 
     let submittedPayload: Record<string, unknown> | null = null;
