@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test.describe('Inscription événement (/news?tab=events)', () => {
   test('affiche le modal, conserve Google Agenda sans export .ics et valide une inscription invité', async ({ page }) => {
     await page.addInitScript(() => {
-      window.localStorage.setItem('adei_intro_last_seen_at', String(Date.now()));
+      window.sessionStorage.setItem('adei-intro-seen', '1');
     });
 
     let registrationPayload: Record<string, unknown> | null = null;

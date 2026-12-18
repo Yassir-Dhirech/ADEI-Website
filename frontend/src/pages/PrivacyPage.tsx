@@ -70,8 +70,8 @@ export function PrivacyPage() {
             Chaque export de liste d&apos;émargement est consigné dans un journal d&apos;audit interne.
           </p>
           <p className="text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
-            Les candidatures sans compte sont conservées jusqu&apos;à la fin de l&apos;année universitaire de dépôt, puis supprimées
-            par le nettoyage automatique quotidien.
+            Les candidatures sans compte sont conservées jusqu&apos;à la fin du mandat du club correspondant à l&apos;année universitaire de dépôt. Le
+            nettoyage automatique vérifie cette échéance chaque jour et supprime les candidatures dont le mandat est terminé.
           </p>
         </Card>
 

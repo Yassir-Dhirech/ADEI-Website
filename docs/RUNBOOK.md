@@ -14,10 +14,10 @@
 | `DATABASE_URL` | Neon pooled Postgres connection string | Used at runtime by Vercel Serverless functions |
 | `MIGRATION_DATABASE_URL` | Neon direct connection for schema changes | Needed only in the trusted environment that runs production migrations; preferably keep it off the public runtime project. The CLI refuses to use `DATABASE_URL` as a production fallback. |
 | `JWT_SECRET` | Signs session JWTs & salts HMAC-SHA256 OTPs | **Minimum 32 random characters** |
-| `CORS_ORIGINS` | Comma-separated allowed origins | e.g. `https://adei-ensa.vercel.app,https://adei-ensaf.ma` |
+| `CORS_ORIGINS` | Comma-separated allowed frontend origins | Include the Production frontend origin `https://adei-website.vercel.app` and the exact Preview origin(s) that should reach this API. |
 | `TRUST_PROXY` | Reverse-proxy hop count for `req.ip` | Set to `1` on Vercel so `req.ip` & rate limits track real client IPs |
 | `FRONTEND_URL` | Canonical public portal URL | Used in emails, Open Graph links & unsubscribe links |
-| `CRON_SECRET` | Bearer secret for scheduled cron endpoints | Authorizes `/api/cron/event-reminders` and `/api/cron/weekly-digest` |
+| `CRON_SECRET` | Bearer secret for scheduled cron endpoints | Authorizes event reminders, weekly digest, and expired guest club-application cleanup |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Outbound email credentials | Used for OTP verification, event reminders, moderation & digest |
 | `ADEI_ADMIN_EMAIL` | Bureau notification inbox | Receives moderation alerts (new club/event submissions) |
 | `STORAGE_PROVIDER` | Media storage backend | Set to `cloudinary` in production; local storage is for development |
@@ -41,6 +41,10 @@ The API Preview environment must use its own Neon branch and its own `DATABASE_U
 Preview and Production can use the same Cloudinary account only because the API prefixes new Preview media with `adei-preview/` and private Preview media with `adei-private-preview/`. Preview deletion is restricted to those folders, so copied Production media references cannot be deleted from a Preview deployment. Do not remove this guard without replacing it with separate Preview storage credentials.
 
 The API Preview deployment is reachable by the Preview frontend only after its database and storage behavior are isolated. Keep API route authentication and role checks enabled regardless of Vercel Deployment Protection settings.
+
+### Scheduled jobs and guest application retention
+
+The GitHub Actions workflow [scheduled-emails.yml](../.github/workflows/scheduled-emails.yml) also sends event reminders hourly, sends the weekly digest on Mondays, and runs guest club application cleanup daily at 03:30 UTC. The cleanup removes guest applications after their recorded club mandate has ended. It requires `CRON_SECRET`; if the secret is missing, the cleanup job fails instead of silently skipping retention. Verify the GitHub Actions run history and `CRON_SECRET` before relying on this scheduled deletion. Do not place applicant personal data in workflow logs.
 
 ---
 
@@ -143,7 +147,7 @@ ADMIN_USERNAME="admin_adei" ADMIN_EMAIL="bureau@adei-ensaf.ma" ADMIN_PASSWORD="N
   ```
   `server/scripts/runTests.js`, `server/config/env.ts`, and `server/tests/setup.js` strictly lock `NODE_ENV=test` to the `adei_test` database and ignore `DATABASE_URL`, preventing tests from touching production data.
 * **Uptime Monitoring Target:**
-  * Point UptimeRobot / Better Stack to `GET https://adei-api-phi.vercel.app/health`.
+  * Point UptimeRobot / Better Stack to `GET https://adei-api-phi.vercel.app/health` (confirm this remains the active Production API origin in Vercel).
   * Returns HTTP `200` when both Express and Neon PostgreSQL (`SELECT 1`) are healthy, and HTTP `503` if the database is unreachable.
 * **Scheduled Email Jobs ([.github/workflows/scheduled-emails.yml](../.github/workflows/scheduled-emails.yml)):**
   * Add `CRON_SECRET` to **both** Vercel Backend Environment Variables and GitHub Repo Secrets (`Settings -> Secrets and variables -> Actions`).

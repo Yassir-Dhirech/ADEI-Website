@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test.describe('Authentification étudiante (/login)', () => {
   test('permet la connexion d’un étudiant et affiche l’erreur sur mauvais identifiants', async ({ page }) => {
     await page.addInitScript(() => {
-      window.localStorage.setItem('adei_intro_last_seen_at', String(Date.now()));
+      window.sessionStorage.setItem('adei-intro-seen', '1');
     });
 
     let authenticated = false;

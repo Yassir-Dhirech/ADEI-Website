@@ -294,7 +294,7 @@ export function HomePage() {
         <div className="space-y-4 lg:col-span-8">
           <div className="flex items-center justify-between">
             <h2 className="text-2xl font-extrabold tracking-tight">Prochains Événements</h2>
-            <Link to="/events" className="text-sm font-semibold text-red-600 hover:underline">Calendrier complet →</Link>
+            <Link to="/events" className="text-sm font-semibold text-red-600 hover:underline">Tous les événements →</Link>
           </div>
           {eventsList.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-zinc-300 p-10 text-center text-sm text-zinc-500 dark:border-zinc-800">

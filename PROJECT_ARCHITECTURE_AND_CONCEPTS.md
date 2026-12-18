@@ -2,7 +2,9 @@
 
 > **Target Audience:** Developers learning full-stack engineering, system design, and production architecture.  
 > **Project:** ADEI-Website (*Association des Étudiants Ingénieurs — ENSA Fès*)  
-> **Tech Stack:** Vite 8 + React 19 + TypeScript · Node.js 20 & Express · Sequelize ORM · PostgreSQL 16 (Neon & Local) · Vercel Serverless
+> **Current stack:** Vite 8 + React 19 + TypeScript · Three.js + React Three Fiber (intro tunnel) · Node.js 20 + Express · Sequelize ORM · Neon PostgreSQL (managed version; production reported 18.7) · local/CI PostgreSQL 16 · Vercel
+
+> **Status note (December 2026):** This file used to mix architecture with a completed-job checklist and historical migration notes. The sections below describe the current codebase. The old numbered jobs are retained as project history; their checked boxes do not prove that production is currently ready or that every external service has been re-audited. Mock/demo records remain in the database. The user plans to clean them later while preserving filières. The current intro tunnel changes are uncommitted on the active branch and are not yet part of Production.
 
 ---
 
@@ -15,41 +17,58 @@ flowchart TD
     end
 
     subgraph ProductionEdge["Vercel Cloud Edge"]
-        FrontendVercel["Frontend SPA (React 19 + Vite)\nURL: adei-ensa.vercel.app\nCatch-all rewrites /(.*) -> /index.html"]
-        APIRewrite["Vercel Proxy /api/*\nRewrites API calls with credentials: include"]
+        FrontendVercel["Frontend SPA (React 19 + Vite)\nVercel project: adei-website.vercel.app\nSPA fallback + social metadata rewrites"]
     end
 
     subgraph ProductionCompute["Vercel Serverless Runtime"]
-        ServerlessFunc["adei_api Serverless Function\n(server/api/index.ts -> Express Engine)\nNode.js 20 + TypeScript"]
+        ServerlessFunc["Separate Vercel API project\n(server/api/index.ts -> Express Engine)\nNode.js 20 + TypeScript"]
         Middlewares["Middlewares\nCORS | RateLimit | Trust Proxy req.ip | Zod .strict() | Auth Cookie"]
-        DomainServices["Domain Services Layer\nAuth | Users | Clubs | Events | Drive | AuditLog | OTP HMAC"]
+        DomainServices["Domain Services Layer\nAuth | Users | Clubs | Events | News | Partners | Academic | Audit"]
         SequelizeORM["Sequelize ORM 6\nVersioned Migrations (SequelizeMeta)"]
     end
 
     subgraph CloudPersistence["Cloud Persistence & Services"]
-        NeonDB[("Neon Serverless PostgreSQL 16\nPooled Connection (Runtime Queries)\nDirect Connection (DDL Migrations)\nPartial Unique Indexes, Rate Limits & Audit Logs")]
+        NeonDB[("Neon-managed PostgreSQL\nPooled Connection (Runtime Queries)\nDirect Connection (DDL Migrations)\nPartial Unique Indexes, Rate Limits & Audit Logs")]
         CloudinaryStorage["Cloudinary Object Storage\nMedia Assets (Logos, Banners, Photos)"]
     end
 
     subgraph LocalDev["Local Development Environment (Alternative)"]
-        LocalVite["Vite Dev Server (:5173)"]
+        LocalVite["Vite Dev Server (:3000)"]
         LocalExpress["Express tsx watch (:5001)"]
         LocalPostgres[("Local PostgreSQL (:5432)")]
     end
 
     Browser <-->|HTTPS + httpOnly Cookie| FrontendVercel
-    FrontendVercel -->|Proxy /api/*| APIRewrite --> ServerlessFunc
+    FrontendVercel -->|VITE_API_URL + HTTP/JSON + credentialed cookie| ServerlessFunc
     ServerlessFunc --> Middlewares --> DomainServices --> SequelizeORM
     SequelizeORM <-->|TCP TLS/SSL Pooler| NeonDB
     DomainServices <-->|HTTPS API| CloudinaryStorage
-    LocalVite <-->|Proxy :5001| LocalExpress <--> LocalPostgres
+    LocalVite -->|VITE_API_URL / dev default| LocalExpress <--> LocalPostgres
 ```
+
+The frontend and API are separate Vercel projects. The frontend does **not** have a general `/api/*` proxy rewrite: its API client uses `VITE_API_URL` when configured, and defaults to `http://localhost:5001` only during local Vite development. Set the production/preview API origin at frontend build time. The API uses `credentials: 'include'` and cookie/CSRF protections for browser sessions.
+
+### Current application areas
+
+- **Public pages:** home, news and events, clubs, ENSA academic information, ADEI history/team, feedbacks, contact, privacy, login, registration, and password recovery.
+- **Authenticated student features:** profile, club applications, event registration, and feedback interaction.
+- **Club management:** club-president dashboard, membership applications, and relevant event participant management.
+- **Administration:** users, clubs, news, events, academic tracks, ADEI bureau members/roles, partners, feedback moderation, and audit logs.
+- **API services:** Express routes, controllers, domain services, Zod validators, Sequelize models, and versioned migrations.
+- **Storage and scheduled work:** local uploads in development, Cloudinary-managed assets in production, plus protected scheduled email and expired guest club-application cleanup workflows.
+
+### Current work and remaining verification
+
+- The intro tunnel is currently uncommitted. It lazy-loads a Three.js scene via `@react-three/fiber`, uses the seven hero WebP assets listed in `SiteIntro.tsx`, and is suppressed for reduced motion, data-saving mode, unavailable WebGL, and admin/unsubscribe pages. It does not auto-dismiss; scroll, swipe, double-click, Enter/Space starts the three-second transition, while Escape skips it. It is shown once per session. Replace the hero illustrations with approved real photos later.
+- The production database still has demo/mock records. Cleanup is intentionally deferred; preserve filières, take a backup, and verify the deletion scope before performing that separate task.
+- The full-history Gitleaks workflow has recently reported historical matches and failed. The current config redacts values in workflow logs, but findings still need safe triage; do not treat a redacted log as proof the scan is clean.
+- Database role separation and live Production/Preview settings must be verified in Neon/Vercel when credentials are available. This documentation does not claim that external configuration was inspected in this commit.
 
 ---
 
-## 🗺️ Master Engineering Roadmap: 14 Verifiable Jobs
+## 🗺️ Historical Engineering Roadmap: 14 Jobs
 
-> Each job ends with something verifiable (*Definition of Done*), ensuring clear progress and zero scope creep. Jobs 1 to 7 harden and structure the backend. Jobs 8 to 10 modernize the frontend and production deployment pipeline. Jobs 11 to 14 enforce cloud serverless deployment, migration baselines, CNDP regulatory compliance, and institutional audit logging.
+> This checklist records the original implementation plan. Its checkmarks are historical notes, not a live audit or evidence that Production currently passes every check. Use “Current work and remaining verification” above for known open items.
 
 ```mermaid
 flowchart LR
@@ -74,13 +93,13 @@ flowchart LR
 * [x] **Job 1: Verify the PostgreSQL migration** *(COMPLETED ✅)*
   * *Goal:* Prove data survived without loss before any code restructuring.
   * *Tasks:*
-    * [x] Compare row counts per table, MySQL vs PostgreSQL (Identical: 11 filières, 1 user)
+    * [x] Compare row counts per table, MySQL vs PostgreSQL (original migration snapshot: 11 filières, 1 user; not a current database count)
     * [x] Check for orphaned foreign keys (`clubId`, `userId`) (0 orphaned keys)
     * [x] Insert one news item through the API (Sequence synchronization verified)
     * [x] Log in with an existing migrated user (JWT token received)
     * [x] Check dates and timezones on events/news (`GET /api/news` verified)
     * [x] Check legacy/public uploaded file paths (`/uploads/*`) still resolve. New event attachments use a private API route.
-    * [x] Save a final mysqldump outside Docker as an immutable rollback point (`backups/final_mysql_rollback.sql`)
+    * [x] Save a final mysqldump outside Docker as an archived migration snapshot (`backups/final_mysql_rollback.sql`; availability and integrity must be checked before relying on it)
     * [x] Commit Phase 3 on its own git branch/commit
   * *Done when:* All checks pass and rollback point is secured.
 
@@ -188,11 +207,11 @@ flowchart LR
 
 ### 🛡️ Phase Cloud Hardening, Privacy & Institutional Audit (Jobs 11–14)
 
-* [x] **Job 11: Production Serverless Architecture & Vercel API Proxying** *(COMPLETED ✅)*
+* [x] **Job 11: Production Serverless Architecture & API Hosting** *(historical implementation note)*
   * *Goal:* Deploy the Express API seamlessly on Vercel Serverless Functions with cross-origin cookie security and Neon database connection pooling.
   * *Tasks:*
     * [x] Create Vercel Serverless entry point [server/api/index.ts](server/api/index.ts) wrapping the Express app.
-    * [x] Configure frontend Vercel rewrite proxy in [frontend/vercel.json](frontend/vercel.json) forwarding `/api/*` to the serverless API (`https://adei-api-phi.vercel.app`).
+    * [x] Configure the Vercel SPA fallback and social-preview rewrites in [frontend/vercel.json](frontend/vercel.json). General API requests are sent to the API origin configured in `VITE_API_URL`; they are not proxied by this file.
     * [x] Configure production cookie policy with `SameSite=None; Secure; httpOnly` for cross-origin credential transmission.
     * [x] Split database configuration: runtime uses `DATABASE_URL`; production migrations require the separate direct `MIGRATION_DATABASE_URL` and refuse to fall back to the runtime account.
   * *Done when:* The production SPA successfully communicates with the serverless backend on Vercel with authenticated cookies.
@@ -221,7 +240,7 @@ flowchart LR
   * *Done when:* All OTP and permission integration tests pass (guest double-registration returns 400, roster cross-access returns 403).
 
 * [x] **Job 14: Institutional Audit Logging & Governance Trail** *(COMPLETED ✅)*
-  * *Goal:* Provide an immutable, tamper-evident audit log for all institutional and administrative actions.
+  * *Goal:* Keep an administrative audit trail with actor snapshots. Database audit rows are not claimed to be cryptographically tamper-proof.
   * *Tasks:*
     * [x] Author migrations `20261126040000-create-audit-logs.js` and `20261126050000-harden-audit-logs.js` creating the `audit_logs` table with actor snapshots (`actorEmail`, `actorRole`) and foreign key `ON DELETE SET NULL`.
     * [x] Create [server/models/AuditLog.ts](server/models/AuditLog.ts), [server/services/audit.service.ts](server/services/audit.service.ts), [server/controllers/audit.controller.ts](server/controllers/audit.controller.ts), and [server/routes/audit.routes.ts](server/routes/audit.routes.ts).
@@ -468,17 +487,17 @@ The backend is an Express.js REST API providing secure endpoints for authenticat
 
 ## 📁 3. Frontend Architecture: Modern Single-Page Application (`/frontend`)
 
-The project uses a modernized, high-performance SPA running on port `5173` in local development (Vite HMR), port `3000` via Docker Compose, and deployed globally on Vercel Edge.
+The project uses a Vite SPA on port `3000` in local development and Docker Compose, deployed through a Vercel frontend project.
 
 ### 🌟 Modern Frontend (`/frontend`)
 
-Built with **Vite 8**, **React 19**, **TypeScript**, **Tailwind CSS v4**, **shadcn/ui**, **TanStack Query v5**, **Framer Motion**, and **Geist Variable Font**.
+Built with **Vite 8**, **React 19**, **TypeScript**, **Tailwind CSS v4**, **Base UI/shadcn components**, **TanStack Query v5**, **Framer Motion**, **Three.js / React Three Fiber** for the intro tunnel, and **Geist Variable Font**.
 
 #### Root Files & Configuration
 * **`frontend/vite.config.ts`:** Vite 8 configuration with `@tailwindcss/vite` plugin and `@` path alias mapped to `frontend/src/`.
 * **`frontend/tsconfig.json` & `tsconfig.app.json`:** Strict TypeScript configuration with `verbatimModuleSyntax`, `erasableSyntaxOnly`, and path aliases.
 * **`frontend/index.html`:** Clean HTML5 entry point mounting the React root and importing the Geist font family.
-* **`frontend/vercel.json`:** SPA catch-all rewrite rule (`/(.*) -> /index.html`) to prevent 404s on browser reload, plus `/api/*` proxy rewrite to `https://adei-api-phi.vercel.app`.
+* **`frontend/vercel.json`:** SPA fallback for browser routes and special rewrites for social previews of news and events. It does not proxy general API requests.
 
 #### Client Core (`frontend/src/lib` & `context`)
 * **`frontend/src/lib/api.ts`:** Typed HTTP client function `apiRequest<T>()`. Configures `credentials: 'include'` for automatic `httpOnly` cookie transfer, parses the standardized `{ success, data, meta, error }` response envelope, and provides `getImageUrl()`.
@@ -498,7 +517,7 @@ Built with **Vite 8**, **React 19**, **TypeScript**, **Tailwind CSS v4**, **shad
 * **`ClubsPage.tsx`:** Student club directory with interactive activity and achievement tags, search filtering, president contacts, and detail popup dialogs.
 * **`ClubPresidentPage.tsx`:** Restricted portal for verified club presidents to oversee club events, inspect attendee counts, and safely export CSV rosters.
 * **`EnsaPage.tsx`:** School presentation, degree tracks, and academic curricula with accessible tabs.
-* **`AdeiPage.tsx`:** Student council showcase with a **dynamic multi-mandate switcher** (`2025/2026`, `2024/2025`, `2023/2024`...) and a 3-tier visual hierarchy (Présidence, Bureau Exécutif, Pôles & Responsables).
+* **`AdeiPage.tsx`:** ADEI presentation and bureau/mandate display backed by the API. Which mandates and members appear depends on the current database records; do not infer that the example years in the historical checklist are populated in Production.
 * **`FeedbacksPage.tsx`:** Interactive Boîte à Idées with category selection cards, live character counter, community support/like buttons, and Sonner toasts.
 * **`ProfilePage.tsx`:** User profile with assigned role badges, account details, and live 8+ character password checklist.
 
@@ -809,8 +828,8 @@ Use these exact terms in Google, YouTube, or documentation searches to master th
   * **Ce que c'est :** Au lieu d'un processus Node.js permanent (`node server.js`) qui écoute sur un port TCP `5001`, Vercel exécute le backend sous forme de fonctions éphémères (Serverless Functions). Le fichier [server/api/index.ts](server/api/index.ts) exporte l'application Express pour que le moteur de Vercel l'invoque à chaque requête HTTP entrante.
   * **Pourquoi c'est crucial :** En environnement serverless, la mémoire et le thread s'endorment (*freeze*) immédiatement après l'envoi de la réponse HTTP. Aucun traitement asynchrone d'arrière-plan non attendu (`await`) ne survit après `res.json()`.
 
-* **`Proxying Vercel SPA (/api/* Rewrites) & Découpage de Domaines`** :
-  * **Ce que c'est :** Le frontend vit sur `adei-ensa.vercel.app` et l'API sur `adei-api-phi.vercel.app`. Pour éviter les blocages de navigateurs et simplifier les appels, le fichier [frontend/vercel.json](frontend/vercel.json) réécrit les chemins `/api/:path*` directement vers le domaine d'API.
+* **`Frontend Vercel et API séparés`** :
+  * **Ce que c'est :** Le frontend Vercel et l'API Vercel sont deux projets distincts. `frontend/vercel.json` gère le fallback SPA et les aperçus sociaux; les requêtes API utilisent l'origine configurée par `VITE_API_URL`. Vérifier les origines Production et Preview ainsi que CORS avant un déploiement.
 
 * **`Cookies Cross-Origin (SameSite=None; Secure; httpOnly)`** :
   * **Ce que c'est :** Lorsque le frontend et le backend sont hébergés sur des domaines différents, les navigateurs modernes (notamment Safari et Chrome) bloquent par défaut l'envoi de cookies d'authentification sauf si le cookie est explicitement configuré avec `SameSite: 'none'` et `Secure: true` (chiffrement HTTPS obligatoire).
