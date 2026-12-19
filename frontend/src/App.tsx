@@ -48,6 +48,7 @@ const AdminDashboardPage = lazyPage(() => import('@/pages/admin/AdminDashboardPa
 const ResourceAdminPage = lazyPage(() => import('@/pages/admin/ResourceAdminPage'), 'ResourceAdminPage');
 const FeedbacksAdminPage = lazyPage(() => import('@/pages/admin/FeedbacksAdminPage'), 'FeedbacksAdminPage');
 const UsersAdminPage = lazyPage(() => import('@/pages/admin/UsersAdminPage'), 'UsersAdminPage');
+const ProfileChangeRequestsPage = lazyPage(() => import('@/pages/admin/ProfileChangeRequestsPage'), 'ProfileChangeRequestsPage');
 const EventsAdminPage = lazyPage(() => import('@/pages/admin/EventsAdminPage'), 'EventsAdminPage');
 const ClubsAdminPage = lazyPage(() => import('@/pages/admin/ClubsAdminPage'), 'ClubsAdminPage');
 const FilieresAdminPage = lazyPage(() => import('@/pages/admin/FilieresAdminPage'), 'FilieresAdminPage');
@@ -216,6 +217,7 @@ export default function App() {
                 }
               />
               <Route path="users" element={<UsersAdminPage />} />
+              <Route path="profile-requests" element={<ProfileChangeRequestsPage />} />
               <Route path="audit-logs" element={<AdminAuditLogsPage />} />
               <Route path="feedbacks" element={<FeedbacksAdminPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />

@@ -130,7 +130,7 @@ export function SiteIntro() {
         <motion.div
           role="dialog"
           aria-modal="true"
-          aria-label="Introduction ADEI ENSA Fès — double-cliquez ou faites défiler pour entrer"
+          aria-label="Introduction ADEI ENSA Fès"
           onDoubleClick={startEntering}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
@@ -159,11 +159,20 @@ export function SiteIntro() {
             className="pointer-events-none absolute left-1/2 top-1/2 z-10 h-24 w-24 -translate-x-1/2 -translate-y-1/2 object-contain drop-shadow-[0_0_28px_rgba(239,68,68,0.7)] sm:h-32 sm:w-32"
           />
 
-          <p
-            className="pointer-events-none absolute bottom-8 left-1/2 z-10 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 text-center text-xs font-medium tracking-wide text-white/75 sm:bottom-10 sm:text-sm"
-          >
-            Double-cliquez ou faites défiler pour accéder au portail
-          </p>
+          <div className="absolute bottom-6 left-1/2 z-20 flex w-[min(100%-2rem,22rem)] -translate-x-1/2 flex-col items-center gap-2 text-center sm:bottom-8">
+            <button
+              type="button"
+              onClick={startEntering}
+              disabled={traveling}
+              aria-busy={traveling}
+              className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/25 bg-white px-7 text-sm font-extrabold text-zinc-950 shadow-[0_8px_35px_rgba(0,0,0,0.35)] transition hover:scale-[1.02] hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white disabled:cursor-wait disabled:opacity-80"
+            >
+              {traveling ? 'Entrée dans le portail…' : 'Entrer dans le portail'}
+            </button>
+            <p aria-live="polite" className="pointer-events-none text-xs font-medium tracking-wide text-white/90 sm:text-sm">
+              {traveling ? 'Le tunnel est en cours.' : 'Ou double-cliquez / faites défiler'}
+            </p>
+          </div>
         </motion.div>
       )}
     </AnimatePresence>

@@ -32,6 +32,22 @@ export interface User {
   createdAt?: string;
 }
 
+export interface ProfileChangeRequestItem {
+  id: number;
+  userId: number;
+  proposedProfile: {
+    username: string;
+    phone: string | null;
+    filiere: string | null;
+    classe: string | null;
+  };
+  status: 'pending' | 'approved' | 'rejected';
+  reviewedBy: number | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  applicant?: Pick<User, 'id' | 'username' | 'email' | 'phone' | 'filiere' | 'classe'>;
+}
+
 export interface NewsItem {
   id: number;
   title: string;

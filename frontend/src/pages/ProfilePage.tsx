@@ -19,7 +19,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
 import { apiRequest } from '@/lib/api';
 import { usePageMeta } from '@/hooks/usePageMeta';
-import type { ClubApplicationItem, EventItem } from '@/types/api';
+import type { ClubApplicationItem, EventItem, ProfileChangeRequestItem } from '@/types/api';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -40,6 +40,35 @@ export function ProfilePage() {
   const [showPwd, setShowPwd] = useState(false);
   const [loading, setLoading] = useState(false);
   const [digestEnabled, setDigestEnabled] = useState<boolean>(user?.digestSubscribed ?? true);
+  const [profileDraft, setProfileDraft] = useState({
+    username: user?.username ?? '',
+    phone: user?.phone ?? '',
+    filiere: user?.filiere ?? '',
+    classe: user?.classe ?? ''
+  });
+
+  const profileRequestQuery = useQuery({
+    queryKey: ['profile', 'change-request'],
+    queryFn: () => apiRequest<ProfileChangeRequestItem | null>('/users/me/profile-change-request'),
+    enabled: Boolean(user)
+  });
+
+  const profileRequestMutation = useMutation({
+    mutationFn: () => apiRequest<ProfileChangeRequestItem>('/users/me/profile-change-request', {
+      method: 'POST',
+      body: JSON.stringify({
+        username: profileDraft.username,
+        phone: profileDraft.phone.trim() || null,
+        filiere: profileDraft.filiere.trim() || null,
+        classe: profileDraft.classe.trim() || null
+      })
+    }),
+    onSuccess: (response) => {
+      toast.success(response.message || 'Demande envoyée à l’administration.');
+      void profileRequestQuery.refetch();
+    },
+    onError: (error: Error) => toast.error(error.message)
+  });
 
   const eventsQuery = useQuery({
     queryKey: ['events', 'profile'],
@@ -126,6 +155,34 @@ export function ProfilePage() {
               <p className="truncate text-sm text-zinc-600 dark:text-zinc-400">{user.email}</p>
             </div>
           </div>
+
+          <section className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-950" aria-labelledby="profile-change-title">
+            <h2 id="profile-change-title" className="text-sm font-bold">Demander une modification du profil</h2>
+            <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+              Vos changements seront appliqués après validation par un administrateur. Pour modifier l’adresse email, contactez l’ADEI afin de vérifier votre identité.
+            </p>
+            {profileRequestQuery.data?.data?.status === 'pending' ? (
+              <p role="status" className="mt-3 rounded-xl bg-amber-100 px-3 py-2 text-xs font-semibold text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
+                Votre demande du {new Date(profileRequestQuery.data.data.createdAt).toLocaleDateString('fr-FR')} est en attente de validation.
+              </p>
+            ) : (
+              <form
+                className="mt-3 grid gap-3 sm:grid-cols-2"
+                onSubmit={(event) => { event.preventDefault(); profileRequestMutation.mutate(); }}
+              >
+                <div className="space-y-1"><Label htmlFor="profile-username">Nom affiché</Label><Input id="profile-username" required minLength={2} maxLength={50} value={profileDraft.username} onChange={(event) => setProfileDraft((draft) => ({ ...draft, username: event.target.value }))} /></div>
+                <div className="space-y-1"><Label htmlFor="profile-phone">Téléphone</Label><Input id="profile-phone" maxLength={30} value={profileDraft.phone} onChange={(event) => setProfileDraft((draft) => ({ ...draft, phone: event.target.value }))} /></div>
+                <div className="space-y-1"><Label htmlFor="profile-filiere">Filière</Label><Input id="profile-filiere" maxLength={150} value={profileDraft.filiere} onChange={(event) => setProfileDraft((draft) => ({ ...draft, filiere: event.target.value }))} /></div>
+                <div className="space-y-1"><Label htmlFor="profile-classe">Classe / année</Label><Input id="profile-classe" maxLength={150} value={profileDraft.classe} onChange={(event) => setProfileDraft((draft) => ({ ...draft, classe: event.target.value }))} /></div>
+                <Button type="submit" className="sm:col-span-2" disabled={profileRequestMutation.isPending || profileRequestQuery.isLoading}>
+                  {profileRequestMutation.isPending ? 'Envoi…' : 'Envoyer pour validation'}
+                </Button>
+              </form>
+            )}
+            {profileRequestQuery.data?.data?.status === 'rejected' && (
+              <p role="status" className="mt-3 text-xs text-red-700 dark:text-red-300">Votre dernière demande a été refusée. Vous pouvez envoyer une nouvelle demande.</p>
+            )}
+          </section>
 
           <Separator />
 

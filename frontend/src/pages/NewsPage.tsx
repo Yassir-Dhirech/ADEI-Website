@@ -443,7 +443,7 @@ export function NewsPage() {
                         ? 'bg-zinc-700 text-white shadow-sm dark:bg-zinc-300 dark:text-zinc-950'
                         : 'bg-zinc-900 text-white shadow-sm dark:bg-white dark:text-zinc-950'
                       : tab.id === 'past'
-                        ? 'bg-zinc-100 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-800 dark:bg-zinc-800/80 dark:text-zinc-400 dark:hover:bg-zinc-700'
+                        ? 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 hover:text-zinc-900 dark:bg-zinc-800/80 dark:text-zinc-400 dark:hover:bg-zinc-700'
                         : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700'
                   }`}
                 >
@@ -495,9 +495,9 @@ export function NewsPage() {
 
             <Badge variant="secondary" className="gap-1.5 px-3 py-1 text-xs font-semibold">
               {timeFilter === 'past' ? (
-                <Archive className="h-3.5 w-3.5 text-zinc-500" />
+                <Archive className="h-3.5 w-3.5 text-zinc-600 dark:text-zinc-400" />
               ) : (
-                <CalendarDays className="h-3.5 w-3.5 text-red-600" />
+                <CalendarDays className="h-3.5 w-3.5 text-red-700 dark:text-red-400" />
               )}
               {feed.length} {feed.length === 1 ? 'résultat' : 'résultats'}
             </Badge>
@@ -520,7 +520,7 @@ export function NewsPage() {
         <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-zinc-300 bg-white/60 py-16 text-center dark:border-zinc-800 dark:bg-zinc-900/40">
           <Newspaper className="mb-3 h-10 w-10 text-zinc-400" />
           <p className="text-base font-semibold">Aucun contenu trouvé</p>
-          <p className="mt-1 text-sm text-zinc-500">Essayez un autre filtre ou mot-clé.</p>
+          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Essayez un autre filtre ou mot-clé.</p>
           {(search || timeFilter !== 'all' || activeTab !== 'all') && (
             <Button
               variant="outline"
@@ -554,17 +554,8 @@ export function NewsPage() {
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: Math.min(idx * 0.04, 0.25) }}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`Afficher les détails de l’événement ${ev.title}`}
                     onClick={() => setSelectedEvent(ev)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        setSelectedEvent(ev);
-                      }
-                    }}
-                    className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition-all duration-300 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 sm:flex-row ${
+                    className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition-all duration-300 hover:shadow-lg sm:flex-row ${
                       isPast
                         ? 'border-zinc-300/80 bg-zinc-100/75 opacity-70 grayscale-[85%] hover:opacity-100 hover:grayscale-0 hover:bg-white dark:border-zinc-800/60 dark:bg-zinc-900/50 dark:hover:bg-zinc-900'
                         : 'border-zinc-200/80 bg-white shadow-sm hover:border-red-500/50 dark:border-zinc-800/80 dark:bg-zinc-900/90'
@@ -582,7 +573,7 @@ export function NewsPage() {
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
                       <div className="absolute left-3 top-3 flex flex-col items-center rounded-xl bg-white/95 px-2.5 py-1.5 text-center shadow-md backdrop-blur dark:bg-zinc-950/90">
-                        <span className={`text-lg font-extrabold leading-none ${isPast ? 'text-zinc-500 dark:text-zinc-400' : 'text-red-600'}`}>{badge.day}</span>
+                        <span className={`text-lg font-extrabold leading-none ${isPast ? 'text-zinc-600 dark:text-zinc-400' : 'text-red-700 dark:text-red-400'}`}>{badge.day}</span>
                         <span className="mt-0.5 text-[10px] font-bold tracking-wider text-zinc-600 dark:text-zinc-300">
                           {badge.month}
                         </span>
@@ -619,10 +610,10 @@ export function NewsPage() {
                     </div>
 
                     <div className="flex flex-1 flex-col p-5">
-                      <h3 className={`text-lg font-bold leading-snug transition ${isPast ? 'text-zinc-700 group-hover:text-zinc-950 dark:text-zinc-300 dark:group-hover:text-white' : 'group-hover:text-red-600'}`}>
+                      <h3 className={`text-lg font-bold leading-snug transition ${isPast ? 'text-zinc-700 group-hover:text-zinc-950 dark:text-zinc-300 dark:group-hover:text-white' : 'group-hover:text-red-700 dark:group-hover:text-red-400'}`}>
                         {ev.title}
                       </h3>
-                      <p className={`mt-2 inline-flex items-center gap-1.5 text-xs font-semibold ${isPast ? 'text-zinc-500 dark:text-zinc-400' : 'text-red-600 dark:text-red-400'}`}>
+                      <p className={`mt-2 inline-flex items-center gap-1.5 text-xs font-semibold ${isPast ? 'text-zinc-600 dark:text-zinc-400' : 'text-red-700 dark:text-red-400'}`}>
                         <MapPin className="h-3.5 w-3.5 shrink-0" />
                         <span className="truncate">{ev.location}</span>
                       </p>
@@ -631,12 +622,12 @@ export function NewsPage() {
                       </p>
                       <Separator className="my-4" />
                       <div className="flex items-center justify-between text-xs font-semibold">
-                        <span className={`inline-flex items-center gap-1 transition ${isPast ? 'text-zinc-500 group-hover:text-zinc-800 dark:group-hover:text-zinc-200' : 'text-red-600 group-hover:translate-x-0.5'}`}>
-                          {isPast ? "Consulter l'archive" : 'Détails & inscription'} <ArrowRight className="h-3.5 w-3.5" />
-                        </span>
+                        <button type="button" onClick={() => setSelectedEvent(ev)} className={`inline-flex items-center gap-1 rounded font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 ${isPast ? 'text-zinc-700 hover:text-zinc-950 dark:text-zinc-300 dark:hover:text-white' : 'text-red-700 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300'}`}>
+                          {isPast ? "Consulter l'archive" : 'Détails & inscription'} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
                         <div className="flex items-center gap-2">
                           {ev.registrationsCount !== undefined && ev.registrationsCount > 0 && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-red-600 dark:text-red-400">
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-red-700 dark:text-red-400">
                               <Users className="h-3 w-3" /> {ev.registrationsCount}
                             </span>
                           )}
@@ -656,17 +647,8 @@ export function NewsPage() {
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: Math.min(idx * 0.04, 0.25) }}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`Lire l’actualité ${news.title}`}
                   onClick={() => setSelectedNews(news)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setSelectedNews(news);
-                    }
-                  }}
-                  className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition-all duration-300 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 sm:flex-row ${
+                  className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl border transition-all duration-300 hover:shadow-lg sm:flex-row ${
                     isNewsArchived
                       ? 'border-zinc-300/80 bg-zinc-100/75 opacity-70 grayscale-[85%] hover:opacity-100 hover:grayscale-0 hover:bg-white dark:border-zinc-800/60 dark:bg-zinc-900/50 dark:hover:bg-zinc-900'
                       : 'border-zinc-200/80 bg-white shadow-sm hover:border-red-500/50 dark:border-zinc-800/80 dark:bg-zinc-900/90'
@@ -700,12 +682,12 @@ export function NewsPage() {
                     </div>
                   </div>
                   <div className="flex flex-1 flex-col p-5">
-                    <div className="mb-2 flex items-center gap-2 text-xs text-zinc-500">
+                    <div className="mb-2 flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
                       <Calendar className={`h-3.5 w-3.5 ${isNewsArchived ? 'text-zinc-400' : 'text-red-500'}`} />
                       <span>{news.date}</span>
                       {news.organizer && <span className="truncate">· {news.organizer}</span>}
                     </div>
-                    <h3 className={`text-lg font-bold leading-snug transition ${isNewsArchived ? 'text-zinc-700 group-hover:text-zinc-950 dark:text-zinc-300 dark:group-hover:text-white' : 'group-hover:text-red-600'}`}>
+                      <h3 className={`text-lg font-bold leading-snug transition ${isNewsArchived ? 'text-zinc-700 group-hover:text-zinc-950 dark:text-zinc-300 dark:group-hover:text-white' : 'group-hover:text-red-700 dark:group-hover:text-red-400'}`}>
                       {news.title}
                     </h3>
                     <p className="mt-2 line-clamp-3 flex-1 text-sm text-zinc-600 dark:text-zinc-400">
@@ -713,9 +695,9 @@ export function NewsPage() {
                     </p>
                     <Separator className="my-4" />
                     <div className="flex items-center justify-between text-xs font-semibold">
-                      <span className={`inline-flex items-center gap-1 transition ${isNewsArchived ? 'text-zinc-500 group-hover:text-zinc-800 dark:group-hover:text-zinc-200' : 'text-red-600 group-hover:translate-x-0.5'}`}>
-                        Lire la suite <ArrowRight className="h-3.5 w-3.5" />
-                      </span>
+                      <button type="button" onClick={() => setSelectedNews(news)} className={`inline-flex items-center gap-1 rounded font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 ${isNewsArchived ? 'text-zinc-700 hover:text-zinc-950 dark:text-zinc-300 dark:hover:text-white' : 'text-red-700 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300'}`}>
+                        Lire la suite <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
                       <div className="flex items-center gap-2 text-zinc-400">
                         {news.document && <FileText className="h-3.5 w-3.5" />}
                         {news.link && <ExternalLink className="h-3.5 w-3.5" />}
@@ -735,7 +717,7 @@ export function NewsPage() {
             {isLoadingMore ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {isLoadingMore ? 'Chargement…' : 'Afficher plus'}
           </Button>
-          <span className="text-xs text-zinc-500">
+          <span className="text-xs text-zinc-600 dark:text-zinc-400">
             {activeTab === 'news'
               ? `${allNews.length} sur ${newsTotal} actualités affichées`
               : activeTab === 'events'
@@ -764,8 +746,8 @@ export function NewsPage() {
                 className="max-h-72 w-full rounded-xl object-cover"
               />
             )}
-            <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
-              <Badge className="bg-red-500/10 text-red-600 dark:text-red-400">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
+              <Badge className="bg-red-500/10 text-red-700 dark:text-red-400">
                 {selectedNews.category || 'Actualité'}
               </Badge>
               <span className="inline-flex items-center gap-1">
@@ -858,19 +840,19 @@ export function NewsPage() {
             {selectedEvent.date && checkIsPast(selectedEvent.date, selectedEvent.time) ? (
               <div className="flex items-center justify-between rounded-2xl border border-zinc-200/80 bg-zinc-50/80 p-4 dark:border-zinc-800 dark:bg-zinc-800/40">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">Participation</p>
+                  <p className="text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">Participation</p>
                   <p className="text-xs text-zinc-600 dark:text-zinc-400">
                     {selectedEvent.registrationsCount || 0} participant(s) ont assisté à cet événement.
                   </p>
                 </div>
-                <span className="rounded-xl bg-zinc-200/70 px-3.5 py-2 text-xs font-medium text-zinc-500 dark:bg-zinc-800">
+                <span className="rounded-xl bg-zinc-200/70 px-3.5 py-2 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
                   Inscriptions clôturées
                 </span>
               </div>
             ) : user ? (
               <div className="flex flex-col gap-3 rounded-2xl border border-zinc-200/80 bg-zinc-50/80 p-4 dark:border-zinc-800 dark:bg-zinc-800/40 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-0.5">
-                  <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+                  <p className="text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
                     Participation &amp; Inscription
                   </p>
                   <p className="text-xs text-zinc-600 dark:text-zinc-400">
@@ -913,7 +895,7 @@ export function NewsPage() {
               <div className="space-y-4 rounded-2xl border border-zinc-200/80 bg-zinc-50/80 p-4 dark:border-zinc-800 dark:bg-zinc-800/40">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-zinc-200/60 pb-3 dark:border-zinc-700/60">
                   <div className="space-y-0.5">
-                    <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+                    <p className="text-xs font-bold uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
                       Participation &amp; Inscription
                     </p>
                     <p className="text-xs text-zinc-600 dark:text-zinc-400">

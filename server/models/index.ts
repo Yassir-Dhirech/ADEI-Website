@@ -21,8 +21,12 @@ import RateLimit from './RateLimit';
 import DriveLinkReport from './DriveLinkReport';
 import EventPhoto from './EventPhoto';
 import GuestClubApplication from './GuestClubApplication';
+import ProfileChangeRequest from './ProfileChangeRequest';
 
 // Associations
+User.hasMany(ProfileChangeRequest, { foreignKey: 'userId', as: 'profileChangeRequests' });
+ProfileChangeRequest.belongsTo(User, { foreignKey: 'userId', as: 'applicant' });
+ProfileChangeRequest.belongsTo(User, { foreignKey: 'reviewedBy', as: 'reviewer' });
 Feedback.hasMany(FeedbackLike, { foreignKey: 'feedbackId', as: 'likes' });
 FeedbackLike.belongsTo(Feedback, { foreignKey: 'feedbackId', as: 'feedback' });
 User.hasMany(FeedbackLike, { foreignKey: 'userId', as: 'feedbackLikes' });
@@ -101,6 +105,7 @@ export {
   Section,
   ClubMember,
   GuestClubApplication,
+  ProfileChangeRequest,
   EventRegistration,
   Otp,
   AuditLog,
@@ -109,3 +114,5 @@ export {
   EventPhoto,
   sequelize
 };
+
+export type { ProfileChangeValues } from './ProfileChangeRequest';
