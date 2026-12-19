@@ -196,15 +196,15 @@ export function HomePage() {
       <section aria-labelledby="quick-links-title" className="space-y-3">
         <div className="flex items-end justify-between gap-3">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-red-600">Commencer ici</p>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-red-700 dark:text-red-400">Commencer ici</p>
             <h2 id="quick-links-title" className="mt-1 text-xl font-extrabold tracking-tight sm:text-2xl">Que souhaitez-vous découvrir ?</h2>
           </div>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {quickLinks.map((item) => (
             <Link key={item.to} to={item.to} className="group flex min-h-24 items-center justify-between gap-3 rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:border-red-500/40 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900">
-              <span className="flex items-center gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-500/10 text-red-600"><item.icon className="h-5 w-5" aria-hidden="true" /></span><span className="text-sm font-bold">{item.label}</span></span>
-              <ArrowRight className="h-4 w-4 shrink-0 text-zinc-400 transition group-hover:translate-x-1 group-hover:text-red-600" aria-hidden="true" />
+              <span className="flex items-center gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-500/10 text-red-700 dark:text-red-400"><item.icon className="h-5 w-5" aria-hidden="true" /></span><span className="text-sm font-bold">{item.label}</span></span>
+              <ArrowRight className="h-4 w-4 shrink-0 text-zinc-500 transition group-hover:translate-x-1 group-hover:text-red-700 dark:text-zinc-400 dark:group-hover:text-red-400" aria-hidden="true" />
             </Link>
           ))}
         </div>
@@ -213,26 +213,18 @@ export function HomePage() {
       <section className="space-y-5">
         <div className="flex items-end justify-between gap-3">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-red-600">À suivre</p>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-red-700 dark:text-red-400">À suivre</p>
             <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">À la une & actualités</h2>
           </div>
-          <Link to="/news?tab=news" className="inline-flex items-center gap-1 text-sm font-semibold text-red-600 hover:underline">
+          <Link to="/news?tab=news" className="inline-flex items-center gap-1 text-sm font-semibold text-red-700 hover:underline dark:text-red-400">
             Toutes les actualités <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
 
         <div className="grid gap-4 lg:grid-cols-[1.25fr_.75fr]">
-          <motion.div
+          <motion.article
             whileHover={{ y: -3 }}
-            role="button"
-            tabIndex={featuredNews ? 0 : undefined}
             onClick={() => featuredNews && setSelectedNews(featuredNews)}
-            onKeyDown={(e) => {
-              if (featuredNews && (e.key === 'Enter' || e.key === ' ')) {
-                e.preventDefault();
-                setSelectedNews(featuredNews);
-              }
-            }}
             className="group relative flex min-h-[340px] cursor-pointer flex-col justify-end overflow-hidden rounded-3xl border border-zinc-200/80 bg-zinc-900 p-6 text-white shadow-lg sm:p-9 dark:border-zinc-800"
           >
             <img
@@ -253,38 +245,31 @@ export function HomePage() {
               <p className="line-clamp-2 text-sm text-zinc-300">
                 {featuredNews ? featuredNews.content : 'Les prochaines actualités, communiqués et événements majeurs apparaîtront ici dès leur publication.'}
               </p>
+              {featuredNews && <button type="button" onClick={() => setSelectedNews(featuredNews)} className="mt-1 inline-flex items-center gap-1 rounded text-sm font-semibold text-white underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">Lire l’actualité <ArrowRight className="h-4 w-4" aria-hidden="true" /></button>}
             </div>
-          </motion.div>
+          </motion.article>
 
           <div className="space-y-3">
             {newsQuery.isLoading ? <CardSkeletonGrid count={3} /> : newsQuery.isError ? (
               <QueryErrorState title="Impossible de charger les actualités" onRetry={() => void newsQuery.refetch()} />
             ) : secondaryNews.length > 0 ? secondaryNews.map((item) => (
-              <motion.div
+              <motion.article
                 key={item.id}
                 whileHover={{ x: 3 }}
-                role="button"
-                tabIndex={0}
-                aria-label={`Lire l’actualité ${item.title}`}
                 onClick={() => setSelectedNews(item)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setSelectedNews(item);
-                  }
-                }}
-                className="group grid cursor-pointer gap-2 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm transition hover:border-red-500/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 dark:border-zinc-800 dark:bg-zinc-900"
+                className="group grid cursor-pointer gap-2 rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-sm transition hover:border-red-500/50 dark:border-zinc-800 dark:bg-zinc-900"
               >
-                <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 sm:flex-col sm:items-start">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400 sm:flex-col sm:items-start">
                   <Badge variant="secondary">{item.category || 'ADEI'}</Badge>
                   <time>{item.date}</time>
                 </div>
                 <div>
-                  <h3 className="font-bold group-hover:text-red-600">{item.title}</h3>
-                  <p className="mt-1 line-clamp-2 text-sm text-zinc-500">{item.content}</p>
+                  <h3 className="font-bold group-hover:text-red-700 dark:group-hover:text-red-400">{item.title}</h3>
+                  <p className="mt-1 line-clamp-2 text-sm text-zinc-600 dark:text-zinc-400">{item.content}</p>
                 </div>
-              </motion.div>
-            )) : <p className="rounded-2xl border border-dashed border-zinc-300 p-6 text-sm text-zinc-500 dark:border-zinc-800">Pas encore d’autre actualité. Revenez bientôt !</p>}
+                <button type="button" onClick={() => setSelectedNews(item)} className="mt-1 inline-flex w-fit items-center gap-1 rounded text-xs font-semibold text-red-700 hover:underline focus-visible:outline-2 focus-visible:outline-red-700 dark:text-red-400">Lire l’actualité <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></button>
+              </motion.article>
+            )) : <p className="rounded-2xl border border-dashed border-zinc-300 p-6 text-sm text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">Pas encore d’autre actualité. Revenez bientôt !</p>}
           </div>
         </div>
       </section>
@@ -294,10 +279,10 @@ export function HomePage() {
         <div className="space-y-4 lg:col-span-8">
           <div className="flex items-center justify-between">
             <h2 className="text-2xl font-extrabold tracking-tight">Prochains Événements</h2>
-            <Link to="/events" className="text-sm font-semibold text-red-600 hover:underline">Tous les événements →</Link>
+            <Link to="/events" className="text-sm font-semibold text-red-700 hover:underline dark:text-red-400">Tous les événements →</Link>
           </div>
           {eventsList.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-zinc-300 p-10 text-center text-sm text-zinc-500 dark:border-zinc-800">
+            <div className="rounded-3xl border border-dashed border-zinc-300 p-10 text-center text-sm text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
               Aucun événement programmé pour le moment.
             </div>
           ) : (
@@ -307,20 +292,11 @@ export function HomePage() {
                 const countdown = !isPast ? getEventCountdown(ev.date, ev.time) : null;
                 const badge = formatDateBadge(ev.date);
                 return (
-                  <motion.div
+                  <motion.article
                     key={ev.id}
                     whileHover={{ x: 4 }}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`Afficher les détails de l’événement ${ev.title}`}
                     onClick={() => setSelectedEvent(ev)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        setSelectedEvent(ev);
-                      }
-                    }}
-                    className={`flex cursor-pointer flex-col gap-3 rounded-2xl border p-4 shadow-sm transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 sm:flex-row sm:items-center sm:justify-between ${
+                    className={`flex cursor-pointer flex-col gap-3 rounded-2xl border p-4 shadow-sm transition-all duration-300 sm:flex-row sm:items-center sm:justify-between ${
                       isPast
                         ? 'border-zinc-300/80 bg-zinc-100/70 opacity-70 grayscale-[85%] hover:opacity-100 hover:grayscale-0 hover:bg-white dark:border-zinc-800/60 dark:bg-zinc-900/50 dark:hover:bg-zinc-900'
                         : 'border-zinc-200/80 bg-white hover:border-red-500/50 dark:border-zinc-800 dark:bg-zinc-900'
@@ -328,7 +304,7 @@ export function HomePage() {
                   >
                     <div className="flex items-center gap-4">
                       <div className={`flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl ${
-                        isPast ? 'bg-zinc-200/80 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400' : 'bg-red-600/10 text-red-600'
+                        isPast ? 'bg-zinc-200/80 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300' : 'bg-red-600/10 text-red-700 dark:text-red-400'
                       }`}>
                         <span className="text-base font-extrabold leading-none">{badge.day}</span>
                         <span className="mt-0.5 text-[9px] font-bold tracking-wider uppercase">{badge.month}</span>
@@ -340,7 +316,7 @@ export function HomePage() {
                               Passé
                             </span>
                           ) : countdown ? (
-                            <span className="inline-flex items-center gap-1.5 rounded-full border border-red-500/20 bg-red-500/10 px-2 py-0.5 text-[10px] font-semibold text-red-600 dark:border-red-500/30 dark:bg-red-950/40 dark:text-red-400">
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-red-500/20 bg-red-500/10 px-2 py-0.5 text-[10px] font-semibold text-red-700 dark:border-red-500/30 dark:bg-red-950/40 dark:text-red-400">
                               <span className="relative flex h-1.5 w-1.5">
                                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
                                 <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-red-600" />
@@ -350,20 +326,20 @@ export function HomePage() {
                           ) : null}
                           <h3 className={`font-bold transition ${isPast ? 'text-zinc-700 dark:text-zinc-300' : 'text-zinc-900 dark:text-white'}`}>{ev.title}</h3>
                         </div>
-                        <p className="mt-0.5 flex flex-wrap items-center gap-2.5 text-xs text-zinc-500">
+                        <p className="mt-0.5 flex flex-wrap items-center gap-2.5 text-xs text-zinc-600 dark:text-zinc-400">
                           <span className="inline-flex items-center gap-1">
-                            <Clock className={`h-3 w-3 ${isPast ? 'text-zinc-400' : 'text-red-600'}`} /> {ev.time}
+                            <Clock className={`h-3 w-3 ${isPast ? 'text-zinc-600 dark:text-zinc-400' : 'text-red-700 dark:text-red-400'}`} /> {ev.time}
                           </span>
                           <span className="inline-flex items-center gap-1">
-                            <MapPin className={`h-3 w-3 ${isPast ? 'text-zinc-400' : 'text-red-600'}`} /> {ev.location}
+                            <MapPin className={`h-3 w-3 ${isPast ? 'text-zinc-600 dark:text-zinc-400' : 'text-red-700 dark:text-red-400'}`} /> {ev.location}
                           </span>
                         </p>
                       </div>
                     </div>
-                    <span className={`text-xs font-semibold ${isPast ? 'text-zinc-500' : 'text-red-600'}`}>
+                    <button type="button" onClick={() => setSelectedEvent(ev)} className={`rounded text-left text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 ${isPast ? 'text-zinc-700 dark:text-zinc-300' : 'text-red-700 dark:text-red-400'}`}>
                       {isPast ? "Archives →" : "Détails →"}
-                    </span>
-                  </motion.div>
+                    </button>
+                  </motion.article>
                 );
               })}
             </div>
@@ -396,7 +372,7 @@ export function HomePage() {
         {selectedNews && (
           <div className="space-y-4">
             {selectedNews.image && <img src={getImageUrl(selectedNews.image)} alt={selectedNews.title} className="max-h-72 w-full rounded-xl object-cover" />}
-            <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
               <Badge>{selectedNews.category || 'ADEI'}</Badge>
               <span>Publié le {selectedNews.date}</span>
               {selectedNews.organizer && <span>· Par {selectedNews.organizer}</span>}
@@ -425,15 +401,15 @@ export function HomePage() {
             
             {selectedEvent.date && checkIsPast(selectedEvent.date, selectedEvent.time) && (
               <div className="flex items-center gap-2.5 rounded-xl border border-zinc-200 bg-zinc-100/90 px-3.5 py-2.5 text-xs text-zinc-600 dark:border-zinc-800 dark:bg-zinc-800/80 dark:text-zinc-400">
-                <Archive className="h-4 w-4 shrink-0 text-zinc-500" />
+                <Archive className="h-4 w-4 shrink-0 text-zinc-600 dark:text-zinc-400" />
                 <span>Cet événement a déjà eu lieu et fait partie des archives du campus.</span>
               </div>
             )}
 
-            <div className="flex flex-wrap gap-3 text-xs text-zinc-500">
+            <div className="flex flex-wrap gap-3 text-xs text-zinc-600 dark:text-zinc-400">
               <Badge>{selectedEvent.date}</Badge>
-              <span className="inline-flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 text-red-600" /> {selectedEvent.time}</span>
-              <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-red-600" /> {selectedEvent.location}</span>
+              <span className="inline-flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 text-red-700 dark:text-red-400" /> {selectedEvent.time}</span>
+              <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-red-700 dark:text-red-400" /> {selectedEvent.location}</span>
             </div>
             
             <p className="whitespace-pre-line text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">{selectedEvent.description}</p>
@@ -445,7 +421,7 @@ export function HomePage() {
                 rel="noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-xs font-semibold text-zinc-800 shadow-sm transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
               >
-                <CalendarPlus className="h-4 w-4 text-red-600" aria-hidden="true" />
+                <CalendarPlus className="h-4 w-4 text-red-700 dark:text-red-400" aria-hidden="true" />
                 Ajouter à Google Agenda
               </a>
               {selectedEvent.link && (

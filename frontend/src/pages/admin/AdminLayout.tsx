@@ -9,6 +9,7 @@ import {
   Shield,
   Award,
   UserCog,
+  UserRoundPen,
   MessageSquareCheck,
   History,
   ArrowLeft
@@ -39,6 +40,7 @@ const NAV_GROUPS = [
       { to: '/admin/adei-members', label: 'Membres ADEI', icon: Shield, end: false },
       { to: '/admin/adei-roles', label: 'Rôles ADEI', icon: Award, end: false },
       { to: '/admin/users', label: 'Utilisateurs', icon: UserCog, end: false },
+      { to: '/admin/profile-requests', label: 'Demandes profil', icon: UserRoundPen, end: false },
       { to: '/admin/audit-logs', label: 'Journal d’Audit', icon: History, end: false }
     ]
   }

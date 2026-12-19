@@ -51,9 +51,9 @@ The frontend and API are separate Vercel projects. The frontend does **not** hav
 ### Current application areas
 
 - **Public pages:** home, news and events, clubs, ENSA academic information, ADEI history/team, feedbacks, contact, privacy, login, registration, and password recovery.
-- **Authenticated student features:** profile, club applications, event registration, and feedback interaction.
+- **Authenticated student features:** profile, admin-reviewed profile-change requests, club applications, event registration, and feedback interaction.
 - **Club management:** club-president dashboard, membership applications, and relevant event participant management.
-- **Administration:** users, clubs, news, events, academic tracks, ADEI bureau members/roles, partners, feedback moderation, and audit logs.
+- **Administration:** users, profile-change approvals, clubs, news, events, academic tracks, ADEI bureau members/roles, partners, feedback moderation, and audit logs.
 - **API services:** Express routes, controllers, domain services, Zod validators, Sequelize models, and versioned migrations.
 - **Storage and scheduled work:** local uploads in development, Cloudinary-managed assets in production, plus protected scheduled email and expired guest club-application cleanup workflows.
 

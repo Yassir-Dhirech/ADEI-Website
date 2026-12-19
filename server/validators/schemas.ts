@@ -37,6 +37,17 @@ export const digestPreferencesSchema = z.object({
   digestSubscribed: z.boolean()
 });
 
+export const profileChangeRequestSchema = z.object({
+  username: z.string().trim().min(2, "Nom d'utilisateur requis (min 2)").max(50),
+  phone: z.string().trim().max(30).nullable(),
+  filiere: z.string().trim().max(150).nullable(),
+  classe: z.string().trim().max(150).nullable()
+}).strict();
+
+export const reviewProfileChangeRequestSchema = z.object({
+  decision: z.enum(['approved', 'rejected'])
+}).strict();
+
 export const resetPasswordSchema = z.object({
   email: z.string().trim().email('Adresse email invalide'),
   otp: z.string().trim().min(4, 'Code OTP requis (au moins 4 chiffres)'),
